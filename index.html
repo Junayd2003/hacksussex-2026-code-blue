@@ -19,19 +19,19 @@
 <header><div class="bar">
   <a class="brand" href="./" aria-label="Code Blue"><b class="cross" aria-hidden="true"></b>CODE BLUE</a>
   <nav><button data-act="home" data-t="dispatch"></button><button data-act="crew" data-t="crew"></button><button data-act="gear" data-t="gear"></button></nav>
-  <div class="tools"><span class="wallet"><i class="coin-glyph" aria-hidden="true"></i><b id="credits">0</b> Khrome</span><button class="settings-gear" data-act="settings" aria-label="Settings">⚙</button></div>
 </div></header>
 <main>
-  <section class="route-panel" id="routes"><h2 data-t="route"></h2><div id="routeTabs" class="route-tabs"></div></section>
   <section class="screen" id="screen">
-    <div class="poster" id="poster"><canvas id="posterFx" aria-hidden="true"></canvas>
+    <div class="poster" id="poster"><div class="poster-bg" aria-hidden="true"></div><canvas id="posterFx" aria-hidden="true"></canvas>
+      <div class="menu-top"><span class="wallet"><i class="coin-glyph" aria-hidden="true"></i><b id="credits">0</b><small>Khrome</small></span><div class="controls-pop"><button class="controls-toggle" data-act="controlsToggle" aria-expanded="false" aria-controls="controlsCard"><span aria-hidden="true">⌨</span><b data-t="controls"></b><i aria-hidden="true">▾</i></button><aside class="controls-card" id="controlsCard" aria-label="Controls" hidden></aside></div></div>
       <div class="hero-copy"><div class="calltag"><b class="live"></b><span data-t="onCall"></span></div>
         <h1>CODE<br><em>BLUE</em><span>NEON RUN</span></h1>
         <p data-t="pitch"></p>
-        <div class="launch-actions"><button id="start" class="primary" data-act="start"><span data-t="start"></span> <i>→</i></button></div>
+        <div class="launch-actions"><button id="start" class="primary" data-act="start"><span data-t="start"></span> <i>→</i></button><div class="map-select" id="routes"><button class="map-current" data-act="mapToggle" aria-expanded="false" aria-haspopup="listbox"><small data-t="route"></small><strong id="mapName"></strong><i aria-hidden="true">▾</i></button></div></div>
         <div class="pickup-guide"><span><i class="coin-glyph" aria-hidden="true"></i>Khrome +1</span><span><canvas id="boltLegend" width="42" height="32" aria-hidden="true"></canvas><b data-t="boost"></b></span></div>
       </div>
-      <canvas id="posterRunner" width="150" height="150" aria-hidden="true"></canvas><div class="menu-icons"><button class="menu-icon crew-icon" data-act="crew" aria-label="Crew"><canvas id="crewIcon" width="68" height="72" aria-hidden="true"></canvas><span id="crewIconName"></span></button><button class="menu-icon" data-act="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5h6v2M4 12h16"/></svg><span data-t="gear"></span></button></div>
+      <div class="top-right"><div class="menu-icons"><button class="menu-icon crew-icon" data-act="crew" aria-label="Choose crew"><span class="crew-tag" data-t="chooseCrew"></span><canvas id="crewIcon" width="68" height="72" aria-hidden="true"></canvas><span id="crewIconName"></span><span class="crew-change" data-t="crewChange"></span></button><button class="menu-icon market-icon" data-act="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg><span data-t="market"></span></button><button class="menu-icon" data-act="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5h6v2M4 12h16"/></svg><span data-t="gear"></span></button></div><div class="corner-tools"><button class="settings-gear" data-act="settings" aria-label="Settings">⚙</button><button class="fullscreen-btn" data-act="fullscreen" aria-label="Fullscreen">⛶</button></div></div>
+      <div class="map-picker" id="mapPicker" aria-hidden="true"><div class="map-picker-head"><small data-t="route"></small><h2 data-t="pickDistrict"></h2></div><div id="routeTabs" class="route-tabs map-track"></div><p class="map-hint" id="mapHint"></p></div>
       <div class="map-label"><b id="stageNumber">01</b><span id="location"></span></div>
     </div>
     <div class="play" id="play" hidden>
@@ -42,7 +42,7 @@
       <div class="chapter" id="chapter" hidden><small id="chapterKicker"></small><strong id="chapterName"></strong></div>
       <div id="callout" class="callout"></div><div id="notice" class="notice" role="status"></div>
     </div>
-    <div class="statusbar"><span><b class="live"></b><span id="channel"></span></span><span class="key-strip" data-t="quickKeys"></span><button class="link" data-act="help" data-t="controls"></button></div>
+    <div class="statusbar"><span><b class="live"></b><span id="channel"></span></span><button class="link" data-act="help" data-t="controls"></button></div>
   </section>
 </main>
 <dialog id="dialog" aria-labelledby="panelTitle"><div class="dialog-tools"><button data-act="close" id="close">×</button></div><div id="panel"></div></dialog>

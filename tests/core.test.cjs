@@ -12,10 +12,13 @@ test('all four avatars have identical stats at every upgrade level', () => {
     for (const c of C.CHARACTERS) { C.selectCharacter(p, c.id); assert.deepEqual(C.stats(p), expected); assert.deepEqual(new C.Run(p).stats, expected); }
   }
 });
-test('all 24 crew and outfit combinations are available with an empty wallet', () => {
+test('the default outfit is free; bought outfits fit all 24 crew and outfit combinations without changing stats', () => {
   const p = C.freshProfile();
   C.setLevel(p, 'shield', 2);
   const expected = C.stats(p);
+  assert.ok(C.equipSkin(p, 'base'));assert.equal(C.equipSkin(p, 'night'), false, 'locked until bought');
+  p.wallet = 4200 * 4;
+  for (const c of C.CHARACTERS) for (const s of C.SKINS) if (C.PRICES.skin[s.id]) assert.equal(C.buy(p, 'skin', s.id, c.id), C.PRICES.skin[s.id]);
   for (const c of C.CHARACTERS) {
     assert.ok(C.selectCharacter(p, c.id));
     for (const s of C.SKINS) {
@@ -24,7 +27,7 @@ test('all 24 crew and outfit combinations are available with an empty wallet', (
       assert.deepEqual(C.stats(p), expected);
     }
   }
-  assert.equal(p.wallet, 0);
+  assert.equal(p.wallet, 0, 'all five paid outfits cost 4,200 per crew member');
   assert.equal(C.selectCharacter(p, 'unknown'), false);
   assert.equal(C.equipSkin(p, 'unknown'), false);
 });
@@ -42,7 +45,7 @@ test('gear levels can be freely raised and lowered, with bounds enforced', () =>
 });
 test('save round trip retains each wearer’s outfit, balance, gear and selected stage', () => {
   const store = memory(), p = C.freshProfile();
-  p.wallet=700;p.stage=3;
+  p.wallet=6600;C.buy(p,'map','solstice');C.buy(p,'skin','night','rian');C.buy(p,'skin','replicant','kai');p.stage=3;
   C.equipSkin(p,'night');C.selectCharacter(p,'kai');C.equipSkin(p,'replicant');C.setLevel(p,'magnet',2);
   assert.ok(C.save(store,p));assert.deepEqual(C.load(store).profile,p);
 });
@@ -51,10 +54,10 @@ test('malformed saves and unavailable storage recover without crashing', () => {
   const bad = { getItem() { throw Error(); }, setItem() { throw Error(); } };
   assert.deepEqual(C.load(bad).profile, C.freshProfile()); assert.equal(C.save(bad, C.freshProfile()), false);
 });
-test('old ownership lists do not gate new selections and invalid legacy data is bounded', () => {
+test('old saves are bounded: locked outfits and districts fall back to the free ones', () => {
   const p = C.sanitize({version:1, wallet:-4, selected:'mako', characters:['rian'], skins:['base'], equipped:{kai:'night',el:'fake'}, upgrades:{shield:999, magnet:'6'}, unlocked:1});
-  assert.equal(p.selected,'mako');assert.equal(p.equipped.kai,'night');assert.equal(p.equipped.el,undefined);
-  assert.equal(p.wallet,0);assert.equal(p.upgrades.shield,3);assert.equal(p.upgrades.magnet,0);assert.equal(p.stage,1);
+  assert.equal(p.selected,'mako');assert.equal(p.equipped.kai,undefined,'night not owned');assert.equal(p.equipped.el,undefined);
+  assert.equal(p.wallet,0);assert.equal(p.upgrades.shield,3);assert.equal(p.upgrades.magnet,0);assert.equal(p.stage,0,'district 2 not owned');
   for(let i=0;i<C.stages.length;i++)assert.equal(new C.Run(p,Math.random,()=>{},i).stageIndex,i);
 });
 function clearRoad(r) {

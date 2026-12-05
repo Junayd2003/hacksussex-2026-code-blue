@@ -27,12 +27,13 @@ window.BlueScene = (() => {
     can.getContext('2d').drawImage(actors,(index%5)*136,Math.floor(index/5)*144,w,h,0,0,w,h);
     actorSprites.set(id,can);return can;
   }
+  // Team v2.6.1 runner sheets: one per outfit. A rig is just the character and outfit to draw, once its sheet has loaded.
+  const RUNNER_SCALE=61/124;
   function rig(character,suit){
-    if(!window.BlueRunner||!suit)return null;
-    const key=character.id+'/'+suit.id;
-    if(!rigs.has(key)){const next=BlueRunner.build(character,suit,actorSprite);if(next)rigs.set(key,next);}
-    return rigs.get(key);
+    if(!window.BlueRunner||!suit||!BlueRunner.ready(suit.id))return null;
+    return {c:character.id,s:suit.id};
   }
+  const drawRig=(g,r,x,y,frame,facing=1,scale=RUNNER_SCALE)=>BlueRunner.draw(g,r.c,r.s,frame,x,y,scale,facing);
   // Patient sheet: 4 poses per row (injured, looking up, rising, standing and waving); row 0 technician, row 1 courier.
   function drawPatient(g,person,frame,x,y,scale=.38){
     if(!ready(patients))return false;
@@ -319,7 +320,7 @@ window.BlueScene = (() => {
         }
         g.restore();
       }
-      const ghost=rig(c,s||C.SKINS[0]);if(!profile.reduced)for(let i=3;i>0;i--){g.globalAlpha=.45/i;if(ghost)BlueRunner.pose(g,ghost,p.x-13*i,p.y-bob,step,run.slidePose||0,run.facing,true);else model(g,img,p.x-13*i,p.y-bob,61);}
+      const ghost=rig(c,s||C.SKINS[0]);if(!profile.reduced)for(let i=3;i>0;i--){g.globalAlpha=.45/i;if(ghost)drawRig(g,ghost,p.x-13*i,p.y,BlueRunner.frameFor(run),run.facing);else model(g,img,p.x-13*i,p.y-bob,61);}
       g.restore();
     }
     const actor=rig(c,s||C.SKINS[0]);
@@ -329,7 +330,7 @@ window.BlueScene = (() => {
       // Team rig: jointed legs, run, dash and slide poses from the art (no stretching).
       g.save();
       if(run.protection>0&&Math.floor(run.time*10)%2===0)g.globalAlpha=.35;if(run.hurtFlash>0)g.filter='sepia(1) saturate(8) hue-rotate(-50deg) opacity(.75)';
-      BlueRunner.pose(g,actor,p.x,p.y-bob*(1-run.slidePose),p.grounded&&moving?step:0,run.slidePose,run.facing,run.dashTime>0);
+      drawRig(g,actor,p.x,p.y,BlueRunner.frameFor(run),run.facing);
       g.restore();
     }else if(run.sliding>0&&img){
       // Slide pose built from the outfit art: torso leans back from the hips, boots point forward. No scaling.
@@ -397,7 +398,7 @@ window.BlueScene = (() => {
     const d=run.death,k=Math.min(1,d.elapsed/.45),fall=k*k,ground=d.y,lift=d.air*(1-fall);
     g.save();g.translate(d.x,ground-lift);g.rotate(-fall*Math.PI/2);
     g.filter='sepia(1) saturate('+(6-4*k)+') hue-rotate(-50deg) brightness('+(1-.35*k)+')';
-    if(actor)BlueRunner.pose(g,actor,0,0,0,0,1,false);else if(img)model(g,img,0,0,61);
+    if(actor)drawRig(g,actor,0,0,BlueRunner.frames.contact);else if(img)model(g,img,0,0,61);
     g.restore();
     if(d.elapsed>.3&&d.elapsed<4.1)tombSkull(g,d.x0,ground-30,Math.min(1,(d.elapsed-.3)/3.8));
   }
@@ -420,12 +421,12 @@ window.BlueScene = (() => {
     g.restore();
   }
   // Main menu: one crew member running in place with the team rig (feet at x,y).
-  function menuRunner(g,index,x,y,phase,scale){
-    const c=C.CHARACTERS[index%C.CHARACTERS.length],r=rig(c,C.SKINS[0]);if(!r||!window.BlueRunner)return false;
+  function menuRunner(g,index,x,y,phase,scale,suit=C.SKINS[0]){
+    const c=C.CHARACTERS[index%C.CHARACTERS.length],r=rig(c,suit)||rig(c,C.SKINS[0]);if(!r||!window.BlueRunner)return false;
     const step=Math.sin(phase),bob=Math.abs(step)*3;
     g.save();g.translate(x,y);g.scale(scale,scale);
     g.fillStyle='#00000066';g.beginPath();g.ellipse(0,1,17,3,0,0,Math.PI*2);g.fill();
-    BlueRunner.pose(g,r,0,-bob,step,0,1,false);g.restore();return true;
+    drawRig(g,r,0,0,BlueRunner.frameAt(phase/(Math.PI*2)));g.restore();return true;
   }
   // Patient lost: a red skull pops up over them, glows, then cracks and fades (matches the heart break).
   function skull(g,x,y,k){

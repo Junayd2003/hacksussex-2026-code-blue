@@ -50,6 +50,7 @@ test('any obstacle hit costs one heart, halves speed for 1 s and gives 2 s of in
 });
 test('outfit wheel equips an outfit on a named crew member without changing who is on duty',()=>{
   const p=C.freshProfile();const other=C.CHARACTERS.find(c=>c.id!==p.selected).id;const skin=C.SKINS[2].id;
+  assert.equal(C.equipFor(p,other,skin),false,'locked until bought');p.wallet=5000;assert.ok(C.buy(p,'skin',skin,other));
   assert.ok(C.equipFor(p,other,skin));assert.equal(p.equipped[other],skin);assert.notEqual(p.selected,other);
   assert.equal(C.equipFor(p,'nobody',skin),false);assert.equal(C.equipFor(p,other,'no-such-skin'),false);
 });
@@ -175,4 +176,26 @@ test('pulse critical: three in a row with only 1 miss allowed, full-width zone',
   const at=phase=>{q.elapsed=(Math.floor(q.elapsed/q.period)+1+phase)*q.period;};
   at(.62);r.input(0);near(r.pulseWindow(),full,1e-9,'zone stays full');at(.1);r.input(0);assert.equal(q.hits,0,'miss resets the run of hits');assert.equal(r.state,'puzzle');
   at(.1);r.input(0);assert.equal(r.state,'running','second miss ends treatment');
+});
+test('market: agreed prices; buying deducts once, needs enough Khrome, and saves',()=>{
+  assert.deepEqual(C.PRICES.map,{rainline:0,kitsune:1500,jade:3000,solstice:5000});
+  assert.deepEqual(C.PRICES.skin,{base:0,street:300,night:600,security:900,replicant:1000,retro:1400});
+  const p=C.freshProfile();p.wallet=1000;
+  assert.ok(C.owns(p,'map','rainline')&&C.owns(p,'skin','base'),'free items are owned');
+  assert.equal(C.buy(p,'map','kitsune'),0,'cannot afford');assert.equal(p.wallet,1000);
+  assert.equal(C.buy(p,'skin','night','rian'),600);assert.equal(p.wallet,400);assert.equal(C.buy(p,'skin','night','rian'),0,'no double buy');
+  assert.ok(C.owns(p,'skin','night','rian'));assert.ok(!C.owns(p,'skin','night','kai'),'outfits are per crew member');
+  assert.equal(C.buy(p,'skin','base','rian'),0,'free items are not sold');assert.equal(C.buy(p,'map','moon'),0);assert.equal(C.buy(p,'skin','street','nobody'),0);
+  const q=C.sanitize(JSON.parse(JSON.stringify(p)));assert.ok(C.owns(q,'skin','night','rian'));assert.ok(!C.owns(q,'skin','night','el'));assert.ok(!C.owns(q,'map','kitsune'));
+  const old=C.sanitize({version:1,owned:{skin:['retro'],map:[]}});assert.ok(C.CHARACTERS.every(c=>C.owns(old,'skin','retro',c.id)),'older whole-crew purchase honoured');
+});
+test('market on the local server: price from the game list, charged once, refused when short',()=>{
+  const {deposit,purchase}=require('../wallet.cjs'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cb-market-')),key='a'.repeat(64);
+  try{
+    deposit(dir,key,[{id:'opening',total:2000}]);
+    let r=purchase(dir,key,['map:kitsune']);assert.equal(r.balance,500);assert.deepEqual(r.bought,['map:kitsune']);
+    r=purchase(dir,key,['map:kitsune','skin:night']);assert.equal(r.balance,500,'repeat ignored; night needs 600');
+    r=purchase(dir,key,['skin:rian.street','skin:base','map:fake','skin:nobody.street']);assert.equal(r.balance,200);assert.deepEqual(r.bought.sort(),['map:kitsune','skin:rian.street']);
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

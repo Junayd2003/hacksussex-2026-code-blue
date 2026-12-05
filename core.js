@@ -9,8 +9,8 @@
   const W = 960, H = 440, FLOOR = 365;
   const CHARACTERS = [
     { id: 'rian', name: 'Rian', ko: '리안', color: '#ffc66b', portrait: [1048, 76, 147, 154], sprite: [44, 483, 120, 134] },
-    { id: 'kai', name: 'Kai', ko: '카이', color: '#66dfff', portrait: [1216, 76, 139, 154], sprite: [207, 485, 119, 132] },
-    { id: 'el', name: 'El', ko: '엘', color: '#ee91e8', portrait: [1372, 76, 138, 154], sprite: [363, 488, 119, 129] },
+    { id: 'kai', name: 'David', ko: '데이비드', color: '#66dfff', portrait: [1216, 76, 139, 154], sprite: [207, 485, 119, 132] },
+    { id: 'el', name: 'Lucy', ko: '루시', color: '#ee91e8', portrait: [1372, 76, 138, 154], sprite: [363, 488, 119, 129] },
     { id: 'mako', name: 'Mako', ko: '마코', color: '#f18ba2', portrait: [1528, 76, 136, 154], sprite: [496, 478, 132, 139] }
   ];
   // These variants are taken directly from the supplied board, not new designs.
@@ -32,7 +32,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function freshProfile() {
     return { version: 1, wallet: 0, earned: 0, best: 0, runs: 0, hacks: 0,
-      selected: 'rian', equipped: {}, stage: 0,
+      selected: 'rian', equipped: {}, stage: 0, owned: { skin: [], map: [] },
       upgrades: { shield: 0, magnet: 0, thruster: 0, decoder: 0 }, muted: true, reduced: false, lang: 'en', rescued: 0, clears: 0 };
   }
   function sanitize(data) {
@@ -40,12 +40,19 @@
     if (!data || data.version !== 1) return p;
     for (const key of ['wallet', 'earned', 'best', 'runs', 'hacks', 'rescued', 'clears']) p[key] = int(data[key]);
     if (CHARACTERS.some(c => c.id === data.selected)) p.selected = data.selected;
+    for (const kind of ['skin', 'map']) {
+      const list = Array.isArray(data.owned?.[kind]) ? data.owned[kind] : [];
+      // Outfits are owned per crew member ('rian.night'); an older shared entry ('night') counts for the whole crew.
+      const entries = kind === 'skin' ? list.flatMap(e => typeof e !== 'string' ? [] : e.includes('.') ? [e] : CHARACTERS.map(c => c.id + '.' + e)) : list;
+      p.owned[kind] = [...new Set(entries.filter(e => kind === 'skin' ? validOutfit(e) : PRICES.map[e] > 0))];
+    }
     for (const c of CHARACTERS) {
       const id = data.equipped?.[c.id];
-      if (SKINS.some(s => s.id === id)) p.equipped[c.id] = id;
+      if (SKINS.some(s => s.id === id) && owns(p, 'skin', id, c.id)) p.equipped[c.id] = id;
     }
     for (const u of UPGRADES) p.upgrades[u.id] = int(data.upgrades?.[u.id], u.max);
     p.stage = int(data.stage ?? data.unlocked, stages.length - 1);
+    if (!owns(p, 'map', stages[p.stage].id)) p.stage = 0;
     p.lang = data.lang === 'ko' ? 'ko' : 'en';
     p.muted = data.muted !== false;
     p.reduced = data.reduced === true;
@@ -79,13 +86,35 @@
     return true;
   }
   function equipSkin(profile, id) {
-    if (!SKINS.some(s => s.id === id)) return false;
+    if (!SKINS.some(s => s.id === id) || !owns(profile, 'skin', id, profile.selected)) return false;
     profile.equipped[profile.selected] = id;
     return true;
   }
   // Equip an outfit on a named crew member (the crew screen's outfit wheel), without changing who is on duty.
+  // Market (prices agreed 5 Dec, docs/DESIGNS.md section 8). Free items are always owned.
+  const PRICES = { skin: { base: 0, street: 300, night: 600, security: 900, replicant: 1000, retro: 1400 },
+    map: { rainline: 0, kitsune: 1500, jade: 3000, solstice: 5000 } };
+  const validOutfit = entry => { const [c, s] = String(entry).split('.'); return CHARACTERS.some(x => x.id === c) && PRICES.skin[s] > 0; };
+  // Outfits are bought per crew member: pass the character for kind 'skin'.
+  function owns(profile, kind, id, character) {
+    const price = PRICES[kind]?.[id];
+    if (price === 0) return true;
+    if (!(price > 0)) return false;
+    const key = kind === 'skin' ? character + '.' + id : id;
+    return Boolean(profile.owned?.[kind]?.includes(key));
+  }
+  // Returns the price paid, or 0 when the item is unknown, already owned or unaffordable.
+  function buy(profile, kind, id, character) {
+    const price = PRICES[kind]?.[id];
+    if (!(price > 0) || owns(profile, kind, id, character) || profile.wallet < price) return 0;
+    if (kind === 'skin' && !CHARACTERS.some(c => c.id === character)) return 0;
+    profile.owned = profile.owned || { skin: [], map: [] };
+    profile.owned[kind] = [...(profile.owned[kind] || []), kind === 'skin' ? character + '.' + id : id];
+    profile.wallet -= price;
+    return price;
+  }
   function equipFor(profile, characterId, skinId) {
-    if (!CHARACTERS.some(c => c.id === characterId) || !SKINS.some(s => s.id === skinId)) return false;
+    if (!CHARACTERS.some(c => c.id === characterId) || !SKINS.some(s => s.id === skinId) || !owns(profile, 'skin', skinId, characterId)) return false;
     profile.equipped[characterId] = skinId;
     return true;
   }
@@ -634,5 +663,5 @@
 
     }
   }
-  return { stages,KEY,W,H,FLOOR,CHARACTERS,SKINS,UPGRADES,freshProfile,sanitize,load,save,stats,METRES_PER_PIXEL,veinBoard,mazeBoard,bloodBoard,energyBoard,waveBoard,traceVein,setLevel,selectCharacter,equipSkin,equipFor,seeded,circleRect,Run,rotate,energized,connected,circuit };
+  return { PRICES,owns,buy,stages,KEY,W,H,FLOOR,CHARACTERS,SKINS,UPGRADES,freshProfile,sanitize,load,save,stats,METRES_PER_PIXEL,veinBoard,mazeBoard,bloodBoard,energyBoard,waveBoard,traceVein,setLevel,selectCharacter,equipSkin,equipFor,seeded,circleRect,Run,rotate,energized,connected,circuit };
 });

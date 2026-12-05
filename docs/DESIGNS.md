@@ -10,6 +10,8 @@ Scope of this document: tasks (puzzles), characters, and sprite animations only.
 
 ### 1.1 The Phantom 4 (Giles) — `giles-phantom4-lineup.png`
 
+Crew names (renamed 5 Dec): Kai is now **David** and El is now **Lucy** (internal ids `kai` and `el` unchanged, so saves carry over).
+
 Four runners in white-and-black armoured medic suits with a blue cross on the helmet and chest, and glowing blue thruster packs on the back. They are the same four crew as the current build, re-dressed:
 
 | Current crew | Phantom 4 look |
@@ -166,3 +168,29 @@ The references were captured from the Google Doc in Chrome because the doc is to
 ## 7. Sprite delivery (v2.4.0, 5 Dec)
 
 Ported from the team's v2.4.0 zip: `runner.js` (jointed runner rig: run, dash and slide poses), `assets/responders.png`, `assets/response-armour.png` (white response armour, now the default outfit) and `assets/patient-care.png` (technician and courier: injured, looking up, rising, waving). The rest of v2.4.0 was not merged, because it reverts decisions made since (finish line, Space to jump, arrow-key pace, X dash, E interact).
+
+## 8. Market prices (agreed 5 Dec)
+
+Based on the team's playtest wallet: 102 runs, 11,138 Khrome, about 109 K per run on average (152 K for real runs of 25 K or more). New players are planned at about 100 K per run. Maps are the long grind (only four of them); outfits are the shorter one. Outfits are cosmetic and bought per crew member (Night Wraith for Rian does not unlock it for Kai), so the full wardrobe is 4,200 x 4 = 16,800. The Market has two tabs, Districts and Outfits, and Outfits has a tab per crew member.
+
+| Maps | Price | Runs at ~100 K |
+|---|---|---|
+| 01 Rainline 07 | Free | 0 |
+| 02 Kitsune Express | 1,500 | ~15 |
+| 03 Jade Spillway | 3,000 | ~30 |
+| 04 Solstice Arena | 5,000 | ~50 |
+
+| Outfits | Price | Runs at ~100 K |
+|---|---|---|
+| Field issue (white armour, default) | Free | 0 |
+| Neon Street | 300 | ~3 |
+| Night Wraith | 600 | ~6 |
+| Corp Security | 900 | ~9 |
+| Replicant | 1,000 | ~10 |
+| Retro Pixel | 1,400 | ~14 |
+
+Totals: maps 9,500, outfits 4,200 per crew member. Replicant and Retro Pixel were cut about 30% (from 1,400 and 2,000). Jade and Solstice were lowered from 4,000 and 8,000 to leave room above them for future districts. Status: prices agreed; the Market screen is not built yet.
+
+## 9. Parked ideas (noted, not to build yet)
+
+- **District-specific boosters and powers (5 Dec):** each map could have its own unique boosters or powers, so unlocking a district changes how a run plays, not just how it looks. Not designed yet. When designed, they must follow the world-effect rule in section 6 (anything that counts as a world effect goes in `worldEffectActive`, and character abilities check `abilitiesLocked`).

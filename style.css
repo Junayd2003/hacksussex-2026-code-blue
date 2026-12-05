@@ -343,3 +343,316 @@ dialog::after{content:'';position:absolute;inset:0;pointer-events:none;backgroun
 .zone{transition:left .25s ease-out,width .25s ease-out}
 .beat-count .tries{margin-left:14px}
 .beat-count .tries b{letter-spacing:.2em;color:#ff9fb0;text-shadow:0 0 6px #ff3b4f}
+
+/* Keycaps: one style for every key shown in the game */
+.caps{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}
+.caps .or{font-style:normal;color:#6f7a90;margin:0 3px;font-size:12px}
+kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border:1px solid #8796b5;border-bottom-width:3px;border-radius:5px;background:linear-gradient(#232c40,#171e2d);color:#eef3ff;font:700 12px/1 var(--display);box-shadow:0 0 8px #a5b9ff33,inset 0 1px 0 #ffffff1c}
+kbd.wide{min-width:64px;font-size:10px;letter-spacing:.12em}
+kbd.mouse{min-width:24px;padding:0 4px}kbd.mouse svg{width:12px;height:17px;fill:none;stroke:#eef3ff;stroke-width:1.5}
+.cluster{display:inline-grid;gap:3px;justify-items:center}.cluster>span{display:flex;gap:3px}
+.cluster kbd{min-width:22px;height:22px;font-size:10px;border-bottom-width:2px}
+.keyrows{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin:8px 0}
+.keyrows dt{justify-self:end}.keyrows dd{margin:0;color:var(--dim);font-size:13px}
+.card-sub{margin-top:12px;font:700 11px var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--acid);text-shadow:0 0 8px #cbf79088}
+.card-note{color:var(--dim);font-size:12px;margin:8px 0 0}
+/* Main menu controls box */
+.controls-card{position:absolute;right:22px;top:118px;z-index:2;width:290px;padding:12px 16px 14px;border:1px solid #a5b9ff55;border-radius:8px;background:#0d1220d9;backdrop-filter:blur(3px);box-shadow:0 0 22px #a5b9ff22}
+.controls-card h3{margin:0 0 4px;font-size:13px;letter-spacing:.2em;color:var(--blue);text-shadow:0 0 8px #a5b9ff88}
+.controls-card .keyrows{gap:6px 10px;margin:6px 0}
+.controls-card .keyrows dd{font-size:12px}
+@media(max-width:900px){.controls-card{display:none}}
+
+/* Controls box: across the top of the menu picture, see-through, clear of the running crew */
+.controls-card{top:16px;right:220px;width:auto;max-width:min(560px,calc(100% - 600px));display:grid;grid-template-columns:auto auto;column-gap:22px;align-items:start;padding:10px 16px 10px;background:#0d122099;border-color:#a5b9ff40}
+.controls-card h3,.controls-card .card-note{grid-column:1/-1}
+.controls-card .card-sub{grid-column:2;grid-row:2;margin-top:6px}
+.controls-card>.keyrows:first-of-type{grid-column:1;grid-row:2/span 2}
+.controls-card>.keyrows:last-of-type{grid-column:2;grid-row:3}
+.controls-card .card-note{font-size:11px;margin-top:4px}
+@media(max-width:1100px){.controls-card{display:none}}
+/* Main menu: no grey status bar at the bottom */
+.statusbar{display:none}
+
+/* ===== Full-screen game layout: no website header, no page scroll; the menu and the game fill the window ===== */
+html,body{height:100%;overflow:hidden;background:#000}
+header,.statusbar,.route-panel,.map-label{display:none!important}
+main{max-width:none!important;padding:0!important;margin:0;height:100vh;height:100dvh}
+.screen{height:100%;border:0!important;border-radius:0!important;display:grid;place-items:center;background:#000}
+.poster{width:100vw;height:100vh!important;height:100dvh!important;min-height:0!important;align-self:stretch}
+.play{width:min(100vw,calc(100dvh * 960 / 440));align-self:center}
+.play canvas#world{width:100%;height:auto}
+/* Khrome, settings and fullscreen on the menu screen */
+.menu-top{position:absolute;top:18px;left:clamp(24px,4.4vw,68px);z-index:3}
+.wallet{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid #ffda8366;border-radius:6px;background:#0d1220b3;box-shadow:0 0 16px #ffda8333}
+.wallet b{font:800 20px var(--display);color:#ffe7a8;text-shadow:0 0 10px #ffda83aa}
+.wallet small{font:700 11px var(--display);letter-spacing:.18em;text-transform:uppercase;color:#ffda83}
+.corner-tools{position:absolute;right:22px;bottom:18px;z-index:3;display:flex;gap:8px}
+.corner-tools button{width:40px;height:40px;border:1px solid #a5b9ff55;border-radius:6px;background:#0d1220b3;color:#dce3fa;font-size:18px}
+.corner-tools button:hover{box-shadow:0 0 14px #a5b9ff66}
+.hero-copy{padding-top:70px}
+/* District dropdown beside Start */
+.launch-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.map-select{position:relative}
+.map-current{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:14px;align-items:center;min-width:220px;padding:7px 14px;border:1px solid #a5b9ff66;border-radius:4px;background:#0d1220cc;color:var(--text);text-align:left}
+.map-current small{grid-column:1;font:700 10px var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--blue)}
+.map-current strong{grid-column:1;font:700 14px var(--display);letter-spacing:.06em;white-space:nowrap}
+.map-current i{grid-column:2;grid-row:1/span 2;font-style:normal;color:var(--blue);transition:transform .15s}
+.map-current[aria-expanded="true"] i{transform:rotate(180deg)}
+.map-list{position:absolute;left:0;top:calc(100% + 6px);z-index:10;display:grid!important;grid-template-columns:1fr!important;gap:6px;width:320px;padding:8px;border:1px solid #a5b9ff55;border-radius:6px;background:#0b0f1aee;box-shadow:0 18px 40px #000c,0 0 20px #a5b9ff22}
+.map-list[hidden]{display:none!important}
+.map-list button{min-height:58px}
+/* Settings + fullscreen sit top right (stacked), clear of the running crew at the bottom */
+.corner-tools{top:18px;bottom:auto;right:22px;flex-direction:column}
+.menu-icons{right:76px!important}
+.controls-card{right:290px}
+
+/* Crew cards: clickable, highlighted on hover or when one of their buttons has keyboard focus */
+dialog[data-tab=crew] .entry[data-pick]{cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s;border:1px solid transparent}
+dialog[data-tab=crew] .entry[data-pick]:hover,dialog[data-tab=crew] .entry[data-pick]:focus-within{transform:translateY(-3px);border-color:#cbf790aa;box-shadow:0 0 0 1px #cbf79066,0 0 22px #cbf79044}
+dialog[data-tab=crew] .entry.chosen{border-color:#a5b9ff88}
+/* Menu buttons: hover and keyboard highlight */
+.secondary:not(:disabled):hover,.menu-icon:hover,.map-current:hover,.map-list button:hover{box-shadow:0 0 0 1px #cbf79088,0 0 16px #cbf79044}
+button:focus-visible{outline:2px solid var(--acid)!important;outline-offset:2px;box-shadow:0 0 18px #cbf79066}
+/* ===== Bigger main menu type: scales with the full-screen window ===== */
+.hero-copy{max-width:min(62vw,900px)!important;padding-left:clamp(28px,5vw,96px)!important}
+.hero-copy h1{font-size:clamp(84px,min(12.5vw,21vh),230px)!important;line-height:.82!important;margin:18px 0 22px!important}
+.hero-copy h1 span{font-size:clamp(16px,min(2vw,3.4vh),34px)!important;letter-spacing:.42em!important;margin-top:18px!important}
+.hero-copy p{font-size:clamp(17px,min(1.45vw,2.6vh),26px)!important;line-height:1.45;max-width:46ch}
+.calltag{font-size:clamp(12px,min(1vw,1.8vh),17px)!important}
+.launch-actions{gap:16px!important;margin-top:8px}
+#start.primary{font-size:clamp(16px,min(1.5vw,2.6vh),24px)!important;padding:clamp(13px,1.6vh,20px) clamp(24px,2.4vw,40px)!important}
+.map-current{min-width:clamp(240px,22vw,380px)!important;padding:clamp(8px,1.2vh,14px) clamp(14px,1.4vw,22px)!important}
+.map-current small{font-size:clamp(10px,min(.9vw,1.6vh),14px)!important}
+.map-current strong{font-size:clamp(15px,min(1.4vw,2.5vh),24px)!important}
+.map-current i{font-size:clamp(14px,1.3vw,22px)}
+.map-list{width:clamp(320px,26vw,440px)!important}
+.map-list button{min-height:clamp(58px,8vh,84px)!important}
+.map-list button strong{font-size:clamp(14px,min(1.3vw,2.3vh),21px)}
+.map-list button small{font-size:clamp(10px,min(.85vw,1.5vh),13px)}
+.pickup-guide{font-size:clamp(11px,min(1vw,1.7vh),15px)!important}
+.wallet b{font-size:clamp(20px,min(1.8vw,3.2vh),32px)}
+.wallet small{font-size:clamp(11px,min(.9vw,1.6vh),15px)}
+.controls-card h3{font-size:clamp(13px,min(1vw,1.8vh),17px)}
+.controls-card .keyrows dd{font-size:clamp(12px,min(.95vw,1.7vh),16px)}
+.controls-card kbd{min-width:clamp(26px,2vw,34px);height:clamp(26px,2vw,34px);font-size:clamp(12px,.9vw,15px)}
+.controls-card .cluster kbd{min-width:clamp(22px,1.6vw,28px);height:clamp(22px,1.6vw,28px)}
+.menu-icon{font-size:clamp(11px,.9vw,14px)!important}
+
+/* ===== Full-screen district picker ===== */
+.map-picker{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:center;gap:2vh;background:#05070cb3;backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(16px);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
+.map-picker.open{opacity:1;visibility:visible;transition:opacity .3s ease}
+.map-picker-head{text-align:center}
+.map-picker-head small{font:700 clamp(12px,1vw,16px) var(--display);letter-spacing:.3em;text-transform:uppercase;color:var(--blue)}
+.map-picker-head h2{margin:6px 0 0;font-size:clamp(30px,min(4vw,7vh),70px)}
+.map-track{display:flex!important;grid-template-columns:none!important;gap:3vw!important;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:4vh calc(50vw - min(23vw,330px));scrollbar-width:thin;scrollbar-color:#a5b9ff55 transparent}
+.map-track button{flex:0 0 min(46vw,660px);height:min(56vh,560px);min-height:0!important;scroll-snap-align:center;border-radius:14px!important;padding:3.5vh 2.6vw!important;border:2px solid #ffffff1f!important;justify-content:flex-end;transform:scale(.9);opacity:.55;transition:transform .25s ease,opacity .25s ease,box-shadow .25s ease,border-color .25s}
+.map-track button:before{background:linear-gradient(0deg,#05070cf2 0%,#05070c66 40%,transparent 72%),url(assets/campaign-atlas.png) var(--focus,50%) var(--band)/auto 400% no-repeat!important;opacity:1!important}
+.map-track button:focus,.map-track button:hover{transform:scale(1);opacity:1;outline:none!important;border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--accent),0 0 50px color-mix(in srgb,var(--accent) 45%,transparent)!important}
+.map-track button strong{font:900 clamp(26px,min(3.2vw,5.5vh),58px)/1.05 var(--display)!important;letter-spacing:.04em;color:#fff;text-shadow:0 0 18px var(--accent)}
+.map-track button small{font:700 clamp(13px,min(1.15vw,2vh),19px) var(--display)!important;letter-spacing:.16em;color:var(--accent)}
+.map-track button i{display:none}
+.map-track button[aria-pressed="true"]::after{content:'● ACTIVE';position:absolute;top:18px;right:20px;padding:5px 10px;border-radius:4px;background:#05070ccc;border:1px solid var(--accent);color:var(--accent);font:700 12px var(--display);letter-spacing:.18em}
+.map-hint{display:flex;justify-content:center;gap:clamp(18px,3vw,48px);margin:0;color:var(--dim);font-size:clamp(13px,1vw,16px)}
+.map-hint span{display:flex;align-items:center;gap:8px}
+.poster.picking>:not(.map-picker){pointer-events:none}
+/* District change: fade through black while the background swaps */
+.poster.swap::after{content:'';position:absolute;inset:0;z-index:30;background:#000;pointer-events:none;animation:districtFade .95s ease-in-out both}
+@keyframes districtFade{0%{opacity:0}38%,55%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.map-picker,.map-track button{transition:none}}
+
+/* ===== Controls: pop-down behind a hot-pink button that pulses until opened ===== */
+.controls-pop{position:absolute;top:18px;right:300px;z-index:6}
+.controls-toggle{display:flex;align-items:center;gap:10px;padding:10px 18px;border:2px solid #ff4fd8;border-radius:6px;background:#2a0a26e6;color:#ffe3fa;font:800 clamp(13px,min(1.05vw,1.9vh),18px) var(--display);letter-spacing:.16em;text-transform:uppercase;text-shadow:0 0 10px #ff4fd8;box-shadow:0 0 0 1px #ff4fd855,0 0 22px #ff4fd888;animation:attention 1.6s ease-in-out infinite}
+.controls-toggle span{font-size:1.25em}.controls-toggle i{font-style:normal;transition:transform .15s}
+.controls-toggle[aria-expanded="true"] i{transform:rotate(180deg)}
+.controls-toggle.seen{animation:none}
+.controls-toggle:hover{background:#3d0f37;box-shadow:0 0 0 1px #ff4fd8,0 0 30px #ff4fd8aa}
+@keyframes attention{50%{box-shadow:0 0 0 4px #ff4fd855,0 0 38px #ff4fd8cc;transform:scale(1.04)}}
+.controls-pop .controls-card{top:calc(100% + 10px)!important;right:0!important;max-width:min(600px,calc(100vw - 80px))!important;background:#0d1220ee!important;border-color:#ff4fd877!important;box-shadow:0 18px 40px #000c,0 0 24px #ff4fd833!important}
+.controls-pop .controls-card[hidden]{display:none!important}
+.controls-pop .controls-card:not([hidden]){display:grid!important}
+@media(max-width:1100px){.controls-pop{right:250px}.controls-pop .controls-card:not([hidden]){grid-template-columns:auto!important}
+  .controls-pop .controls-card .card-sub,.controls-pop .controls-card>.keyrows{grid-column:1!important;grid-row:auto!important}}
+@media (prefers-reduced-motion:reduce){.controls-toggle{animation:none}}
+
+/* ===== Crew button: clearly a character select ===== */
+.menu-icon.crew-icon{position:relative;padding:28px 14px 12px;min-width:118px;border:2px solid var(--acid)!important;border-radius:8px;background:radial-gradient(circle at 50% 40%,#22361c,#0d1220 75%)!important;box-shadow:0 0 0 1px #cbf79055,0 0 22px #cbf79055;gap:4px}
+.menu-icon.crew-icon canvas{width:84px;height:89px}
+.crew-tag{position:absolute;top:-1px;left:-1px;right:-1px;padding:4px 0;border-radius:7px 7px 0 0;background:var(--acid);color:#10180a;font:900 11px var(--display);letter-spacing:.18em;text-transform:uppercase;text-align:center}
+#crewIconName{font:800 clamp(12px,1vw,15px) var(--display);letter-spacing:.08em;color:#fff}
+.crew-change{font:700 11px var(--display);letter-spacing:.14em;color:var(--acid);text-transform:uppercase}
+.menu-icon.crew-icon:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--acid),0 0 34px #cbf79099}
+/* Top-right row: controls, crew, loadout, settings/fullscreen. One flex row with fixed gaps, so nothing overlaps. */
+.top-right{position:absolute;top:18px;right:22px;z-index:6;display:flex;align-items:flex-start;gap:clamp(18px,2vw,32px)}
+.top-right .controls-pop,.top-right .menu-icons,.top-right .corner-tools{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important}
+.top-right .menu-icons{display:flex;gap:clamp(12px,1.2vw,20px)}
+.top-right .corner-tools{display:flex;flex-direction:column;gap:8px}
+.top-right .controls-pop{margin-top:6px}
+.top-right .controls-pop .controls-card{position:absolute;right:auto!important;left:0;top:calc(100% + 12px)!important}
+/* Distinct looks: pink = controls, lime = crew, blue = loadout, grey = settings */
+.top-right .menu-icon:not(.crew-icon){border:2px solid #a5b9ff88;background:#0d1220cc;box-shadow:0 0 16px #a5b9ff33}
+@media(max-width:1100px){.top-right{gap:14px}.controls-toggle{padding:8px 12px}}
+/* The controls box drops down under the whole top-right row, aligned to its right edge (never off screen) */
+.top-right .controls-pop{position:static!important}
+.top-right .controls-pop .controls-card{left:auto!important;right:0!important;top:calc(100% + 14px)!important}
+/* District art on its own layer, so a district change can blur the scenery without touching the UI */
+.poster{background-image:none!important}
+.poster-bg{position:absolute;inset:0;z-index:-1;background:#171627 url(assets/campaign-atlas.png) var(--focus,77%) var(--band,0%)/auto 400% no-repeat;image-rendering:pixelated;will-change:filter,transform}
+.poster.swap::after{display:none!important}
+/* Smooth stage switch: scenery (art, weather, running crew) blurs and dims out, swaps at the peak, then sharpens back */
+.poster.swap .poster-bg,.poster.swap #posterFx{animation:sceneSwap .95s ease-in-out both}
+@keyframes sceneSwap{0%{filter:blur(0) brightness(1);transform:scale(1)}38%,55%{filter:blur(18px) brightness(.6);transform:scale(1.05)}100%{filter:blur(0) brightness(1);transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.poster.swap .poster-bg,.poster.swap #posterFx{animation:none}}
+
+/* Picker motion: smooth glide, snap to centre; full highlight only on the focused (centred) card */
+.map-track{scroll-behavior:smooth;scroll-snap-type:x mandatory}
+.map-track button{transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s ease,box-shadow .35s ease,border-color .35s}
+.map-track button:hover:not(:focus){transform:scale(.92)!important;opacity:.78!important;border-color:#ffffff40!important;box-shadow:none!important}
+@media (prefers-reduced-motion:reduce){.map-track{scroll-behavior:auto}}
+
+/* Top left: Khrome then the Controls pop-down, side by side */
+.menu-top{display:flex;align-items:center;gap:clamp(16px,1.6vw,26px)}
+.menu-top .controls-pop{position:relative!important;top:auto!important;right:auto!important;margin:0}
+.menu-top .controls-pop .controls-card{position:absolute;left:0!important;right:auto!important;top:calc(100% + 12px)!important}
+/* Market placeholder: same shape as Loadout, amber so it reads as the shop */
+.menu-icon.market-icon{border:2px solid #ffda8399!important;background:#0d1220cc!important;box-shadow:0 0 16px #ffda8333;color:#ffe7a8}
+.menu-icon.market-icon svg{fill:none;stroke:#ffda83;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.menu-icon.market-icon:hover{box-shadow:0 0 0 1px #ffda83,0 0 24px #ffda8366}
+/* District art sits under the menu's dark shading gradient (.poster:before, z -1), as it did before the layer split */
+.poster-bg{z-index:-2}
+
+/* ===== FLATLINED: drastic black/red glitch, chromatic split, flashes, soft black outline ===== */
+.death-title{-webkit-text-stroke:3px #000000a6;paint-order:stroke fill;
+  text-shadow:-3px 0 #ff2b3acc,3px 0 #0b0b0f,0 0 1px #7fe6ff66,0 0 26px #ff2b3a99;
+  animation:titleIn .45s 1.75s ease-out forwards,glitchShake 2.8s 2.25s infinite steps(1,end),glitchFlare 4.6s 2.6s infinite}
+.death-title::before,.death-title::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;-webkit-text-stroke:0;text-shadow:none}
+.death-title::before{color:#000;opacity:.9;animation:sliceA 2.4s 2.25s infinite steps(1,end)}
+.death-title::after{color:#ff2b3a;mix-blend-mode:screen;opacity:.85;text-shadow:-6px 0 #7fe6ff55;animation:sliceB 1.9s 2.4s infinite steps(1,end)}
+@keyframes glitchShake{
+  0%,18%,24%,52%,58%,100%{transform:translateY(-50%) scale(1) skewX(0)}
+  19%{transform:translate(-14px,-50%) scale(1.02) skewX(-8deg)}
+  20%{transform:translate(12px,calc(-50% + 4px)) skewX(6deg)}
+  22%{transform:translate(-6px,calc(-50% - 3px)) skewX(-2deg)}
+  53%{transform:translate(18px,-50%) scale(.98) skewX(10deg)}
+  55%{transform:translate(-20px,calc(-50% + 6px)) skewX(-12deg)}
+  57%{transform:translate(4px,-50%)}
+  83%{transform:translate(-3px,calc(-50% + 2px))}}
+@keyframes glitchFlare{0%,8%,11%,60%,62%,100%{color:#ff2b3a;filter:none}9%{color:#fff;filter:brightness(1.8) drop-shadow(0 0 14px #ff2b3a)}10%{color:#000}61%{color:#fff;filter:brightness(1.6)}}
+@keyframes sliceA{
+  0%,100%{clip-path:inset(0 0 100% 0);transform:none}
+  10%{clip-path:inset(12% 0 64% 0);transform:translateX(-18px)}
+  14%{clip-path:inset(58% 0 22% 0);transform:translateX(14px)}
+  18%{clip-path:inset(0 0 100% 0)}
+  47%{clip-path:inset(30% 0 48% 0);transform:translateX(24px)}
+  51%{clip-path:inset(72% 0 6% 0);transform:translateX(-26px)}
+  55%{clip-path:inset(0 0 100% 0)}
+  80%{clip-path:inset(40% 0 44% 0);transform:translateX(-8px)}
+  83%{clip-path:inset(0 0 100% 0)}}
+@keyframes sliceB{
+  0%,100%{clip-path:inset(0 0 100% 0);transform:none}
+  6%{clip-path:inset(20% 0 55% 0);transform:translateX(16px)}
+  10%{clip-path:inset(66% 0 10% 0);transform:translateX(-12px)}
+  13%{clip-path:inset(0 0 100% 0)}
+  38%{clip-path:inset(4% 0 80% 0);transform:translateX(-22px)}
+  42%{clip-path:inset(50% 0 30% 0);transform:translateX(20px)}
+  46%{clip-path:inset(0 0 100% 0)}
+  71%{clip-path:inset(82% 0 2% 0);transform:translateX(10px)}
+  74%{clip-path:inset(0 0 100% 0)}}
+/* Little screen flashes, red and white, in irregular bursts */
+.death-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:#ff2b3a;mix-blend-mode:screen;animation:deathFlash 3.7s 2.25s infinite steps(1,end)}
+@keyframes deathFlash{0%,100%{opacity:0}5%{opacity:.28;background:#ff2b3a}6%{opacity:0}7%{opacity:.16;background:#fff}8%{opacity:0}49%{opacity:.22;background:#ff2b3a}50%{opacity:0}78%{opacity:.12;background:#fff}79%{opacity:0}}
+/* Reduce motion: keep the outline and colour split, drop the shaking, slicing and flashes */
+.death.instant .death-title{animation:none;opacity:1;transform:translateY(-50%)}
+.death.instant .death-title::before,.death.instant .death-title::after,.death.instant .death-flash{animation:none;display:none}
+@media (prefers-reduced-motion:reduce){.death-title{animation:titleIn .01s forwards}.death-title::before,.death-title::after,.death-flash{display:none}}
+
+/* ===== FLATLINED v2: one strike that cracks the word, then rare random glitches (timed from game.js) ===== */
+.death-title{animation:titleIn .45s 1.75s ease-out forwards!important}
+.death-title::before,.death-title::after{animation:none;clip-path:inset(0 0 100% 0)}
+.death-flash{animation:none}
+.dt-inner{position:relative;display:inline-block}
+.crack-a{display:block;clip-path:polygon(0 0,100% 0,100% 46%,78% 52%,62% 44%,47% 58%,31% 47%,16% 55%,0 49%);transition:transform .12s ease-out}
+.crack-b{position:absolute;inset:0;clip-path:polygon(0 49%,16% 55%,31% 47%,47% 58%,62% 44%,78% 52%,100% 46%,100% 100%,0 100%);transition:transform .12s ease-out}
+.crack-line{position:absolute;inset:-4% -2%;width:104%;height:108%;overflow:visible;pointer-events:none;opacity:0}
+.crack-line polyline{fill:none;stroke:#fff;stroke-width:2.2;vector-effect:non-scaling-stroke;stroke-linejoin:miter;filter:drop-shadow(0 0 6px #ff2b3a) drop-shadow(0 0 2px #fff)}
+.crack-line .branch{stroke-width:1.4}
+/* The strike: crack tears across, word splits, one hard jolt */
+.death-title.cracked .crack-a{transform:translate(-3px,-3px) rotate(-.4deg)}
+.death-title.cracked .crack-b{transform:translate(6px,5px) rotate(.7deg)}
+.death-title.cracked .crack-line{opacity:1;animation:crackTear .2s ease-out both,crackCool 1.4s .25s ease-out forwards}
+.death-title.struck .dt-inner{animation:strikeJolt .45s ease-out}
+@keyframes crackTear{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes crackCool{to{opacity:.85}}
+.death-title.cracked .crack-line polyline{animation:crackCoolStroke 1.4s .25s ease-out forwards}
+@keyframes crackCoolStroke{to{stroke:#120306;filter:drop-shadow(0 0 3px #ff2b3a88)}}
+@keyframes strikeJolt{0%{transform:translate(0,0) scale(1)}10%{transform:translate(-22px,6px) scale(1.08) skewX(-10deg)}22%{transform:translate(16px,-5px) scale(1.04) skewX(7deg)}38%{transform:translate(-8px,3px) skewX(-3deg)}60%{transform:translate(4px,-1px)}100%{transform:none}}
+.death-flash.strike{animation:strikeFlash .7s ease-out both}
+.death-flash.blip{animation:blipFlash .22s steps(1,end) both}
+@keyframes strikeFlash{0%{opacity:.95;background:#fff}12%{opacity:.6;background:#ff2b3a}30%{opacity:.25}100%{opacity:0;background:#ff2b3a}}
+@keyframes blipFlash{0%{opacity:.18;background:#ff2b3a}40%{opacity:.1;background:#fff}70%,100%{opacity:0}}
+/* Rare random glitch bursts (one of three, chosen at random) */
+.death-title.glitch-a::before{animation:sliceA .38s steps(1,end)}
+.death-title.glitch-a .dt-inner{animation:burstShake .3s steps(1,end)}
+.death-title.glitch-b::after{animation:sliceB .32s steps(1,end)}
+.death-title.glitch-b .dt-inner{animation:burstShake .26s steps(1,end) reverse}
+.death-title.glitch-c::before{animation:sliceB .3s steps(1,end)}
+.death-title.glitch-c::after{animation:sliceA .3s steps(1,end)}
+.death-title.glitch-c .crack-a,.death-title.glitch-c .crack-b{animation:burstFlare .25s steps(1,end)}
+@keyframes burstShake{0%{transform:translate(-10px,0) skewX(-6deg)}35%{transform:translate(9px,3px) skewX(5deg)}70%{transform:translate(-3px,-2px)}100%{transform:none}}
+@keyframes burstFlare{0%{color:#fff}45%{color:#000}80%,100%{color:#ff2b3a}}
+.death.instant .crack-line{animation:none;opacity:.85}
+
+/* ===== Khrome Market ===== */
+dialog[data-page=market]{width:min(1000px,calc(100vw - 28px))}
+.m-balance{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid #ffda8366;border-radius:6px;background:#1a160c;box-shadow:0 0 14px #ffda8333}
+.m-balance b{font:800 20px var(--display);color:#ffe7a8;text-shadow:0 0 10px #ffda83aa}.m-balance small{font:700 11px var(--display);letter-spacing:.16em;color:#ffda83}
+.m-section{margin:18px 0 8px;font-size:13px;letter-spacing:.22em;color:var(--blue)}
+.m-grid{display:grid;gap:12px}.m-grid.maps{grid-template-columns:repeat(4,1fr)}.m-grid.skins{grid-template-columns:repeat(6,1fr)}
+.m-item{display:grid;justify-items:center;align-content:start;gap:8px;padding:10px;border:1px solid #34405a;border-radius:8px;background:#121a28;text-align:center}
+.m-item b{font:700 13px var(--display);letter-spacing:.04em}
+.m-item.owned{border-color:#cbf79066}.m-item.afford{border-color:#ffda8388;box-shadow:0 0 14px #ffda8322}.m-item.locked{opacity:.8}
+.m-art{display:block;width:100%;aspect-ratio:16/9;border-radius:5px;background:#171627 url(assets/campaign-atlas.png) var(--focus,50%) var(--band)/auto 400% no-repeat;image-rendering:pixelated;box-shadow:inset 0 0 0 1px #ffffff1a}
+.m-item.locked .m-art,.m-item.locked .m-fig{filter:grayscale(.65) brightness(.7)}
+.m-fig{width:100%;max-width:120px;aspect-ratio:1;image-rendering:pixelated;background:radial-gradient(circle at 50% 60%,#22304a,#0d1220 70%);border-radius:5px}
+.m-buy{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:13px;background:#ffda83;border-color:#fff0c4;color:#1a1408}
+.m-buy[aria-disabled="true"]{background:#2a2f3d;border-color:#4a5268;color:#9aa3b8;box-shadow:none;cursor:not-allowed}
+.m-owned{font:700 12px var(--display);letter-spacing:.12em;color:var(--acid)}
+.m-need{font-size:11px;color:var(--dim)}
+.m-msg{min-height:1.4em;margin:14px 0 0;font:700 14px var(--display);color:var(--acid);text-shadow:0 0 8px #cbf79088}
+@media(max-width:900px){.m-grid.maps{grid-template-columns:repeat(2,1fr)}.m-grid.skins{grid-template-columns:repeat(3,1fr)}}
+/* Locks elsewhere: outfit wheel and district picker */
+.outfit-wheel button.locked canvas{filter:grayscale(.7) brightness(.6)}
+.outfit-wheel .lock{display:block;font:700 10px var(--display);color:#ffda83}
+.map-track button.locked:before{filter:grayscale(.7) brightness(.55)}
+.map-track button .lock{position:absolute;top:18px;left:20px;padding:5px 10px;border-radius:4px;background:#05070ccc;border:1px solid #ffda83;color:#ffda83;font:700 12px var(--display);letter-spacing:.12em;font-style:normal}
+
+/* Market tabs: Districts / Outfits, and a crew row inside Outfits */
+.m-tabs{display:flex;gap:8px;margin:16px 0 12px;border-bottom:1px solid #2e3a4c}
+.m-tabs button{padding:10px 22px;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:none;color:var(--dim);font:800 14px var(--display);letter-spacing:.16em;text-transform:uppercase}
+.m-tabs button[aria-selected="true"]{color:#fff;background:#16203a;border-color:#a5b9ff66;box-shadow:0 -4px 16px #a5b9ff22;text-shadow:0 0 10px #a5b9ff}
+.m-crew{display:flex;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.m-crew button{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 6px;border:1px solid #34405a;border-radius:6px;background:#121a28;color:var(--dim);font:700 13px var(--display);letter-spacing:.06em}
+.m-crew canvas{width:34px;height:36px;border-radius:4px;background:#0b111c}
+.m-crew button[aria-selected="true"]{border-color:var(--acid);color:#fff;box-shadow:0 0 14px #cbf79055}
+
+/* ===== Crew roster: stylised cards; click to put on duty; their outfits show underneath ===== */
+dialog[data-tab=crew]{width:min(980px,calc(100vw - 28px))}
+dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.crew-card{position:relative;display:grid;justify-items:center;gap:4px;padding:16px 10px 14px;border:2px solid color-mix(in srgb,var(--crew) 35%,#2a3346);border-radius:12px;
+  background:radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--crew) 30%,#0d1220) 0,#0d1220 70%),linear-gradient(160deg,#16203a,#0b111c);
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));
+  opacity:.62;filter:saturate(.7);transition:transform .15s,opacity .15s,filter .15s,box-shadow .15s}
+.crew-card canvas{width:100%;max-width:150px;aspect-ratio:170/180;image-rendering:pixelated;filter:drop-shadow(0 8px 10px #000a)}
+.crew-card b{font:900 clamp(16px,1.6vw,22px) var(--display);letter-spacing:.1em;text-transform:uppercase;color:#fff;text-shadow:0 0 12px var(--crew)}
+.crew-card small{font:700 11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--crew)}
+.crew-card:hover,.crew-card:focus-visible{opacity:.9;filter:none;transform:translateY(-3px)}
+.crew-card.chosen{opacity:1;filter:none;transform:translateY(-4px);border-color:var(--crew);box-shadow:0 0 0 2px var(--crew),0 0 34px color-mix(in srgb,var(--crew) 60%,transparent),inset 0 0 30px color-mix(in srgb,var(--crew) 25%,transparent)}
+.crew-card .duty{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:3px 10px;border-radius:3px;background:var(--crew);color:#0b0f18;font:900 10px var(--display);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
+.crew-outfits{grid-column:1/-1;margin-top:6px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--crew) 45%,#2a3346);border-radius:10px;background:#0b111ccc}
+.crew-outfits h3{margin:0 0 10px;font-size:13px;letter-spacing:.2em;color:var(--crew);text-shadow:0 0 8px var(--crew)}
+.crew-outfits .outfit-wheel{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px}
+.crew-outfits .outfit-wheel button{flex:0 0 118px;display:grid;justify-items:center;gap:4px;padding:8px 6px;border:1px solid #34405a;border-radius:8px;background:#121a28;font:700 11px var(--display);letter-spacing:.06em;color:var(--dim)}
+.crew-outfits .outfit-wheel button canvas{width:96px;height:96px;image-rendering:pixelated}
+.crew-outfits .outfit-wheel button[aria-pressed="true"]{border-color:var(--crew);color:#fff;box-shadow:0 0 16px color-mix(in srgb,var(--crew) 50%,transparent)}
+@media(max-width:760px){dialog[data-tab=crew] .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
