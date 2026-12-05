@@ -1,0 +1,132 @@
+const test=require('node:test');const assert=require('node:assert/strict');
+const ROOT=require('path').join(__dirname,'..')+'/';
+const C=require(ROOT+'core.js');const {Course}=require(ROOT+'course.js');
+function tick(r,s,h=false){for(let i=0;i<Math.ceil(s*120);i++)r.update(1/120,h);}
+function road(stage=0){const r=new C.Run(C.freshProfile(),C.seeded(741),()=>{},stage);r.course.platforms=[];r.course.hazards=[];r.course.pickups=[];r.course.nextX=1e8;r.nextPatientAt=1e8;r.ramp=false;r.cruise=r.velocity=C.stages[stage].pace;return r;}
+const near=(a,b,tol,msg)=>assert.ok(Math.abs(a-b)<=tol,`${msg}: got ${a}, expected ${b} ±${tol}`);
+test('R1 slide speed curve',()=>{const r=road();r.down(true);tick(r,.6);near(r.velocity,188.5,1,'0.6s');tick(r,.6);near(r.velocity,117,1,'1.2s');tick(r,1.3);near(r.velocity,117,1,'2.5s');tick(r,.4);assert.ok(r.sliding>0,'still sliding at 2.9s');tick(r,.15);assert.equal(r.sliding,0);near(r.velocity,260,0.01,'cruise after');});
+test('R2 slide hazard radius 9',()=>{const r=road();r.down(true);const x=r.player.x-5;
+ assert.equal(r.touches({x,y:C.FLOOR-25,w:10,h:6}),false,'bottom at -19');assert.equal(r.touches({x,y:C.FLOOR-23,w:10,h:6}),true,'bottom at -17');});
+test('R3 slide shot radius 12',()=>{for(const [dy,hit] of [[22,false],[19,true],[24,false]]){const r=road();r.down(true);r.course.shots=[{x:r.player.x+2,y:C.FLOOR-dy,vx:0,vy:0,ttl:1}];r.update(1/120);assert.equal(r.lives,hit?2:3,'dy '+dy);}
+ const s=road();s.course.shots=[{x:s.player.x+2,y:C.FLOOR-24,vx:0,vy:0,ttl:1}];s.update(1/120);assert.equal(s.lives,2,'standing hit');});
+test('R4 bullet speed',()=>{const r=road();r.course.hazards=[{type:'turret',x:r.player.x+400,y:C.FLOOR-37,w:38,h:37,hit:false,mode:'idle',clock:0,aimY:0,phase:0}];tick(r,1);assert.equal(r.course.shots.length,1);const s=r.course.shots[0];near(Math.hypot(s.vx,s.vy),360,.01,'speed');});
+test('R5 slide jump/dash end',()=>{const r=road();r.down(true);r.jump();r.update(1/120);assert.equal(r.sliding,0);const d=road();d.down(true);d.dash();assert.equal(d.sliding,0);d.update(1/120);assert.equal(d.velocity,520);});
+test('R6 door range and timing',()=>{const r=road();r.door={x:r.player.x+61};assert.ok(r.nearDoor);r.door={x:r.player.x+63};assert.ok(!r.nearDoor);
+ const s=road();s.door={x:s.player.x+60};s.update(1/120);assert.equal(s.slowmo,1);const d0=s.distance;tick(s,.2);const slow=s.distance-d0;tick(s,.7);assert.ok(s.slowmo>0,'still slow at ~0.9s '+s.slowmo);tick(s,.15);assert.equal(s.slowmo,0);const d1=s.distance;tick(s,.2);near(slow/(s.distance-d1),.35,.02,'ratio');});
+test('R7 incident blocked by boost',()=>{const r=road();r.random=()=>0;r.course.scroll=0;r.distance=300;r.boost=5;r.incident(400);assert.equal(r.patient,null);r.boost=0;r.incident(400);assert.ok(r.patient);});
+test('R8 boost coin rate',()=>{const r=road();r.boost=5;r.boostCoinClock=0;tick(r,1);const n=r.course.pickups.filter(p=>p.kind==='coin').length;assert.ok(n>=8&&n<=10,'n='+n);const q=road();tick(q,1);assert.equal(q.course.pickups.length,0);});
+test('R9 boosts: the course places none; the run spawns one every 15-20 s of running',()=>{
+  const c=new Course(0);while(c.segment<60)c.move(40,.1);assert.equal(c.pickups.filter(p=>p.kind==='boost').length,0,'no course-placed boosts');
+  const r=road();const times=[];let had=false;
+  for(let i=0;i<120*80;i++){r.update(1/120);const b=r.course.pickups.some(p=>p.kind==='boost'&&!p.taken);if(b&&!had)times.push(r.time);had=b;}
+  assert.ok(times.length>=3,'spawns: '+times.length);near(times[0],17.5,2.55,'first boost at 15-20 s');
+  for(let k=1;k<times.length;k++)near(times[k]-times[k-1],17.5,2.55,'gap between boosts');
+});
+test('boost coins form one line: no two coins within 30 px horizontally',()=>{
+  const r=road();r.course.pickups=[{kind:'coin',x:C.W+25,y:C.FLOOR-29-68}];r.boost=5;r.boostCoinClock=0;tick(r,2);
+  const coins=r.course.pickups.filter(p=>p.kind==='coin'&&!p.taken).sort((a,b)=>a.x-b.x);
+  for(let k=1;k<coins.length;k++)assert.ok(coins[k].x-coins[k-1].x>=30,'coins too close: '+coins[k-1].x+' / '+coins[k].x);
+  assert.ok(coins.filter(c=>c.y===C.FLOOR-29).length>=5,'boost coins on the street line');
+});
+test('R10 pace per stage',()=>{C.stages.forEach((s,i)=>{const r=road(i);r.move(1,true);tick(r,1);assert.equal(r.velocity,s.pace);});});
+test('R11 pound cap',()=>{const r=road();r.jump();tick(r,.15,true);r.down(true);r.update(1/120);assert.equal(r.player.vy,900);});
+test('R12 lang default and FLATLINED',()=>{assert.equal(C.freshProfile().lang,'en');globalThis.window={};require(ROOT+'locale.js');assert.equal(window.BlueText.lost[1],'FLATLINED');
+ const r=road();r.lives=1;r.impact(true);assert.equal(r.state,'lost');});
+test('R13 dash cooldown counts real time, even during slow-motion',()=>{const r=road();r.dash();r.slowmo=1;tick(r,2.02);assert.equal(r.cooldown,0);});
+
+test('flatline from the pause menu ends the run as a loss',()=>{const r=road();r.pause();assert.equal(r.state,'paused');r.abandon();assert.equal(r.state,'lost');assert.equal(r.lives,0);r.abandon();assert.equal(r.state,'lost');});
+test('speed ramps logarithmically: 50 km/h at the start, 70 km/h at 2 minutes, then slower growth to 10 minutes',()=>{
+  const r=new C.Run(C.freshProfile(),C.seeded(9),()=>{},0);const kmh=v=>v*C.METRES_PER_PIXEL*3.6;
+  near(kmh(r.velocity),50,.01,'starts at 50 km/h');near(kmh(r.paceAt(120)),70,.01,'70 km/h at 2 minutes');
+  near(kmh(r.paceAt(900)),kmh(r.paceAt(600)),.001,'holds after 10 minutes');assert.ok(kmh(r.paceAt(600))>80&&kmh(r.paceAt(600))<90,'about 85 km/h at 10 minutes');
+  assert.ok(r.paceAt(30)-r.paceAt(0)>r.paceAt(120)-r.paceAt(90),'grows fastest at the start');
+  for(let t=0;t<600;t+=30)assert.ok(r.paceAt(t+30)>r.paceAt(t),'always increasing before 10 minutes');
+  near(kmh(new C.Run(C.freshProfile(),C.seeded(9),()=>{},3).paceAt(120)),70,.01,'same curve in every district');
+});
+test('any obstacle hit costs one heart, halves speed for 1 s and gives 2 s of invincibility',()=>{
+  const r=road();r.impact(false);assert.equal(r.lives,2,'obstacle costs a heart');assert.equal(r.protection,2);assert.ok(r.hurtFlash>0&&r.heartBreak>0,'flash and heart-break start');
+  r.update(1/120);near(r.velocity,C.stages[0].pace*.5,.5,'half speed');r.impact(false);assert.equal(r.lives,2,'invincible during the 2 s');
+  tick(r,1.1);near(r.velocity,C.stages[0].pace,.5,'speed back after 1 s');tick(r,1);r.impact(true);assert.equal(r.lives,1,'can be hit again after 2 s');
+});
+test('outfit wheel equips an outfit on a named crew member without changing who is on duty',()=>{
+  const p=C.freshProfile();const other=C.CHARACTERS.find(c=>c.id!==p.selected).id;const skin=C.SKINS[2].id;
+  assert.ok(C.equipFor(p,other,skin));assert.equal(p.equipped[other],skin);assert.notEqual(p.selected,other);
+  assert.equal(C.equipFor(p,'nobody',skin),false);assert.equal(C.equipFor(p,other,'no-such-skin'),false);
+});
+
+function mazePath(m){const n=m.size,dirs=[[0,-1],[1,0],[0,1],[-1,0]],prev=new Map([[m.pos,null]]),q=[m.pos];
+  while(q.length){const c=q.shift();if(c===m.exit)break;dirs.forEach(([dx,dy],d)=>{const x=c%n+dx,y=Math.floor(c/n)+dy,i=y*n+x;if(x>=0&&y>=0&&x<n&&y<n&&!m.walls[i]&&!prev.has(i)){prev.set(i,[c,d]);q.push(i);}});}
+  if(!prev.has(m.exit))return null;const out=[];for(let c=m.exit;prev.get(c);c=prev.get(c)[0])out.unshift(prev.get(c)[1]);return out;}
+test('neural maze: every board is walled, solvable, and has its start and exit open',()=>{
+  for(let s=1;s<=50;s++){const m=C.mazeBoard(C.seeded(s)),n=m.size;
+    for(let i=0;i<n;i++)assert.ok(m.walls[i]&&m.walls[(n-1)*n+i]&&m.walls[i*n]&&m.walls[i*n+n-1],'border is damaged');
+    assert.ok(!m.walls[m.pos]&&!m.walls[m.exit]&&m.pos!==m.exit,'start and exit open');assert.ok(mazePath(m),'exit reachable (seed '+s+')');}
+});
+test('neural maze: 25 s, walls block the signal, reaching the exit heals the patient',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'maze');assert.ok(r.interact());assert.equal(r.puzzle.kind,'maze');assert.equal(r.puzzle.duration,25);
+  const m=r.puzzle.maze,start=m.pos,dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+  const blocked=dirs.findIndex(([dx,dy])=>m.walls[(Math.floor(start/m.size)+dy)*m.size+start%m.size+dx]);
+  r.input(blocked);assert.equal(m.pos,start,'a damaged cell blocks the move');assert.equal(m.moves,0);
+  for(const d of mazePath(m))r.input(d);assert.equal(r.state,'running');assert.equal(r.heals,1,'patient healed');
+});
+test('neural maze: running out of time fails the treatment',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'maze');r.interact();tick(r,25.1);assert.equal(r.state,'running');assert.equal(r.heals,0);assert.ok(r.patient&&r.patient.retry>0||!r.patient);
+});
+test('red net door: 1 heart during the event, 25% faster, 3x Khrome, hearts restored after',()=>{
+  const r=road();const pace=C.stages[0].pace;r.door={x:r.player.x,kind:'red'};r.interact();
+  assert.equal(r.lives,1,'drops to 1 heart');r.update(1/120);near(r.velocity,pace*1.25,.5,'25% faster');
+  const before=r.credits;r.award(1);assert.equal(r.credits-before,3,'3x Khrome');
+  tick(r,15.1);assert.equal(r.netRun,null);assert.equal(r.lives,3,'hearts restored');r.update(1/120);near(r.velocity,pace,.5,'speed back to normal');
+});
+test('red net door: a hit during the event is fatal',()=>{
+  const r=road();r.door={x:r.player.x,kind:'red'};r.interact();r.impact(false);assert.equal(r.state,'lost');
+});
+test('blue net door: 15% faster, 1.5x Khrome, hearts unchanged',()=>{
+  const r=road();const pace=C.stages[0].pace;r.door={x:r.player.x,kind:'blue'};r.interact();
+  assert.equal(r.lives,3);r.update(1/120);near(r.velocity,pace*1.15,.5,'15% faster');
+  const before=r.credits;for(let i=0;i<4;i++)r.award(1);assert.equal(r.credits-before,6,'1.5x over four coins');
+});
+test('puzzles have no exit button: the close button is hidden while a puzzle is open',()=>{
+  const src=require('fs').readFileSync(ROOT+'game.js','utf8');assert.ok(src.includes("$('close').hidden=pageName==='puzzle'"));
+});
+test('world effects lock character abilities: no dash during a boost or a net door event',()=>{
+  const r=road();r.boost=5;assert.ok(r.abilitiesLocked);r.dash();assert.equal(r.dashTime,0,'no dash while boosted');
+  r.boost=0;assert.ok(!r.abilitiesLocked);r.dash();assert.ok(r.dashTime>0,'dash works again after the boost');
+  const n=road();n.door={x:n.player.x,kind:'blue'};n.interact();n.dash();assert.equal(n.dashTime,0,'no dash during a net door event');
+  n.jump();assert.ok(!n.player.grounded||n.player.vy<0,'jump still works during an effect');
+  tick(n,15.1);n.dash();assert.ok(n.dashTime>0,'dash works after the event');
+});
+test('net doors: blue at least every minute, red at least every 2 minutes, red is rarer',()=>{
+  const r=road();const spawns={red:[],blue:[]};let had=null;
+  for(let i=0;i<120*300;i++){r.update(1/120);if(r.door&&r.door!==had){spawns[r.door.kind].push(r.time);had=r.door;}}
+  const gaps=t=>t.map((v,k)=>v-(k?t[k-1]:0));
+  assert.ok(spawns.blue.length>=4&&spawns.red.length>=2,'blue '+spawns.blue.length+', red '+spawns.red.length);
+  for(const g of gaps(spawns.blue))assert.ok(g<=66,'blue gap '+g.toFixed(1)+' s');
+  for(const g of gaps(spawns.red))assert.ok(g<=126,'red gap '+g.toFixed(1)+' s');
+  assert.ok(spawns.red.length<spawns.blue.length,'red rarer than blue');
+});
+test('patients are one of two people, and a saved patient stays on the road to get up and wave',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'pulse');assert.ok([0,1].includes(r.patient.person));
+  r.interact();r.success();assert.ok(r.recovered,'saved patient recovers in the world');assert.equal(r.recovered.elapsed,0);
+  tick(r,.6);assert.ok(r.recovered.elapsed>.5,'recovery animation advances');tick(r,9);assert.equal(r.recovered,null,'cleared once off screen or done');
+});
+test('power reroute: 4x4, starts broken, always solvable by restoring the route',()=>{
+  for(let s=1;s<=60;s++){const t=C.circuit(C.seeded(s));assert.equal(t.length,16);assert.ok(!C.connected(t),'starts broken');assert.ok(C.connected(t.solution),'route is solvable');}
+});
+test('blood flow, implant energy and signal repair boards are valid and solvable',()=>{
+  for(let s=1;s<=60;s++){
+    const b=C.bloodBoard(C.seeded(s));assert.equal(b.req.reduce((a,c)=>a+c,0),100);assert.ok(b.req.every(v=>v%5===0&&v>=10));assert.ok(b.cur.filter((c,i)=>c!==b.req[i]).length>=2);
+    const e=C.energyBoard(C.seeded(s));assert.equal(e.cur.reduce((a,c)=>a+c,0),120);assert.equal(e.target.reduce((a,c)=>a+c,0),120);assert.ok(e.cur.some((c,i)=>c!==e.target[i]));assert.ok(e.cur.every(c=>c>=0));
+    const w=C.waveBoard(C.seeded(s));assert.ok(w.cur.filter((c,i)=>c!==w.target[i]).length>=2);assert.ok([...w.cur,...w.target].every(v=>v>=0&&v<=4));
+  }
+});
+test('puzzle timers match the design: pulse 20, power 25, blood 20, energy 30, signal 25, maze 25',()=>{
+  for(const [kind,secs] of [['pulse',20],['circuit',25],['blood',20],['energy',30],['wave',25],['maze',25]]){
+    const r=road();r.spawnPatient(r.player.x,false,kind);r.interact();assert.equal(r.puzzle.kind,kind);assert.equal(r.puzzle.duration,secs,kind);
+  }
+});
+test('implant energy: picking a source then a target moves 10 EU; the total stays 120',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'energy');r.interact();const e=r.puzzle.energy;
+  const src=e.cur.findIndex(c=>c>=10),dst=(src+1)%4,before=e.cur.slice();r.input(src);assert.equal(e.src,src);r.input(dst);
+  assert.equal(e.cur[src],before[src]-10);assert.equal(e.cur[dst],before[dst]+10);assert.equal(e.cur.reduce((a,c)=>a+c,0),120);
+});

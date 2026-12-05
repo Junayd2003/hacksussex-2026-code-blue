@@ -6,6 +6,39 @@ window.BlueScene = (() => {
   const machineFrames=new Map();
   const ready = img => img.complete && img.naturalWidth > 0;
   const sprites = new Map();
+  // Team sprites (v2.4.0 delivery): pre-cut responders, the white response armour, and the two patients.
+  const actors=new Image();actors.src='assets/responders.png';
+  const armour=new Image();armour.src='assets/response-armour.png';
+  const patients=new Image();patients.src='assets/patient-care.png';
+  const actorCells=[...C.CHARACTERS,...C.SKINS.filter(s=>s.sprite)], actorSprites=new Map(), rigs=new Map();
+  function actorSprite(id) {
+    if(actorSprites.has(id))return actorSprites.get(id);
+    if(id.startsWith('unit_')){
+      if(!ready(armour))return null;
+      const i=C.CHARACTERS.findIndex(c=>id==='unit_'+c.id);
+      const c=document.createElement('canvas');c.width=c.height=144;
+      c.getContext('2d').drawImage(armour,i*144,0,144,144,0,0,144,144);
+      actorSprites.set(id,c);return c;
+    }
+    if(!ready(actors))return null;
+    const index=actorCells.findIndex(c=>c.id===id);if(index<0)return null;
+    const [,,w,h]=actorCells[index].sprite;
+    const can=document.createElement('canvas');can.width=w;can.height=h;
+    can.getContext('2d').drawImage(actors,(index%5)*136,Math.floor(index/5)*144,w,h,0,0,w,h);
+    actorSprites.set(id,can);return can;
+  }
+  function rig(character,suit){
+    if(!window.BlueRunner||!suit)return null;
+    const key=character.id+'/'+suit.id;
+    if(!rigs.has(key)){const next=BlueRunner.build(character,suit,actorSprite);if(next)rigs.set(key,next);}
+    return rigs.get(key);
+  }
+  // Patient sheet: 4 poses per row (injured, looking up, rising, standing and waving); row 0 technician, row 1 courier.
+  function drawPatient(g,person,frame,x,y,scale=.38){
+    if(!ready(patients))return false;
+    g.drawImage(patients,frame*220,person*234,220,234,Math.round(x-110*scale),Math.round(y-223*scale),220*scale,234*scale);
+    return true;
+  }
   function sprite(rect) {
     const key=rect.join(',');
     if (sprites.has(key)) return sprites.get(key);
@@ -36,6 +69,8 @@ window.BlueScene = (() => {
   }
   const fittedSuits = new Map();
   function outfit(character, suit) {
+    // The default 'Field issue' outfit is now the white response armour.
+    if(!suit||suit.id==='base'){const unit=actorSprite('unit_'+character.id);if(unit)return unit;}
     const body = sprite(suit?.sprite || character.sprite);
     // These two suits cover the whole head. The other cuts leave the wearer's face visible.
     if (!body || !suit?.sprite || suit.character === character.id || ['night','retro'].includes(suit.id)) return body;
@@ -229,8 +264,21 @@ window.BlueScene = (() => {
     for(const item of run.course.pickups)if(!item.taken && item.x>camera-42 && item.x<width+camera+42)pickup(g,item,t,profile.reduced);
     run.course.hazards.forEach(h=>{hazard(g,h,run);if(h.civilian&&!h.pending)civilian(g,h.civilianX,false);});
     if(run.door) {
-      const x=run.door.x;g.fillStyle='#081e27';g.fillRect(x-18,C.FLOOR-75,36,75);g.strokeStyle='#87e6db';g.lineWidth=3;g.strokeRect(x-18,C.FLOOR-75,36,75);
-      g.fillStyle='#87e6db';g.font='bold 21px monospace';g.fillText('◇',x-7,C.FLOOR-42);
+      const x=run.door.x,pulse=.6+.4*Math.sin(run.time*5),near=Math.abs(x-run.player.x)<62;
+      const red=run.door.kind==='red',edge=red?'#ff3b4f':'#87e6db',glow=red?'#ff2b3a':'#73ffef',fill=red?'#2a0810':'#081e27';
+      g.save();g.shadowColor=glow;g.shadowBlur=(near?26:14)*pulse;g.fillStyle=fill;g.fillRect(x-25,C.FLOOR-80,50,80);g.strokeStyle=edge;g.lineWidth=3;g.strokeRect(x-25,C.FLOOR-80,50,80);g.restore();
+      // Digital net pattern inside the door.
+      g.save();g.strokeStyle=edge;g.globalAlpha=.3+.25*pulse;g.lineWidth=1;g.beginPath();
+      for(let i=1;i<5;i++){g.moveTo(x-25+i*10,C.FLOOR-80);g.lineTo(x-25+i*10,C.FLOOR);}
+      for(let j=1;j<8;j++){g.moveTo(x-25,C.FLOOR-80+j*10);g.lineTo(x+25,C.FLOOR-80+j*10);}
+      g.stroke();g.restore();
+      g.fillStyle=edge;g.font='bold 24px monospace';g.fillText('◇',x-8,C.FLOOR-44);
+    }
+    if(run.netRun){
+      g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=run.netRun.kind==='red'?'rgba(255,30,60,.16)':'rgba(70,150,255,.10)';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
+    }
+    if(run.slowmo>0){
+      g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='rgba(115,255,239,'+(.12*run.slowmo).toFixed(3)+')';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
     }
     const finishX=run.player.x+(run.finish-run.distance)/C.METRES_PER_PIXEL;
     if(finishX<width+camera+65){
@@ -240,8 +288,10 @@ window.BlueScene = (() => {
         g.fillStyle=(row+col)%2?'#203045':'#d9fff0';g.fillRect(finishX+col*8,C.FLOOR-122+row*8,8,8);
       }
     }
+    const survivor=run.recovered;
+    if(survivor)drawPatient(g,survivor.person,survivor.elapsed<.25?1:survivor.elapsed<.5?2:3,survivor.x,survivor.y);
     if(run.patient && run.patient.x<=run.player.x+800){
-      const p=run.patient; const col=p.heavy?'#ff858d':'#ffe196';civilian(g,p.x,true,p.y);
+      const p=run.patient; const col=p.heavy?'#ff858d':'#ffe196';if(!drawPatient(g,p.person||0,0,p.x,p.y))civilian(g,p.x,true,p.y);
       g.textAlign='center';g.font='bold 13px sans-serif';
       const text=label+' '+Math.ceil(p.time)+'s',w=g.measureText(text).width+16;
       g.fillStyle='#151b2b';g.fillRect(p.x-w/2,p.y-73,w,23);g.fillStyle=col;g.fillRect(p.x-w/2,p.y-75,w,2);
@@ -250,11 +300,11 @@ window.BlueScene = (() => {
     const c=C.CHARACTERS.find(a=>a.id===profile.selected);
     const s=C.SKINS.find(a=>a.id===profile.equipped[c.id]);
     for(const shot of run.course.shots){
-      g.save();g.shadowColor='#ff8456';g.shadowBlur=9;line(g,shot.x-shot.vx*.04,shot.y-shot.vy*.04,shot.x,shot.y,'#ff956e',4);line(g,shot.x-shot.vx*.024,shot.y-shot.vy*.024,shot.x,shot.y,'#fff3cc',2);g.restore();
+      g.save();g.shadowColor='#ff8456';g.shadowBlur=13;line(g,shot.x-shot.vx*.04,shot.y-shot.vy*.04,shot.x,shot.y,'#ff956e',6);line(g,shot.x-shot.vx*.024,shot.y-shot.vy*.024,shot.x,shot.y,'#fff3cc',3);g.restore();
     }
     const p=run.player, moving=run.velocity>12;
     const img=outfit(c,s);
-    const step=Math.sin(run.stride*.097), bob=p.grounded&&moving?Math.abs(step)*3:0;
+    const step=Math.sin(run.legPhase), bob=p.grounded&&moving?Math.abs(step)*3:0;
     g.fillStyle='#090c185a';g.beginPath();g.ellipse(p.x,p.support?.y||C.FLOOR,18,3,0,0,Math.PI*2);g.fill();
     if(run.boost>0||run.dashTime>0){
       g.save();
@@ -269,9 +319,27 @@ window.BlueScene = (() => {
       if(!profile.reduced)for(let i=3;i>0;i--){g.globalAlpha=.45/i;model(g,img,p.x-13*i,p.y-bob,61);}
       g.restore();
     }
+    const actor=rig(c,s||C.SKINS[0]);
+    run.slidePose=(run.slidePose||0)+((run.sliding>0?1:0)-(run.slidePose||0))*.35;
+    if(actor){
+      // Team rig: jointed legs, run, dash and slide poses from the art (no stretching).
+      g.save();
+      if(run.protection>0&&Math.floor(run.time*10)%2===0)g.globalAlpha=.35;if(run.hurtFlash>0)g.filter='sepia(1) saturate(8) hue-rotate(-50deg) opacity(.75)';
+      BlueRunner.pose(g,actor,p.x,p.y-bob*(1-run.slidePose),p.grounded&&moving?step:0,run.slidePose,run.facing,run.dashTime>0);
+      g.restore();
+    }else if(run.sliding>0&&img){
+      // Slide pose built from the outfit art: torso leans back from the hips, boots point forward. No scaling.
+      const height=62,w=height*img.width/img.height,split=Math.round(img.height*.73),hip=-height+split/img.height*height,half=Math.floor(img.width/2);
+      g.save();g.translate(p.x,p.y);g.scale(run.facing,1);
+      if(run.protection>0&&Math.floor(run.time*10)%2===0)g.globalAlpha=.35;if(run.hurtFlash>0)g.filter='sepia(1) saturate(8) hue-rotate(-50deg) opacity(.75)';
+      for(let j=0;j<2;j++){g.save();g.translate(-2+j*5,-7);g.rotate(-Math.PI/2+.22);g.drawImage(img,j*half,split,j?img.width-half:half,img.height-split,-w*.25,0,w*.51,-hip);g.restore();}
+      g.save();g.translate(-3,-12);g.rotate(-1.1);g.drawImage(img,0,0,img.width,split,-w/2,-(height+hip),w,height+hip+.5);g.restore();
+      g.restore();
+      if(!profile.reduced){g.save();for(let k=0;k<5;k++){const a=(run.time*9+k*.7)%1;g.globalAlpha=.45*(1-a);g.fillStyle='#d6d6da';g.fillRect(p.x-14-a*34-k*3,p.y-3-a*7,3,2);}g.restore();}
+    }else{
     g.save();g.translate(p.x,p.y-bob);g.scale(run.facing,1);
     g.rotate(run.dashTime>0?.12:p.grounded&&moving?step*.035:0);
-    if(run.protection>.1 && run.stun>0)g.globalAlpha=.72;
+    if(run.protection>0&&Math.floor(run.time*10)%2===0)g.globalAlpha=.35;if(run.hurtFlash>0)g.filter='sepia(1) saturate(8) hue-rotate(-50deg) opacity(.75)';
     if(img){
       const height=62, w=height*img.width/img.height;
       // Anchor the upper body and animate two independently striding boot silhouettes.
@@ -285,12 +353,31 @@ window.BlueScene = (() => {
       }
     }
     g.restore();
+    }
+    if(run.heartBreak>0)heartBreak(g,p.x+26,p.y-74,1-run.heartBreak/.8);
     if(!profile.reduced){
       for(const e of run.course.effects){g.globalAlpha=Math.min(1,e.ttl*3);g.fillStyle=e.color;g.fillRect(e.x,e.y,3,2);}g.globalAlpha=1;
+      // Net door events: a few faint speed lines tinted to the door colour (boost lines take over while boosted).
+      if(run.netRun&&run.boost<=0)for(let i=0;i<5;i++){
+        const x=(width+180-(run.time*420+i*211)%(width+180));
+        line(g,x,70+(i*83)%280,x+40,70+(i*83)%280,run.netRun.kind==='red'?'#ff6b7a66':'#7fb6ff55');
+      }
       if(run.boost>0)for(let i=0;i<12;i++){
         const x=(width+180-(run.time*520+i*139)%(width+180));
         line(g,x,56+(i*67)%291,x+55+i%36,56+(i*67)%291,'#a7fff38c');
       }
+    }
+    g.restore();
+  }
+  // Heart-break effect for a lost life. k runs 0 -> 1: the heart cracks, then its halves fall apart and fade.
+  function heartBreak(g,x,y,k){
+    const s=11, crack=Math.min(1,k*3), apart=Math.max(0,(k-.3)/.7);
+    g.save();g.globalAlpha=1-Math.max(0,(k-.55)/.45);
+    for(const side of [-1,1]){
+      g.save();g.translate(x+side*apart*10,y+apart*apart*26);g.rotate(side*apart*.6);
+      g.beginPath();g.moveTo(0,s*.35);g.bezierCurveTo(side*s*.1,-s*.1,side*s*1.1,-s*.35,side*s*.95,s*.25);
+      g.lineTo(0,s*1.25);g.lineTo(s*.12*crack,s*.75);g.lineTo(-s*.1*crack,s*.55);g.closePath();
+      g.fillStyle='#ff3b4f';g.shadowColor='#ff2b3a';g.shadowBlur=10;g.fill();g.restore();
     }
     g.restore();
   }

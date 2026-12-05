@@ -22,7 +22,7 @@
       this.clock=0;
       this.nextX=265;
       this.platforms=[];
-      this.pickups=[{kind:'boost',x:790,y:FLOOR-32}];
+      this.pickups=[];
       this.hazards=[];
       this.shots=[];
       this.effects=[];
@@ -55,8 +55,6 @@
           this.pickups.push({kind:'coin',x:x+k*37,y:FLOOR-29-arc});
         }
         for(let k=0;k<3;k++)this.pickups.push({kind:'coin',x:topX+20+k*38,y:FLOOR-high-25});
-        if(i%8===5)this.pickups.push({kind:'boost',x:x+35,y:FLOOR-33});
-        if(i%8===2)this.pickups.push({kind:'boost',x:topX+hw*.63,y:FLOOR-high-32});
         this.nextX+=lw+hw+106+((i+this.stage)%3)*17;
       }
     }
@@ -110,7 +108,7 @@
           if(h.clock<=0){
             const sx=h.x-5, sy=h.y+h.h*.48,dx=p.x-sx,dy=h.aimY-sy;
             const magnitude=Math.max(1,Math.hypot(dx,dy));
-            this.shots.push({x:sx,y:sy,vx:dx/magnitude*290,vy:dy/magnitude*290,ttl:2.6});
+            this.shots.push({x:sx,y:sy,vx:dx/magnitude*360,vy:dy/magnitude*360,ttl:2.6});
             this.spark(sx,sy,'#ffd8a3',8);h.mode='spent';run.notify('shot');
           }
         }
@@ -123,7 +121,7 @@
       }
       for(const s of this.shots){
         s.x+=s.vx*dt;s.y+=s.vy*dt;s.ttl-=dt;
-        if(!atPatient && Math.hypot(s.x-p.x,s.y-(p.y-24))<20){
+        if(!atPatient && Math.hypot(s.x-p.x,s.y-(p.y-(run.sliding>0?9:24)))<(run.sliding>0?12:23)){
           s.ttl=0;if(run.dashTime<=0)run.impact(true);
         }
       }

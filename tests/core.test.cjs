@@ -60,7 +60,7 @@ test('old ownership lists do not gate new selections and invalid legacy data is 
 function clearRoad(r) {
   r.course.platforms=[];r.course.hazards=[];r.course.pickups=[];r.course.nextX=1e8;r.nextPatientAt=1e8;
 }
-function road(stage=0){const r=new C.Run(C.freshProfile(),C.seeded(741),()=>{},stage);clearRoad(r);return r;}
+function road(stage=0){const r=new C.Run(C.freshProfile(),C.seeded(741),()=>{},stage);clearRoad(r);r.ramp=false;r.cruise=r.velocity=C.stages[stage].pace;return r;}
 function veinSolution(board){
   const spiral=[0,1,2,3,4,9,14,19,24,23,22,21,20,15,10,5,6,7,8,13,18,17,16,11,12];
   for(const flip of [false,true])for(let turns=0;turns<4;turns++){
@@ -70,25 +70,34 @@ function veinSolution(board){
   }
   assert.fail('Missing vessel route');
 }
+function mazePath(m){const n=m.size,dirs=[[0,-1],[1,0],[0,1],[-1,0]],prev=new Map([[m.pos,null]]),q=[m.pos];
+  while(q.length){const c=q.shift();if(c===m.exit)break;dirs.forEach(([dx,dy],d)=>{const x=c%n+dx,y=Math.floor(c/n)+dy,i=y*n+x;if(x>=0&&y>=0&&x<n&&y<n&&!m.walls[i]&&!prev.has(i)){prev.set(i,[c,d]);q.push(i);}});}
+  if(!prev.has(m.exit))return null;const out=[];for(let c=m.exit;prev.get(c);c=prev.get(c)[0])out.unshift(prev.get(c)[1]);return out;}
 function playTriage(r){
   const q=r.puzzle;
   if(q.kind==='pulse'){
     if(Math.abs(r.pulsePhase()-.62)<.04)r.input(0);
   } else if(q.kind==='circuit'){
-    for(let a=0;a<9;a++)for(let b=0;b<9;b++){
-      const tiles=q.tiles.slice();tiles[a]=C.rotate(tiles[a]);tiles[b]=C.rotate(tiles[b]);
-      if(C.connected(tiles)){r.input(a);if(r.state==='puzzle')r.input(b);return;}
-    }
-    assert.fail('Unsolvable circuit');
+    for(let i=0;i<q.tiles.length&&r.state==='puzzle';i++){let k=0;while(r.state==='puzzle'&&q.tiles[i]!==q.tiles.solution[i]&&k++<4)r.input(i);}
+    if(r.state==='puzzle')assert.fail('Unsolvable circuit');
   } else if(q.kind==='vein'){
     for(const path of veinSolution(q.veins))for(const cell of path)r.input(cell);
+  } else if(q.kind==='blood'){const b=q.blood;for(let v=0;v<3&&r.state==='puzzle';v++)while(r.state==='puzzle'&&b.cur[v]!==b.req[v])r.input(v*2+(b.cur[v]<b.req[v]?1:0));
+  } else if(q.kind==='energy'){const e=q.energy;let guard=0;while(r.state==='puzzle'&&guard++<40){r.input(e.cur.findIndex((c,i)=>c>e.target[i]));r.input(e.cur.findIndex((c,i)=>c<e.target[i]));}
+  } else if(q.kind==='wave'){const w=q.wave;for(let s=0;s<3&&r.state==='puzzle';s++)while(r.state==='puzzle'&&w.cur[s]!==w.target[s])r.input(s*2+(w.cur[s]<w.target[s]?1:0));
+  } else if(q.kind==='maze'){const p=mazePath(q.maze);if(p&&p.length)r.input(p[0]);
   } else if(q.elapsed>=q.sequence.length*.72+.3)r.input(q.sequence[q.hits]);
 }
-test('automatic pace starts without input, brakes without stopping, accelerates and returns to cruise',()=>{
+test('pace is constant at the district speed and ignores move input',()=>{
   const r=road();tick(r,.6);assert.ok(r.distance>10);assert.equal(r.velocity,260);
-  r.move(-1);tick(r,1);assert.equal(r.velocity,120);const slow=r.distance;tick(r,.5);assert.ok(r.distance>slow);
-  r.move(1);tick(r,1.1);assert.equal(r.velocity,400);r.move(0);tick(r,1);assert.equal(r.velocity,260);
-  r.move(0,true);tick(r,1);assert.equal(r.velocity,400);
+  r.move(-1);tick(r,1);assert.equal(r.velocity,260);r.move(1,true);tick(r,1);assert.equal(r.velocity,260);
+});
+test('dash has a 2 second cooldown',()=>{
+  const r=road();r.dash();assert.equal(r.cooldown,2);tick(r,1);r.dash();assert.ok(r.cooldown>0&&r.cooldown<2);tick(r,1.1);assert.equal(r.cooldown,0);
+});
+test('ground pound: down in the air falls fast, then lands and resets',()=>{
+  const r=road();r.course.platforms=[];r.jump();tick(r,.15,true);r.drop();assert.ok(r.pounding);assert.ok(r.player.vy>=900);
+  tick(r,.6);assert.ok(r.player.grounded);assert.equal(r.pounding,false);
 });
 test('short and long jumps, one air jump, and rooftop drop',()=>{
   const high=road(),low=road();high.jump();low.jump();tick(high,.38,true);tick(low,.38);assert.ok(high.player.y<low.player.y-28);
@@ -100,8 +109,13 @@ test('short and long jumps, one air jump, and rooftop drop',()=>{
 test('coins bank once and persist on an unfinished run; boost instantaneously doubles speed and survives impacts',()=>{
   const r=road();const p=r.profile;r.course.pickups=[{kind:'coin',x:184,y:C.FLOOR-24},{kind:'boost',x:184,y:C.FLOOR-24}];
   tick(r,.1);assert.equal(r.coins,1);assert.equal(p.wallet,1);assert.equal(r.velocity,520);r.impact(true);assert.equal(r.lives,3);assert.ok(r.boost>4);
-  r.pause();const remaining=r.boost;tick(r,2);assert.equal(r.boost,remaining);r.resume();tick(r,5);assert.equal(r.velocity,260);assert.equal(p.wallet,1);
-  const store=memory();C.save(store,p);assert.equal(C.load(store).profile.wallet,1);
+  r.pause();const remaining=r.boost;tick(r,2);assert.equal(r.boost,remaining);r.resume();tick(r,5);assert.equal(r.velocity,260);assert.ok(p.wallet>1,'boost spawns extra Khrome');
+  const store=memory();C.save(store,p);assert.equal(C.load(store).profile.wallet,p.wallet);
+});
+test('a boost blocks new patients and the run has no finish line',()=>{
+  const r=road();assert.equal(r.finish,Infinity);r.patient=null;r.nextPatientAt=r.course.scroll;
+  r.boost=5;r.dispatchPatient();assert.equal(r.patient,null,'no patient while boosted');
+  r.boost=0;r.dispatchPatient();assert.ok(r.patient,'patients resume after the boost');
 });
 test('automatic contact starts one puzzle, freezes the road, counts down the patient and resumes the run',()=>{
   const r=road();r.spawnPatient(400,false);tick(r,.85);assert.equal(r.state,'puzzle');const distance=r.distance,t=r.patient.time;
@@ -130,9 +144,9 @@ test('vein boards disallow crossovers, support backtracking and require full cov
     for(const cell of paths[2].slice(0,-1))assert.equal(C.traceVein(board,cell),false);assert.ok(C.traceVein(board,paths[2].at(-1)));
   }
 });
-test('vault is optional, has its own timer, and pays once',()=>{
-  const r=road();r.door={x:r.player.x};assert.ok(r.interact());assert.equal(r.puzzle.duration,30);tick(r,3.5);
-  for(const n of r.puzzle.sequence)r.input(n);assert.equal(r.heals,0);assert.equal(r.credits,35);assert.equal(r.state,'running');
+test('net doors are optional, open no puzzle, and run a 15 s event',()=>{
+  const r=road();r.door={x:r.player.x,kind:'blue'};assert.ok(r.interact());assert.equal(r.state,'running');assert.equal(r.puzzle,null);assert.equal(r.door,null);
+  assert.equal(r.netRun.left,15);tick(r,15.1);assert.equal(r.netRun,null,'event ends after 15 s');
 });
 test('receipts are additive per player and repeated or delayed deposits cannot duplicate coins',()=>{
   const {deposit}=require('../wallet.cjs'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
@@ -156,10 +170,10 @@ test('stage-specific lifts, rails and fragile decks move, and block placement is
     if(stage===3){tick(r,.12);assert.ok(p.off>0);}
   }
 });
-for(const [i,stage] of C.stages.entries())test(stage.id+' completes a full distance stage with ordinary inputs and repeated triage',()=>{
-  const r=new C.Run(C.freshProfile(),C.seeded(41),()=>{},i);
+for(const [i,stage] of C.stages.entries())test(stage.id+' runs past the old finish line without ending, with ordinary inputs and repeated triage',()=>{
+  const r=new C.Run(C.freshProfile(),C.seeded(41),()=>{},i);r.lives=999; // this test checks endless progress, not survival
   const puzzles=new Set();
-  for(let frame=0;frame<60*420 && ['running','puzzle'].includes(r.state);frame++){
+  for(let frame=0;frame<60*420 && ['running','puzzle'].includes(r.state) && r.distance<stage.length+200;frame++){
     if(r.state==='running'){
       if(r.course.shots.some(s=>Math.abs(s.x-r.player.x)<95 && Math.abs(s.y-r.player.y+24)<65)){
         if(r.cooldown===0)r.dash();else if(r.dashTime<=0 && r.player.grounded)r.jump();
@@ -167,7 +181,31 @@ for(const [i,stage] of C.stages.entries())test(stage.id+' completes a full dista
     }else{puzzles.add(r.puzzle.kind);playTriage(r);}
     r.update(1/60,true);
   }
-  assert.equal(r.state,'won');assert.equal(r.distance,stage.length);assert.ok(r.heals>=4);
-  assert.ok(r.elapsed>90);assert.ok(puzzles.size>=3);assert.equal(r.profile.clears,1);
+  assert.ok(['running','puzzle'].includes(r.state),'run has not ended: '+r.state);assert.ok(r.distance>stage.length,'passed the old finish line');assert.ok(r.heals>=4);
+  assert.ok(r.elapsed>90);assert.ok(puzzles.size>=3);assert.equal(r.profile.clears,0);
   console.log(stage.id,Math.round(r.elapsed)+'s',r.heals+' rescues',r.coins+' coins');
+});
+
+test('slide: hold down on the ground to slide, it slows over time and force-stops at 3 s',()=>{
+  const r=road();r.course.platforms=[];r.down(true);assert.ok(r.sliding>0,'slide starts');
+  tick(r,1);const v1=r.velocity;assert.ok(v1<260,'slower than cruise');tick(r,1);assert.ok(r.velocity<v1,'keeps slowing');
+  tick(r,1.1);assert.equal(r.sliding,0,'forced stop at 3 s');tick(r,.5);assert.equal(r.sliding,0,'no restart while still held');
+  r.down(false);r.down(true);assert.ok(r.sliding>0,'re-press starts a new slide');
+});
+test('slide: releasing ends it, and the hitbox is lower while sliding',()=>{
+  const r=road();r.course.platforms=[];const head={x:r.player.x-5,y:C.FLOOR-34,w:10,h:6};
+  assert.ok(r.touches(head),'standing runner touches a head-height box');
+  r.down(true);assert.ok(!r.touches(head),'sliding runner passes under it');tick(r,.3);r.down(false);assert.equal(r.sliding,0);
+});
+test('slide: holding down in the air ground-pounds, then slides on landing',()=>{
+  const r=road();r.course.platforms=[];r.jump();tick(r,.15,true);r.down(true);assert.ok(r.pounding);
+  tick(r,.6);assert.ok(r.player.grounded);assert.ok(r.sliding>0,'slide begins on contact');
+});
+
+test('passing a cache door slows time once for 1 real second, and the door range is wider',()=>{
+  const r=road();r.door={x:r.player.x+60};tick(r,.02);assert.ok(r.slowmo>0.9,'slow-motion starts near the door');
+  assert.ok(r.nearDoor||Math.abs(r.door.x-r.player.x)<62,'wider entry range');
+  const d0=r.distance;tick(r,.2);const slowGain=r.distance-d0;
+  tick(r,1);assert.equal(r.slowmo,0,'ends after 1 s');const d1=r.distance;tick(r,.2);assert.ok(r.distance-d1>slowGain*2,'normal speed is clearly faster');
+  r.door={x:r.player.x+60,slowed:true};tick(r,.02);assert.equal(r.slowmo,0,'each door slows time only once');
 });

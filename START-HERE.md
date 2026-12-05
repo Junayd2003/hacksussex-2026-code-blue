@@ -14,11 +14,11 @@ Open **http://127.0.0.1:4173/** in your browser. The game runs locally and uses 
 
 ## On the course
 
-- **Space** to jump. Tap again in mid-air for a double jump. **↓** drops through a rooftop.
-- **← / →** adjust your pace, **Shift** sprints, **X** dashes, and **P / Esc** pauses.
-- Run into a marked patient at the same height to start triage. Solve the puzzle to resume the run. **E** interacts with a supply room or retries an eligible patient.
+- **W** to jump. Press **W** again in mid-air for a double jump.
+- **S** slides on the street (hold, up to 3 s), drops through a rooftop, or ground-pounds in the air. **D** dashes (2 s cooldown). **P / Esc** pauses.
+- Run into a marked patient at the same height to start triage. Solve the puzzle to resume the run. **Space** enters a supply room or retries an eligible patient.
 - Each gold K coin adds one Khrome. A winged lightning pickup doubles your speed and lets you pass through hazards for a base 4.5 seconds.
-- Each district has its own finish line. Rainline 07 is 3.0 km, Kitsune Express 3.2 km, Jade Spillway 3.4 km and Solstice Arena 3.6 km. All districts, responders, outfits and gear levels are available from the start.
+- The run is endless: it ends only when you lose your last life. All districts, responders, outfits and gear levels are available from the start.
 
 ## For the team
 
