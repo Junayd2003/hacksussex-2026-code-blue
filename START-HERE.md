@@ -1,0 +1,29 @@
+# CODE BLUE: Neon Run · v2.0.0
+
+## Play
+
+Extract the whole ZIP, then open `index.html` in Chrome. Select **EN** at the top to play in English. Choose a district, pick your crew and outfit, then select **Dispatch**. The runner moves automatically.
+
+For a persistent server-backed Khrome wallet, use Node.js (tested with Node 24). In a terminal opened in the extracted game folder, run:
+
+```sh
+node server.cjs
+```
+
+Open **http://127.0.0.1:4173/** in your browser. The game runs locally and uses the bundled artwork. There are no packages to install. Reopen the same address in the same browser profile to continue with that wallet. Direct-file play keeps a separate local save.
+
+## On the course
+
+- **Space** to jump. Tap again in mid-air for a double jump. **↓** drops through a rooftop.
+- **← / →** adjust your pace, **Shift** sprints, **X** dashes, and **P / Esc** pauses.
+- Run into a marked patient at the same height to start triage. Solve the puzzle to resume the run. **E** interacts with a supply room or retries an eligible patient.
+- Each gold K coin adds one Khrome. A winged lightning pickup doubles your speed and lets you pass through hazards for a base 4.5 seconds.
+- Each district has its own finish line. Rainline 07 is 3.0 km, Kitsune Express 3.2 km, Jade Spillway 3.4 km and Solstice Arena 3.6 km. All districts, responders, outfits and gear levels are available from the start.
+
+## For the team
+
+The English **Gameplay Review Draft – EN-GB.docx** contains annotated screenshots and the implementation walkthrough. The Korean edition and original README are also included. The build's browser captures are in `tests/screenshots/code-blue/`.
+
+`course.js` defines districts, platforms and hazard placements. `core.js` handles movement, triage and run results. `scene.js` renders the game using artwork from `assets/`. `game.js`, `locale.js`, `index.html` and `style.css` implement the interface. `wallet.js`, `wallet.cjs` and `server.cjs` handle saving and local hosting.
+
+Run the rules and full-course tests with `node --test tests/core.test.cjs`. The separate browser suite in `tests/browser.cjs` uses a local server on port 4173 and a test instance of Chrome with remote debugging on port 9223.

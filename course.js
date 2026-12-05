@@ -1,0 +1,134 @@
+// Heights are measured up from the street. Each chunk loops only inside its district.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.BlueCourse = factory();
+})(globalThis, function () {
+  const stages = [
+    { id:'rainline', title:['레인라인 07','Rainline 07'], city:['네온 구시가지','Neon Old Town'], accent:'#7bf1f2', warm:'#eb96fa', triage:'pulse', length:3000, legs:[['야시장','Night Market'],['고가 순환선','Skyway Loop'],['동부 구조항','East Medport']], pace:260,
+      plan:[[70,195,145,195,'cable'],[80,215,155,175,'drone'],[68,235,146,215,'turret'],[80,175,150,255,'traffic']] },
+    { id:'kitsune', title:['키츠네 급행선','Kitsune Express'], city:['네오 교토','Neo Kyoto'], accent:'#ff9fc2', warm:'#ffc77a', triage:'sequence', length:3200, legs:[['도리이 거리','Torii Street'],['자기부상선','Maglev Line'],['여우역','Kitsune Station']], pace:275,
+      plan:[[78,185,153,248,'gate'],[68,160,142,235,'drone'],[78,195,160,195,'turret'],[74,250,151,170,'gate'],[85,160,160,258,'traffic']] },
+    { id:'jade', title:['비취 수로','Jade Spillway'], city:['충칭 수로 지구','Chongqing Canals'], accent:'#6df8b6', warm:'#ffbd6a', triage:'circuit', length:3400, legs:[['등불 부두','Lantern Quay'],['비취 수문','Jade Locks'],['상층 선착장','Upper Docks']], pace:252,
+      plan:[[67,160,140,190,'traffic'],[80,180,155,240,'press'],[70,240,148,163,'drone'],[85,180,160,230,'gate'],[79,210,150,210,'turret']] },
+    { id:'solstice', title:['솔스티스 아레나','Solstice Arena'], city:['궤도 방송 경기장','Orbital Broadcast Arena'], accent:'#ffce6b', warm:'#ff7994', triage:'pulse', length:3600, legs:[['예선 게이트','Qualifier Gate'],['중앙 관중석','Grandstand'],['황혼 출구','Solstice Exit']], pace:285,
+      plan:[[78,170,154,172,'turret'],[80,185,160,235,'press'],[70,165,145,250,'drone'],[80,235,159,185,'gate'],[72,170,148,220,'turret'],[85,180,158,190,'traffic']] }
+  ];
+  const FLOOR=365, METRES_PER_PIXEL=.0675;
+  class Course {
+    constructor(stage) {
+      this.stage=stage;
+      this.scroll=0;
+      this.segment=0;
+      this.clock=0;
+      this.nextX=265;
+      this.platforms=[];
+      this.pickups=[{kind:'boost',x:790,y:FLOOR-32}];
+      this.hazards=[];
+      this.shots=[];
+      this.effects=[];
+      this.fill();
+    }
+    fill() {
+      const recipe=stages[this.stage].plan;
+      while(this.nextX<this.scroll+1060) {
+        const i=this.segment++, x=this.nextX-this.scroll;
+        const leg=Math.min(2,Math.floor(this.nextX*METRES_PER_PIXEL/stages[this.stage].length*3));
+        const [low,lw,high,hw,type]=recipe[(i+leg)%recipe.length];
+        const topX=x+lw+28;
+        const platform={x:topX,y:FLOOR-high,w:hw,high:true,restY:FLOOR-high,phase:i*1.57};
+        if(this.stage===1)platform.rail=true;
+        if(this.stage===2)platform.lift=true;
+        if(this.stage===3){platform.fragile=true;platform.fuse=null;platform.off=0;}
+        this.platforms.push({x,y:FLOOR-low,w:lw,high:false},platform);
+        const sky=type==='drone', mounted=sky||type==='turret';
+        const h={type,x:topX+65,y:sky?FLOOR-high-37:FLOOR-37,w:sky?56:type==='traffic'?86:38,h:sky?29:37,
+          hit:false,mode:mounted?'idle':'',clock:0,aimY:FLOOR-24,civilian:type==='traffic',civilianX:topX-28,phase:i*1.9};
+        if(type==='traffic') h.pending=true;
+        if(type==='gate') {h.y=FLOOR-high-52;h.h=52;}
+        if(type==='press') {h.y=FLOOR-107;h.h=90;}
+        this.hazards.push(h);
+        // A low barrier under the upper route asks for a hop on the street.
+        if(type!=='cable' && i%2===0)this.hazards.push({type:'cable',x:x+lw-15,y:FLOOR-30,w:33,h:30,hit:false});
+        // Street lines invite a steady run. Raised arcs lead onto the upper route.
+        for(let k=0;k<5;k++){
+          const arc=(i+leg)%3===1?Math.sin(k*Math.PI/4)*(68+leg*9):0;
+          this.pickups.push({kind:'coin',x:x+k*37,y:FLOOR-29-arc});
+        }
+        for(let k=0;k<3;k++)this.pickups.push({kind:'coin',x:topX+20+k*38,y:FLOOR-high-25});
+        if(i%8===5)this.pickups.push({kind:'boost',x:x+35,y:FLOOR-33});
+        if(i%8===2)this.pickups.push({kind:'boost',x:topX+hw*.63,y:FLOOR-high-32});
+        this.nextX+=lw+hw+106+((i+this.stage)%3)*17;
+      }
+    }
+    spark(x,y,color,count=10) {
+      for(let k=0;k<count;k++){
+        const a=(k+.3)*2.39996;
+        this.effects.push({x,y,vx:Math.cos(a)*(34+k*5),vy:Math.sin(a)*65-30,ttl:.35+k*.014,color});
+      }
+    }
+    railTravel(p,time,dt) {return 34*(Math.sin((time+dt)*1.55+p.phase)-Math.sin(time*1.55+p.phase));}
+    move(travel,dt) {
+      const previous=this.clock;
+      this.clock+=dt;
+      this.scroll+=travel;
+      for(const p of this.platforms){
+        if(p.rail)p.x+=this.railTravel(p,previous,dt);
+        if(p.lift)p.y=p.restY+22*Math.sin(this.clock*1.4+p.phase);
+        if(p.fragile && p.fuse!==null){
+          p.fuse-=dt;if(p.fuse<=0){p.fuse=null;p.off=2;this.spark(p.x+p.w/2,p.y,'#ffb478',8);}
+        } else if(p.off>0)p.off=Math.max(0,p.off-dt);
+      }
+      for(const list of [this.platforms,this.pickups,this.hazards,this.shots])for(const obj of list)obj.x-=travel;
+      for(const h of this.hazards)if(h.civilian)h.civilianX-=travel;
+      this.platforms=this.platforms.filter(p=>p.x+p.w>-80);
+      this.pickups=this.pickups.filter(p=>!p.taken&&p.x>-50);
+      this.hazards=this.hazards.filter(h=>h.x+h.w>-100&&!(h.type==='traffic'&&h.x>1250));
+      this.effects=this.effects.filter(e=>e.ttl>0);
+      for(const e of this.effects){e.x+=e.vx*dt-travel*.22;e.y+=e.vy*dt;e.vy+=135*dt;e.ttl-=dt;}
+      this.fill();
+    }
+    threats(run,dt,atPatient) {
+      const p=run.player;
+      for(const h of this.hazards){
+        if(h.pending){
+          if(h.x-p.x>run.sight)continue;
+          h.pending=false;h.x=-92;h.civilianX=p.x+160;
+        }
+        if(h.type==='traffic'){
+          h.x+=360*dt;
+          if(h.civilian)h.civilianX+=90*dt;
+        }
+        if(h.type==='press')h.y=FLOOR-140+53*Math.sin(run.time*2.4+h.phase);
+        if(h.type==='gate')h.open=(run.time+h.phase)%2.7<.8;
+        if(h.type==='drone')h.y=FLOOR-192+18*Math.sin(run.time*2.8+h.phase);
+        if(h.mode==='idle' && !atPatient && h.x-p.x<run.sight && h.x-p.x>135){
+          h.mode='warn';h.clock=.95;h.aimY=p.y-25;run.notify('warning');
+        }
+        if(h.mode==='warn'){
+          h.clock-=dt;
+          if(atPatient || h.x<p.x+28){h.mode='spent';continue;}
+          if(h.clock<=0){
+            const sx=h.x-5, sy=h.y+h.h*.48,dx=p.x-sx,dy=h.aimY-sy;
+            const magnitude=Math.max(1,Math.hypot(dx,dy));
+            this.shots.push({x:sx,y:sy,vx:dx/magnitude*290,vy:dy/magnitude*290,ttl:2.6});
+            this.spark(sx,sy,'#ffd8a3',8);h.mode='spent';run.notify('shot');
+          }
+        }
+        if(!h.hit && !h.open && run.touches(h)){
+          h.hit=true;if(run.dashTime<=0)run.impact();
+        }
+        if(h.civilian && !h.hit && h.x+h.w>=h.civilianX) {
+          h.civilian=false;run.incident(h.civilianX);
+        }
+      }
+      for(const s of this.shots){
+        s.x+=s.vx*dt;s.y+=s.vy*dt;s.ttl-=dt;
+        if(!atPatient && Math.hypot(s.x-p.x,s.y-(p.y-24))<20){
+          s.ttl=0;if(run.dashTime<=0)run.impact(true);
+        }
+      }
+      this.shots=this.shots.filter(s=>s.ttl>0&&s.x>-50);
+    }
+  }
+  return {stages,Course,METRES_PER_PIXEL};
+});

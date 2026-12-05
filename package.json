@@ -1,0 +1,7 @@
+{
+  "name": "code-blue-neon-run",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Bilingual cyberpunk rescue runner with timed triage puzzles",
+  "scripts": { "start": "node server.cjs", "test": "node --test tests/core.test.cjs" }
+}

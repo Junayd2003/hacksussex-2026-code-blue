@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1019">
+  <title>CODE BLUE: Neon Run</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="course.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="locale.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="wallet.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+<header><div class="bar">
+  <a class="brand" href="./" aria-label="Code Blue"><b class="cross" aria-hidden="true"></b>CODE BLUE</a>
+  <nav><button data-act="home" data-t="dispatch"></button><button data-act="crew" data-t="crew"></button><button data-act="gear" data-t="gear"></button></nav>
+  <div class="tools"><span class="wallet"><i class="coin-glyph" aria-hidden="true"></i><b id="credits">0</b> Khrome</span><button class="lang" data-act="lang">EN</button><button class="sound" data-act="sound" aria-label="Sound">♪</button></div>
+</div></header>
+<main>
+  <section class="route-panel" id="routes"><h2 data-t="route"></h2><div id="routeTabs" class="route-tabs"></div></section>
+  <section class="screen" id="screen">
+    <div class="poster" id="poster">
+      <div class="hero-copy"><div class="calltag"><b class="live"></b><span data-t="onCall"></span></div>
+        <h1>CODE<br><em>BLUE</em><span>NEON RUN</span></h1>
+        <p data-t="pitch"></p>
+        <div class="launch-actions"><button id="start" class="primary" data-act="start"><span data-t="start"></span> <i>→</i></button><button class="secondary" data-act="crew" data-t="customise"></button></div>
+        <div class="pickup-guide"><span><i class="coin-glyph" aria-hidden="true"></i>Khrome +1</span><span><canvas id="boltLegend" width="42" height="32" aria-hidden="true"></canvas><b data-t="boost"></b></span></div>
+      </div>
+      <canvas id="posterRunner" width="150" height="150" aria-hidden="true"></canvas>
+      <div class="map-label"><b id="stageNumber">01</b><span id="location"></span></div>
+    </div>
+    <div class="play" id="play" hidden>
+      <canvas id="world" width="960" height="440"></canvas>
+      <div class="hud"><div><small>Khrome</small><strong class="run-coins"><i class="coin-glyph" aria-hidden="true"></i><b id="runCoins">0</b></strong></div><div><small data-t="lives"></small><strong id="hearts"></strong></div><div><small data-t="rescues"></small><strong id="score"></strong></div><div><small data-t="distance"></small><strong id="dist"></strong></div><button data-act="pause" id="pause">Ⅱ</button></div>
+      <div class="route-meter"><span id="legName"></span><b id="routePercent"></b><progress id="routeProgress" max="100" value="0"></progress><small id="speedRead"></small></div>
+      <div class="overdrive" id="overdrive" hidden><span>ϟ</span><div><strong>BOOST ×2</strong><progress id="boostBar" max="1" value="1"></progress></div><b id="boostTime"></b></div>
+      <div class="chapter" id="chapter" hidden><small id="chapterKicker"></small><strong id="chapterName"></strong></div>
+      <div id="callout" class="callout"></div><div id="notice" class="notice" role="status"></div>
+    </div>
+    <div class="statusbar"><span><b class="live"></b><span id="channel"></span></span><span class="key-strip" data-t="quickKeys"></span><button class="link" data-act="help" data-t="controls"></button></div>
+  </section>
+  <div class="pad" id="pad" hidden><button data-act="left" data-t="slower"></button><button data-act="right" data-t="faster"></button><button data-act="sprint" data-t="sprint"></button><button data-act="drop" data-t="drop"></button><button data-act="jump" data-t="jump"></button><button data-act="dash" data-t="dash"></button><button data-act="interact" data-t="assist"></button></div>
+  <section class="cards">
+    <button class="runner card" data-act="crew"><canvas id="portrait" width="100" height="106"></canvas><span><small data-t="active"></small><strong id="name"></strong><label id="outfit"></label></span><i>↗</i></button>
+    <div class="card objective"><span class="ekg" aria-hidden="true">╱╲╱</span><div><small data-t="objective"></small><strong data-t="shortGoal" id="objectiveCount"></strong></div></div>
+    <div class="card records"><span><small data-t="rescuedTotal"></small><strong id="lifetime">0</strong></span><button class="link" data-act="gear" data-t="gear"></button></div>
+  </section>
+</main>
+<dialog id="dialog" aria-labelledby="panelTitle"><div class="dialog-tools"><button class="lang" data-act="lang">EN</button><button data-act="close" id="close">×</button></div><div id="panel"></div></dialog>
+</body></html>
