@@ -398,6 +398,7 @@
     }
     spawnPatient(x, heavy, kind=heavy?'circuit':'pulse', platform=null) {
       this.calls++;
+      if(!platform)for(let tries=0;tries<40&&this.course.hazards.some(h=>h.y+h.h>FLOOR-45&&h.x<x+55&&h.x+h.w>x-55);tries++)x+=30;
       this.patient={x, y:platform?.y??FLOOR, platform, offset:platform?x-platform.x:0,
         heavy, kind, time:heavy?20:30, attempted:false, retry:0, person:this.calls%2};
     }
@@ -421,7 +422,7 @@
       if(vault){this.startNetRun(this.door.kind||'blue');return true;}
       if(care){patient.attempted=true;patient.retry=0;}
       const kind=vault?'sequence':patient.kind;
-      const duration=(vault?30:{pulse:20,circuit:25,vein:25,sequence:10,maze:25,blood:20,energy:30,wave:25}[kind]||10)+(kind==='vein'&&patient?.heavy?10:0)+this.stats.extraTime;
+      const duration=(vault?30:{pulse:20,circuit:25,vein:25,sequence:10,maze:10,blood:20,energy:30,wave:25}[kind]||10)+(kind==='vein'&&patient?.heavy?10:0)+this.stats.extraTime;
       this.puzzle = {kind, vault:Boolean(vault), duration, left:duration, elapsed:0, hits:0,
         tiles:kind==='circuit'?circuit(this.random):[], veins:kind==='vein'?veinBoard(this.random,patient?.heavy?6:5,patient?.heavy?4:3):null, maze:kind==='maze'?mazeBoard(this.random):null, blood:kind==='blood'?bloodBoard(this.random):null, energy:kind==='energy'?energyBoard(this.random):null, wave:kind==='wave'?waveBoard(this.random):null, lastBeat:-1, misses:0,
         period:60/(this.patient?.heavy?110:70),
@@ -481,8 +482,11 @@
     // Net doors: entering starts a 15 s event during normal play (no puzzle).
     // Red: world tints red, hearts drop to 1 for the event (restored after), 25% faster, 3x Khrome.
     // Blue: 15% faster, 1.5x Khrome, hearts unchanged.
+    // Power-ups (boost now, any future ones) never spawn during a red or blue net trial.
+    get powerupsAllowed() { return !this.netRun; }
     startNetRun(kind) {
       const red=kind==='red';
+      this.course.pickups=this.course.pickups.filter(p=>p.kind==='coin');
       this.netRun={kind:red?'red':'blue', left:15, speed:red?1.25:1.15, khrome:red?3:1.5, savedLives:red?this.lives:null};
       if(red)this.lives=1;
       this.door=null;this.slowmo=0;this.notify('netRun');this.notify('save');
@@ -505,7 +509,7 @@
         this.heals++; this.profile.rescued++;
         const pt=this.patient;this.recovered={person:pt.person||0,x:pt.x,y:pt.y,platform:pt.platform,offset:pt.offset,elapsed:.6};
         this.patient=null;
-        const extra=this.lives<5 && this.random()<this.stats.drop;
+        const extra=this.lives<5 && (pt.heavy || this.random()<this.stats.drop);
         if(extra) this.lives++;
         this.notify(extra?'lifeUp':'healed');
 
@@ -584,7 +588,7 @@
       // While boosted: extra coins in one street-level line; skip any spot that already has a coin nearby (never stacked).
       if(this.boost>0){this.boostCoinClock-=dt;if(this.boostCoinClock<=0){this.boostCoinClock=.12;const cx=W+20;if(!this.course.pickups.some(c=>c.kind==='coin'&&!c.taken&&Math.abs(c.x-cx)<30))this.course.pickups.push({kind:'coin',x:cx,y:FLOOR-29});}}
       // One boost every 15-20 s of running, on the street ahead; skipped while boosted or if one is already waiting.
-      if(this.time>=this.nextBoostAt){if(this.boost<=0&&!this.course.pickups.some(b=>b.kind==='boost'&&!b.taken))this.course.pickups.push({kind:'boost',x:W+40,y:FLOOR-33});this.nextBoostAt=this.time+15+this.random()*5;}
+      if(this.time>=this.nextBoostAt){if(this.powerupsAllowed&&this.boost<=0&&!this.course.pickups.some(b=>b.kind==='boost'&&!b.taken))this.course.pickups.push({kind:'boost',x:W+40,y:FLOOR-33});this.nextBoostAt=this.time+15+this.random()*5;}
       this.protection=Math.max(0,this.protection-dt);
       this.fallThrough=Math.max(0,this.fallThrough-dt);
       this.jumpBuffer=Math.max(0,this.jumpBuffer-dt);

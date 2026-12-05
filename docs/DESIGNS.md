@@ -164,6 +164,10 @@ The references were captured from the Google Doc in Chrome because the doc is to
 - **Every character ability checks `abilitiesLocked`.** That covers dash today and every future character-specific ability (for example ones tied to the new crew members).
 - **Basic movement is not an ability.** Jump, double jump, slide and ground pound stay available during world effects.
 - The HUD dash icon greys out and is struck through while abilities are locked.
+- **No power-ups during net trials (5 Dec).** While a red or blue net trial runs, no boost or any future power-up spawns, and one already waiting is removed. Every power-up spawn must check `powerupsAllowed` in `core.js`.
+- **Critical saves heal (5 Dec).** Saving a critical patient always gives 1 heart back (up to 5). Light saves keep the random chance.
+- **Neural Maze is 10 s (5 Dec)**, down from 25 s.
+- **Patients never spawn on an obstacle (5 Dec).** A street patient's spawn shifts right until the ground is clear.
 
 ## 7. Sprite delivery (v2.4.0, 5 Dec)
 

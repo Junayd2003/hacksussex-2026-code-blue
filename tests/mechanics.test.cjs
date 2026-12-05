@@ -63,8 +63,8 @@ test('neural maze: every board is walled, solvable, and has its start and exit o
     for(let i=0;i<n;i++)assert.ok(m.walls[i]&&m.walls[(n-1)*n+i]&&m.walls[i*n]&&m.walls[i*n+n-1],'border is damaged');
     assert.ok(!m.walls[m.pos]&&!m.walls[m.exit]&&m.pos!==m.exit,'start and exit open');assert.ok(mazePath(m),'exit reachable (seed '+s+')');}
 });
-test('neural maze: 25 s, walls block the signal, reaching the exit heals the patient',()=>{
-  const r=road();r.spawnPatient(r.player.x,false,'maze');assert.ok(r.interact());assert.equal(r.puzzle.kind,'maze');assert.equal(r.puzzle.duration,25);
+test('neural maze: 10 s, walls block the signal, reaching the exit heals the patient',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'maze');assert.ok(r.interact());assert.equal(r.puzzle.kind,'maze');assert.equal(r.puzzle.duration,10);
   const m=r.puzzle.maze,start=m.pos,dirs=[[0,-1],[1,0],[0,1],[-1,0]];
   const blocked=dirs.findIndex(([dx,dy])=>m.walls[(Math.floor(start/m.size)+dy)*m.size+start%m.size+dx]);
   r.input(blocked);assert.equal(m.pos,start,'a damaged cell blocks the move');assert.equal(m.moves,0);
@@ -121,8 +121,8 @@ test('blood flow, implant energy and signal repair boards are valid and solvable
     const w=C.waveBoard(C.seeded(s));assert.ok(w.cur.filter((c,i)=>c!==w.target[i]).length>=2);assert.ok([...w.cur,...w.target].every(v=>v>=0&&v<=4));
   }
 });
-test('puzzle timers match the design: pulse 20, power 25, blood 20, energy 30, signal 25, maze 25',()=>{
-  for(const [kind,secs] of [['pulse',20],['circuit',25],['blood',20],['energy',30],['wave',25],['maze',25]]){
+test('puzzle timers match the design: pulse 20, power 25, blood 20, energy 30, signal 25, maze 10',()=>{
+  for(const [kind,secs] of [['pulse',20],['circuit',25],['blood',20],['energy',30],['wave',25],['maze',10]]){
     const r=road();r.spawnPatient(r.player.x,false,kind);r.interact();assert.equal(r.puzzle.kind,kind);assert.equal(r.puzzle.duration,secs,kind);
   }
 });
@@ -198,4 +198,18 @@ test('market on the local server: price from the game list, charged once, refuse
     r=purchase(dir,key,['map:kitsune','skin:night']);assert.equal(r.balance,500,'repeat ignored; night needs 600');
     r=purchase(dir,key,['skin:rian.street','skin:base','map:fake','skin:nobody.street']);assert.equal(r.balance,200);assert.deepEqual(r.bought.sort(),['map:kitsune','skin:rian.street']);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('healing a critical patient always gives 1 heart back (up to 5)',()=>{
+  const r=road();r.lives=2;r.spawnPatient(r.player.x,true,'circuit');r.interact();r.success();assert.equal(r.lives,3);
+  r.lives=5;r.spawnPatient(r.player.x,true,'circuit');r.interact();r.success();assert.equal(r.lives,5,'capped at 5');
+});
+test('no power-ups spawn during red or blue net trials, and a waiting boost is removed',()=>{
+  const r=road();r.course.pickups.push({kind:'boost',x:700,y:300});r.startNetRun('blue');
+  assert.ok(!r.course.pickups.some(p=>p.kind==='boost'),'waiting boost removed');assert.equal(r.powerupsAllowed,false);
+  r.nextBoostAt=r.time;tick(r,1);assert.ok(!r.course.pickups.some(p=>p.kind==='boost'),'none spawned during the trial');
+});
+test('street patients never spawn on an obstacle',()=>{
+  const r=road();r.course.hazards.push({type:'barrier',x:1000,y:C.FLOOR-37,w:38,h:37},{type:'cable',x:1050,y:C.FLOOR-30,w:33,h:30},{type:'drone',x:1100,y:C.FLOOR-200,w:56,h:29});
+  r.spawnPatient(1020,false);const x=r.patient.x;
+  assert.ok(!r.course.hazards.some(h=>h.y+h.h>C.FLOOR-45&&h.x<x+55&&h.x+h.w>x-55),'clear ground at '+x);assert.ok(x<1200,'drones in the air do not push it');
 });
