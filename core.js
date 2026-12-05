@@ -8,7 +8,7 @@
   const KEY = 'neon-drift.save.v1';
   const W = 960, H = 440, FLOOR = 365;
   const CHARACTERS = [
-    { id: 'rian', name: 'Rian', ko: '리안', color: '#ffc66b', portrait: [1048, 76, 147, 154], sprite: [44, 483, 120, 134] },
+    { id: 'rian', name: 'Reina', ko: '레이나', color: '#ffc66b', portrait: [1048, 76, 147, 154], sprite: [44, 483, 120, 134] },
     { id: 'kai', name: 'David', ko: '데이비드', color: '#66dfff', portrait: [1216, 76, 139, 154], sprite: [207, 485, 119, 132] },
     { id: 'el', name: 'Lucy', ko: '루시', color: '#ee91e8', portrait: [1372, 76, 138, 154], sprite: [363, 488, 119, 129] },
     { id: 'mako', name: 'Mako', ko: '마코', color: '#f18ba2', portrait: [1528, 76, 136, 154], sprite: [496, 478, 132, 139] }

@@ -10,7 +10,7 @@ Scope of this document: tasks (puzzles), characters, and sprite animations only.
 
 ### 1.1 The Phantom 4 (Giles) — `giles-phantom4-lineup.png`
 
-Crew names (renamed 5 Dec): Kai is now **David** and El is now **Lucy** (internal ids `kai` and `el` unchanged, so saves carry over).
+Crew names (renamed 5 Dec): Rian is now **Reina**, Kai is now **David** and El is now **Lucy** (internal ids `rian`, `kai` and `el` unchanged, so saves carry over).
 
 Four runners in white-and-black armoured medic suits with a blue cross on the helmet and chest, and glowing blue thruster packs on the back. They are the same four crew as the current build, re-dressed:
 
