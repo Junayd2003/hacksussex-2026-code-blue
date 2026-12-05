@@ -27,7 +27,7 @@
       <div class="hero-copy"><div class="calltag"><b class="live"></b><span data-t="onCall"></span></div>
         <h1>CODE<br><em>BLUE</em><span>NEON RUN</span></h1>
         <p data-t="pitch"></p>
-        <div class="launch-actions"><button id="start" class="primary" data-act="start"><span data-t="start"></span> <i>→</i></button><div class="map-select" id="routes"><button class="map-current" data-act="mapToggle" aria-expanded="false" aria-haspopup="listbox"><small data-t="route"></small><strong id="mapName"></strong><i aria-hidden="true">▾</i></button></div></div>
+        <div class="launch-actions"><button id="start" class="primary" data-act="start"><span data-t="start"></span> <i>→</i></button><button class="secondary tut-btn" id="tutorialBtn" data-act="tutorial" data-t="tutorial"></button><div class="map-select" id="routes"><button class="map-current" data-act="mapToggle" aria-expanded="false" aria-haspopup="listbox"><small data-t="route"></small><strong id="mapName"></strong><i aria-hidden="true">▾</i></button></div></div>
         <div class="pickup-guide"><span><i class="coin-glyph" aria-hidden="true"></i>Khrome +1</span><span><canvas id="boltLegend" width="42" height="32" aria-hidden="true"></canvas><b data-t="boost"></b></span></div>
       </div>
       <div class="top-right"><div class="menu-icons"><button class="menu-icon crew-icon" data-act="crew" aria-label="Choose crew"><span class="crew-tag" data-t="chooseCrew"></span><canvas id="crewIcon" width="68" height="72" aria-hidden="true"></canvas><span id="crewIconName"></span><span class="crew-change" data-t="crewChange"></span></button><button class="menu-icon market-icon" data-act="market"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg><span data-t="market"></span></button></div><div class="corner-tools"><button class="settings-gear" data-act="settings" aria-label="Settings">⚙</button><button class="fullscreen-btn" data-act="fullscreen" aria-label="Fullscreen">⛶</button></div></div>
@@ -40,7 +40,7 @@
       <div class="route-meter speedo"><div id="speedRead" role="img" aria-label="0 km/h"></div><div class="speedo-side"><span class="speedo-unit">KM/H</span><b id="speedBonus" hidden></b></div></div>
       <div class="net-run" id="netRun" hidden><b id="netRunLabel"></b><span id="netRunTime"></span></div><div class="overdrive" id="overdrive" hidden><span>ϟ</span><div><strong>BOOST ×2</strong><progress id="boostBar" max="1" value="1"></progress></div><b id="boostTime"></b></div>
       <div class="chapter" id="chapter" hidden><small id="chapterKicker"></small><strong id="chapterName"></strong></div>
-      <div id="callout" class="callout"></div><div id="notice" class="notice" role="status"></div>
+      <div class="tutorial" id="tutorial" hidden role="status"></div><div class="countdown" id="countdown" hidden aria-live="assertive"></div><div id="callout" class="callout"></div><div id="notice" class="notice" role="status"></div>
     </div>
     <div class="statusbar"><span><b class="live"></b><span id="channel"></span></span><button class="link" data-act="help" data-t="controls"></button></div>
   </section>

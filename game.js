@@ -9,7 +9,7 @@
   const costume=()=>profile.equipped[profile.selected]||'base';
   const name=c=>profile.lang==='ko'?c.ko:c.name;
   const modal=$('dialog'), panel=$('panel');
-  let marketTab='maps', marketCrew=null, veinHold=false, swallowSpace=false, openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
+  let livesShown=null, dashWasReady=null, marketTab='maps', marketCrew=null, veinHold=false, swallowSpace=false, openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
   let storageIssue=loaded.warning?'readFail':'', audio=null, bassTick=0, bassStep=0;
   const held=new Set(), walking=new Set(), sprintButtons=new Set();
   let stick=0, selectedStage=profile.stage, chapterTime=0, leg=0;
@@ -155,6 +155,7 @@
     $('channel').classList.toggle('storage',Boolean(storageIssue));
     scene.portrait($('crewIcon'),character());$('crewIconName').textContent=name(character());
     $('controlsCard').innerHTML=controlsCard();
+    $('tutorialBtn')?.classList.toggle('attention',!profile.tutorialDone&&!profile.runs);
   }
   function open(pageName){
     stopInput();page=pageName;$('close').hidden=pageName==='puzzle'||pageName==='recovery';modal.classList.remove('bedside-care','critical');render();
@@ -170,6 +171,7 @@
     open(pageName);
   }
   function close(){
+    if(page==='failed'){clearRecovery();resume();toast('retry');return;}
     if(page==='intro'){resume();return;}
     if(page==='recovery'){clearRecovery();resume();return;}
     if(page==='puzzle'){ pause();return; }
@@ -180,12 +182,51 @@
     if(run?.state==='lost'){dismiss();return;}
     dismiss();
   }
-  function start(){
-    hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;previous=performance.now();unlockAudio();message='';messageTime=0;run=new C.Run(profile,Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
+  let tut=null;
+  const TUT_STEPS=[['jump','W / ↑','tJump'],['doubleJump','W / ↑','tDouble'],['slide','S / ↓','tSlide'],['pound','S / ↓','tPound'],['streetDrop','S S / ↓ ↓','tDrop'],['dash','D / →','tDash'],['healed','','tPatient']];
+  function showTut(done){
+    const box=$('tutorial');if(!tut){box.hidden=true;return;}
+    box.hidden=false;box.classList.toggle('done',Boolean(done));
+    if(tut.i>=TUT_STEPS.length){box.innerHTML='<b class="tut-done">✓ '+t('tCongrats')+'</b><p class="tut-sub">'+t('tGetReady')+'</p>';return;}
+    const [,keys,text]=TUT_STEPS[tut.i];
+    box.innerHTML='<small>'+t('tutorial')+' '+(tut.i+1)+' / '+TUT_STEPS.length+'</small><div class="tut-row">'+(keys?caps(keys):'')+'<p>'+t(text)+'</p></div>'+(done?'<b class="tut-nice">✓ '+t('tNice')+'</b>':'');
+  }
+  function tutorialEvent(key){
+    if(!tut||!run?.tutorial||tut.busy)return;
+    if(key==='patientLost'&&TUT_STEPS[tut.i]?.[0]==='healed'){run.tutorialPatient();return;}
+    if(key!==TUT_STEPS[tut.i]?.[0])return;
+    tut.busy=true;showTut(true);beep(880,.12,'sine',.03);
+    setTimeout(()=>{if(!tut)return;tut.busy=false;tut.i++;showTut();
+      tut.spawn=0;const next=TUT_STEPS[tut.i]?.[0];
+      if(next==='healed')run?.tutorialPatient();else if(next)run?.tutorialSpawn(next);
+      if(tut.i>=TUT_STEPS.length){profile.tutorialDone=true;save();tut.phase='congrats';tut.t=0;}},900);
+  }
+  const TUTORIAL_SEED=20261205;
+  // Runs from the frame loop on game time, so pausing also pauses it.
+  function tutorialTick(dt){
+    if(!tut||!run?.tutorial||run.state!=='running')return;
+    tut.t+=dt;
+    if(tut.phase==='steps'){const id=TUT_STEPS[tut.i]?.[0];tut.spawn+=dt;
+      if(id&&id!=='healed'&&!tut.busy&&tut.spawn>5){tut.spawn=0;run.tutorialSpawn(id);}}
+    else if(tut.phase==='congrats'&&tut.t>3.2){tut.phase='count';tut.t=0;$('tutorial').hidden=true;}
+    else if(tut.phase==='count'){
+      const n=3-Math.floor(tut.t/.8),label=n>0?String(n):t('tGo'),box=$('countdown');
+      if(box.dataset.v!==label){box.dataset.v=label;box.textContent=label;box.hidden=false;box.classList.toggle('go',n<=0);box.classList.remove('tick');void box.offsetWidth;box.classList.add('tick');beep(n>0?520:880,n>0?.12:.25,'square',.03);}
+      if(tut.t>=3.1){box.hidden=true;delete box.dataset.v;start();}
+    }
+  }
+  function startTutorial(){
+    const keep=selectedStage;selectedStage=0;start(TUTORIAL_SEED);selectedStage=keep;
+    receipt=null;run.startTutorial();tut={i:0,busy:false,phase:'steps',t:0,spawn:0};showTut();run.tutorialSpawn(TUT_STEPS[0][0]);
+  }
+  function start(seed){
+    tut=null;$('tutorial').hidden=true;$('countdown').hidden=true;
+    hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;dashWasReady=null;livesShown=null;previous=performance.now();unlockAudio();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
     $('poster').hidden=true;$('play').hidden=false;resize();document.activeElement?.blur?.();navLock(true);
     hud();lobby();beep(330);$('pause').focus({preventScroll:true});
   }
   function home(){
+    tut=null;$('tutorial').hidden=true;$('countdown').hidden=true;
     if(run)save();
     hideDeath();dismiss();run=null;selectedStage=profile.stage;$('routes').hidden=false;routeCards();$('poster').hidden=false;$('play').hidden=true;navLock(false);
     lobby();$('start').focus({preventScroll:true});
@@ -200,25 +241,27 @@
   }
   function toast(key){message=key;messageTime=2.1;}
   function event(key){
+    tutorialEvent(key);
     switch(key){
       case 'save': save();lobby();return;
       case 'puzzle':openPuzzle();beep(460);return;
       case 'won':case 'lost':navLock(false);if(key==='lost')showDeath();else open('result');beep(key==='won'?780:120,.27);return;
       case 'healed':case 'lifeUp':case 'vaultClear':
         recordKhrome();if(key==='vaultClear'){dismiss();toast(key);}else showRecovery(key==='lifeUp');beep(key==='lifeUp'?960:740,.24);break;
-      case 'vaultLost':case 'retry':case 'criticalLost':case 'lightLost':case 'patientLost':
+      case 'retry':if(page==='puzzle'){showFailed();beep(155,.17);beep(98,.3,'sawtooth',.03);break;}
+      case 'vaultLost':case 'criticalLost':case 'lightLost':case 'patientLost':
         dismiss();toast(key);beep(155,.17);break;
       case 'incident':case 'stagger':case 'shotHit':toast(key);beep(100,.18);break;
       case 'beat':case 'turn':beep(key==='beat'?600:320);break;
       case 'step':beep(360,.04);break;
       case 'netRun':beep(520,.2,'sawtooth',.03);break;
       case 'netRunEnd':beep(300,.15);break;
-      case 'bump':beep(110,.06,'square',.02);break;
+      case 'bump':beep(110,.06,'square',.02);wrongFeedback();break;
       case 'coin':
         recordKhrome();
         if(!profile.reduced)$('runCoins').animate([{transform:'scale(1.3)',color:'#fff'},{transform:'scale(1)',color:'#ffe3a1'}],{duration:170});
         beep(1175,.065,'sine',.018);break;
-      case 'miss':beep(175,.13);break;
+      case 'miss':case 'wrong':beep(175,.13);wrongFeedback();break;
       case 'boost':toast('boost');beep(310,.22,'sawtooth',.024);beep(880,.28,'triangle',.04);break;
       case 'warning':beep(440,.08,'square',.018);break;
       case 'shot':beep(94,.07,'sawtooth',.036);break;
@@ -244,7 +287,7 @@
       const levels=Array.from({length:u.max+1},(_,n)=>'<button data-act="level" data-id="'+u.id+'" data-level="'+n+'" aria-pressed="'+(n===lv)+'" aria-label="'+t(u.id)+' · '+t('cap')+' '+n+'">'+n+'</button>').join('');
       return '<article class="entry"><span class="tag">'+t('cap')+' '+lv+' / '+u.max+'</span><h3>'+t(u.id)+'</h3><p>'+t(u.id+'Info')+'</p><div class="levels">'+levels+'</div></article>';
     }).join('');
-    panel.innerHTML=heading(tab==='crew'?'roster':tab==='gear'?'gear':'outfits','standby')+'<div class="tabs">'+['crew','gear'].map(k=>button('tab',k,k===tab?'active':'','data-id="'+k+'"')).join('')+'</div><div class="grid">'+content+'</div>'+(tab==='gear'&&run?.state==='paused'?'<p>'+t('next')+'</p>':'');
+    panel.innerHTML=heading(tab==='crew'?'roster':tab==='gear'?'gear':'outfits','standby')+'<div class="grid">'+content+'</div>'+(tab==='gear'&&run?.state==='paused'?'<p>'+t('next')+'</p>':'');
     panel.querySelectorAll('[data-face]').forEach(can=>scene.portrait(can,C.CHARACTERS.find(c=>c.id===can.dataset.face)));
     // New team sprites for the crew cards and the outfit row.
     panel.querySelectorAll('[data-body]').forEach(can=>window.BlueRunner?.card(can,can.dataset.body,profile.equipped[can.dataset.body]||'base'));
@@ -320,6 +363,7 @@
   function paintBlood(b){
     panel.querySelectorAll('.organ').forEach((el,i)=>{el.classList.toggle('ok',b.cur[i]===b.req[i]);el.querySelector('strong').textContent=b.cur[i]+'%';});
     panel.querySelectorAll('.flow-pipes .drop').forEach((el,i)=>el.classList.toggle('ok',b.cur[i]===b.req[i]));
+    panel.querySelector('.flow-pipes')?.classList.toggle('solved',b.cur.every((c,i)=>c===b.req[i]));
     panel.querySelectorAll('.valve-row').forEach((el,i)=>{el.classList.toggle('ok',b.cur[i]===b.req[i]);el.classList.toggle('sel',b.sel===i);el.querySelector('small').textContent=t('pzRequired')+' '+b.req[i]+'%';el.querySelector('em').textContent=b.cur[i]+'%';});
   }
   function paintEnergy(e){
@@ -404,13 +448,45 @@
   function caps(spec){
     return '<span class="caps">'+spec.split(' / ').map(alt=>alt==='WASD'?cluster(['W','A','S','D']):alt==='ARROWS'?cluster(['↑','←','↓','→']):alt.split(' ').map(cap).join('')).join('<i class="or">/</i>')+'</span>';
   }
-  const RUN_KEYS=[['W / ↑','cJump'],['S / ↓','cSlide'],['D / →','cDash'],['Space','cInteract']];
+  const RUN_KEYS=[['W / ↑','cJump'],['S / ↓','cSlide'],['S S / ↓ ↓','cDrop'],['D / →','cDash'],['Space','cInteract']];
   const PUZZLE_KEYS={pulse:[['Space','pkBeat'],['MOUSE','pkClick']],circuit:[['WASD / ARROWS','pkChooseTile'],['Space','pkRotate'],['MOUSE','pkClick']],
     vein:[['WASD / ARROWS','pkMove'],['Space','pkHoldDraw'],['MOUSE','pkDrag']],maze:[['WASD / ARROWS','pkSignal']],
     blood:[['W S / ↑ ↓','pkValve'],['A D / ← →','pkFlow']],energy:[['WASD / ARROWS','pkModule'],['Space','pkTransfer']]};
   function keyRows(rows){return '<dl class="keyrows">'+rows.map(([k,d])=>'<dt>'+caps(k)+'</dt><dd>'+t(d)+'</dd>').join('')+'</dl>';}
   function controlsCard(){
     return '<h3>'+t('controls')+'</h3>'+keyRows(RUN_KEYS)+'<div class="card-sub">'+t('cPuzzles')+'</div>'+keyRows([['WASD / ARROWS','cPuzzleMove'],['Space','cPuzzleOk']])+'<p class="card-note">'+t('cPuzzleNote')+'</p>';
+  }
+  // Dash recharged: a quick yellow-to-electric-blue flash on the icon, and a small DASH READY that floats up and fades.
+  function dashFlash(){
+    const icon=$('dodge');icon.classList.remove('recharged');void icon.offsetWidth;icon.classList.add('recharged');
+    if(profile.reduced)return;
+    const pop=document.createElement('span');pop.className='dash-pop';pop.textContent=t('dashReady');pop.setAttribute('aria-hidden','true');
+    pop.style.left=(icon.offsetLeft+icon.offsetWidth/2)+'px';pop.style.top=(icon.offsetTop-2)+'px';
+    icon.parentElement.append(pop);setTimeout(()=>pop.remove(),800);
+  }
+  // Wrong input in a puzzle: the puzzle area shakes with a red edge; the patient flinches and flashes red.
+  function wrongFeedback(){
+    if(page!=='puzzle')return;
+    for(const el of [panel.querySelector('.instruments'),panel.querySelector('.bedside')]){if(!el)continue;el.classList.remove('wrong');void el.offsetWidth;el.classList.add('wrong');}
+    clearTimeout(wrongFeedback.timer);wrongFeedback.timer=setTimeout(()=>panel.querySelectorAll('.wrong').forEach(el=>el.classList.remove('wrong')),520);
+  }
+  // Failed treatment: the puzzle stays visible with a red FAILED stamp and a flinching patient, then the run resumes.
+  function showFailed(){
+    const tools=panel.querySelector('.instruments');
+    if(!run||!tools){dismiss();toast('retry');return;}
+    run.pause();clearRecovery();stopInput();page='failed';
+    tools.classList.add('failed');tools.querySelectorAll('button').forEach(b=>b.disabled=true);
+    tools.insertAdjacentHTML('beforeend','<div class="fail-stamp" role="status"><b>'+t('pzFailed')+' ✕</b><span>'+t('pzRetryHint')+'</span></div>');
+    const bed=panel.querySelector('.bedside');if(bed){bed.classList.remove('wrong');void bed.offsetWidth;bed.classList.add('wrong','failed');}
+    recoveryTimers.push(setTimeout(()=>{if(page==='failed'){resume();toast('retry');}},profile.reduced?800:1300));
+  }
+  // A heart lost (obstacle, shot, patient death): a red -1 heart pops out of the HUD hearts, which shake red.
+  function heartLoss(n){
+    const hearts=$('hearts');hearts.classList.remove('lost');void hearts.offsetWidth;hearts.classList.add('lost');
+    if(profile.reduced)return;
+    const pop=document.createElement('span');pop.className='heart-pop';pop.textContent='−'+n+' ♥';pop.setAttribute('aria-hidden','true');
+    pop.style.left=(hearts.offsetLeft+hearts.offsetWidth/2)+'px';pop.style.top=(hearts.offsetTop+hearts.offsetHeight)+'px';
+    hearts.closest('.hud').append(pop);setTimeout(()=>pop.remove(),1100);
   }
   function paintMaze(m){
     const stamp=m.pos+':'+m.moves;if(panel.dataset.maze===stamp)return;panel.dataset.maze=stamp;
@@ -480,7 +556,7 @@
       panel.querySelectorAll('[data-mface]').forEach(can=>window.BlueRunner?.portrait(can,can.dataset.mface));
       return;}
     if(page==='help'){
-      panel.innerHTML=heading('controls','standby')+keyRows([['W / ↑','help1'],['S / ↓','downHelp'],['D / →','walkHelp'],['Space','help3']])+'<div class="card-sub">'+t('cPuzzles')+'</div>'+keyRows([['WASD / ARROWS','helpPuzzle'],['Space','helpVein']])+'<p class="card-note">'+t('cPuzzleNote')+'</p><p>'+t('rules')+'</p><p>'+t('padGuide')+'</p>';return;
+      panel.innerHTML=heading('controls','standby')+keyRows([['W / ↑','help1'],['S / ↓','downHelp'],['S S / ↓ ↓','helpDrop'],['D / →','walkHelp'],['Space','help3']])+'<div class="card-sub">'+t('cPuzzles')+'</div>'+keyRows([['WASD / ARROWS','helpPuzzle'],['Space','helpVein']])+'<p class="card-note">'+t('cPuzzleNote')+'</p><p>'+t('rules')+'</p><p>'+t('padGuide')+'</p>';return;
     }
     if(page==='paused'){
       panel.innerHTML=heading('pauseTitle','dispatch')+'<div class="actions">'+button('resume','resume','primary')+button('help','controls')+button('settings','settings')+button('flatline','endRun','danger')+'</div>';return;
@@ -506,7 +582,11 @@
     if(bonus){$('speedBonus').textContent='+'+Math.round((bonus.speed-1)*100)+'%';$('speedBonus').className=bonus.kind;}
     const net=run.netRun;$('netRun').hidden=!net;
     if(net){$('netRun').className='net-run '+net.kind;$('netRunLabel').textContent=t(net.kind==='red'?'netRed':'netBlue')+' · ×'+net.khrome+' Khrome';$('netRunTime').textContent=Math.ceil(net.left)+' s';}
+    const dashReady=run.cooldown<=0&&!run.abilitiesLocked;
+    if(dashReady&&dashWasReady===false&&run.state==='running')dashFlash();
+    dashWasReady=dashReady;
     $('dodge').classList.toggle('ready',run.cooldown<=0&&!run.abilitiesLocked);$('dodge').classList.toggle('locked',run.abilitiesLocked);$('dodgeFill').style.transform='scaleY('+Math.min(1,run.cooldown/2)+')';
+    if(livesShown!==null&&run.lives<livesShown&&!run.tutorial)heartLoss(livesShown-run.lives);livesShown=run.lives;
     $('hearts').textContent='♥'.repeat(run.lives);$('score').textContent=run.heals;$('dist').textContent=Math.floor(run.distance)+' m';
     const p=run.patient;
     const call=p?(p.retry>0?t('retryCall'):p.x<run.player.x-48?t('passed'):t(p.heavy?'heavy':'light')+' · '+Math.max(0,Math.round((p.x-run.player.x)*C.METRES_PER_PIXEL))+' m  ·  '+t('approach')):'';
@@ -544,6 +624,7 @@
       setTimeout(swap,380);setTimeout(()=>poster.classList.remove('swap'),950);return;
     }
     if(act==='mapToggle'){mapMenu(!pickerOpen());return;}
+    if(act==='tutorial'&&!run){startTutorial();return;}
     if(act==='market'&&!run){marketCrew=marketCrew||profile.selected;open('market');return;}
     if(act==='mtab'&&page==='market'){marketTab=id==='skins'?'skins':'maps';render();panel.querySelector('.m-tabs [aria-selected="true"]')?.focus({preventScroll:true});return;}
     if(act==='mcrew'&&page==='market'&&C.CHARACTERS.some(c=>c.id===id)){marketCrew=id;render();panel.querySelector('.m-crew [aria-selected="true"]')?.focus({preventScroll:true});return;}
@@ -712,7 +793,7 @@
       if(['running','puzzle'].includes(run.state)){
         run.move(0);
         if(run.state==='running'&&chapterTime>0){chapterTime-=dt;if(chapterTime<=0)$('chapter').hidden=true;}
-        const travelling=run.state==='running';run.update(elapsedFrame,held.size>0);if(travelling)elapsed+=dt;messageTime=Math.max(0,messageTime-dt);
+        const travelling=run.state==='running';run.update(elapsedFrame,held.size>0);tutorialTick(Math.min(.05,elapsedFrame));if(travelling)elapsed+=dt;messageTime=Math.max(0,messageTime-dt);
         if(!profile.muted){
           bassTick-=dt;if(bassTick<=0){bassTick=run.boost>0?.21:[.36,.29,.32,.26][run.stageIndex];
             const notes=[[55,82.41,110,82.41,65.41,98,130.81,98],[73.42,110,130.81,146.83,98,110,146.83,164.81],[65.41,98,146.83,130.81,73.42,98,110,130.81],[55,55,82.41,65.41,55,110,65.41,98]][run.stageIndex];

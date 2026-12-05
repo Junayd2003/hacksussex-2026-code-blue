@@ -33,7 +33,7 @@
   function freshProfile() {
     return { version: 1, wallet: 0, earned: 0, best: 0, runs: 0, hacks: 0,
       selected: 'rian', equipped: {}, stage: 0, owned: { skin: [], map: [] },
-      upgrades: { shield: 0, magnet: 0, thruster: 0, decoder: 0 }, muted: true, reduced: false, lang: 'en', rescued: 0, clears: 0 };
+      upgrades: { shield: 0, magnet: 0, thruster: 0, decoder: 0 }, tutorialDone: false, muted: true, reduced: false, lang: 'en', rescued: 0, clears: 0 };
   }
   function sanitize(data) {
     const p = freshProfile();
@@ -56,6 +56,7 @@
     p.lang = data.lang === 'ko' ? 'ko' : 'en';
     p.muted = data.muted !== false;
     p.reduced = data.reduced === true;
+    p.tutorialDone = data.tutorialDone === true;
     return p;
   }
   function load(storage) {
@@ -317,11 +318,11 @@
       if(this.state!=='running'||this.stun>0)return;
       this.jumpBuffer=.12;
       if(this.grace>0)this.launch();
-      else if(this.airJump){this.airJump=false;this.launch();this.player.vy=-445;this.course.spark(this.player.x,this.player.y,'#c1eeff',8);}
+      else if(this.airJump){this.airJump=false;this.launch();this.player.vy=-445;this.course.spark(this.player.x,this.player.y,'#c1eeff',8);this.notify('doubleJump');}
     }
     launch() {
       this.player.vy=-510;this.player.grounded=false;this.player.support=null;
-      this.grace=0;this.jumpBuffer=0;
+      this.grace=0;this.jumpBuffer=0;this.toFloor=false;
       this.notify('jump');
     }
     drop() {
@@ -334,7 +335,10 @@
     down(held) {
       if(held && !this.downHeld){
         this.downHeld=true;
+        const quick=this.elapsed-(this.lastDownAt??-9)<.3;this.lastDownAt=this.elapsed;
         if(this.state!=='running')return;
+        // Double-tap down: drop through every platform straight to the street.
+        if(quick && !(this.player.grounded && !this.player.support)){this.streetDrop();return;}
         if(this.player.grounded && this.player.support)this.drop();
         else if(this.player.grounded)this.startSlide();
         else this.pound();
@@ -342,6 +346,11 @@
         this.downHeld=false;this.slideLock=false;
         if(this.sliding>0)this.endSlide();
       }
+    }
+    streetDrop() {
+      const p=this.player;this.toFloor=true;this.jumpBuffer=0;this.grace=0;
+      if(p.grounded&&p.support){p.y+=3;p.grounded=false;p.support=null;}
+      this.pounding=true;p.vy=Math.max(p.vy,900);this.course.spark(p.x,p.y-20,'#7fe6ff',10);this.notify('streetDrop');
     }
     startSlide() {
       if(this.state!=='running'||this.slideLock||this.sliding>0||!this.player.grounded)return;
@@ -376,13 +385,14 @@
       this.loseLife(projectile?'shotHit':'stagger');
     }
     loseLife(key) {
+      if(this.tutorial){this.notify(key);return;}
       this.lives=Math.max(0,this.lives-1);this.heartBreak=.8;
       if(this.lives===0){this.state='lost';this.notify('lost');}
       else this.notify(key);
       this.notify('save');
     }
     incident(x) {
-      if(this.patient || this.boost>0 || this.distance<250 || this.random()>=.20 || this.nextPatientAt-this.course.scroll<1700) return;
+      if(this.tutorial||this.patient || this.boost>0 || this.distance<250 || this.random()>=.20 || this.nextPatientAt-this.course.scroll<1700) return;
       this.spawnPatient(Math.max(W+60,x),false);
       this.notify('incident');
     }
@@ -453,12 +463,13 @@
       } else if(q.kind==='blood') {
         // n = valve*2 + (1 open, 0 close), 5% per press. Win when every organ matches its required flow.
         const b=q.blood, v=Math.floor(n/2); if(!Number.isInteger(n)||v<0||v>2) return;
-        b.sel=v; b.cur[v]=Math.max(0,Math.min(100,b.cur[v]+(n%2?5:-5)));
+        b.sel=v; const was=b.cur[v]; b.cur[v]=Math.max(0,Math.min(100,b.cur[v]+(n%2?5:-5)));
+        if(b.cur[v]===was){this.notify('wrong');return;}
         if(b.cur.every((c,i)=>c===b.req[i])) this.success(); else this.notify('turn');
       } else if(q.kind==='energy') {
         // n = module. First press picks the source (needs 10 EU), second press moves 10 EU to the target.
         const e=q.energy; if(!Number.isInteger(n)||n<0||n>3) return;
-        if(e.src<0){ if(e.cur[n]>=10){e.src=n;this.notify('beat');} return; }
+        if(e.src<0){ if(e.cur[n]>=10){e.src=n;this.notify('beat');} else this.notify('wrong'); return; }
         if(n!==e.src){ e.cur[e.src]-=10; e.cur[n]+=10; e.moves++; }
         e.src=-1;
         if(e.cur.every((c,i)=>c===e.target[i])) this.success(); else this.notify('turn');
@@ -482,6 +493,25 @@
     // Net doors: entering starts a 15 s event during normal play (no puzzle).
     // Red: world tints red, hearts drop to 1 for the event (restored after), 25% faster, 3x Khrome.
     // Blue: 15% faster, 1.5x Khrome, hearts unchanged.
+    // Tutorial run: no damage, no Khrome, no doors, boosts or random patients; the patient comes when asked for.
+    startTutorial() {
+      this.tutorial=true;this.nextPatientAt=Infinity;this.nextBlueDoorAt=this.nextRedDoorAt=this.nextBoostAt=Infinity;
+      const c=this.course;c.manual=true;c.platforms=[];c.hazards=[];c.pickups=[];c.shots=[];
+    }
+    // Tutorial content: only the one thing each step teaches, placed just off the right edge.
+    tutorialSpawn(step) {
+      const c=this.course,x=W+60;
+      const hz=(type,o)=>c.hazards.push(Object.assign({type,x,y:FLOOR-30,w:33,h:30,hit:false,mode:'',clock:0,aimY:FLOOR-24,civilian:false,phase:0},o));
+      const deck=(dx,y,w,high)=>c.platforms.push({x:x+dx,y,w,high,restY:y,phase:0});
+      if(step==='jump')hz('cable',{});
+      else if(step==='doubleJump')deck(0,FLOOR-170,240,true);
+      else if(step==='slide')hz('gate',{x:x+40,y:FLOOR-64,w:46,h:34});
+      else if(step==='pound')deck(0,FLOOR-110,320,true);
+      else if(step==='streetDrop'){deck(0,FLOOR-85,360,false);deck(0,FLOOR-175,360,true);}
+      else if(step==='dash')hz('cable',{x:x+60});
+      for(let k=0;k<3;k++)c.pickups.push({kind:'coin',x:x+40+k*40,y:FLOOR-29});
+    }
+    tutorialPatient() { if(!this.patient)this.nextPatientAt=this.course.scroll; }
     // Power-ups (boost now, any future ones) never spawn during a red or blue net trial.
     get powerupsAllowed() { return !this.netRun; }
     startNetRun(kind) {
@@ -497,6 +527,7 @@
       this.netRun=null;this.notify('netRunEnd');
     }
     award(n) {
+      if(this.tutorial)return 0;
       if(this.netRun){const v=n*this.netRun.khrome+this.netCarry;n=Math.floor(v);this.netCarry=v-n;}
       this.credits+=n; this.profile.wallet+=n; this.profile.earned+=n; return n;
     }
@@ -615,7 +646,7 @@
       p.vy=Math.min(this.pounding?900:650,p.vy+gravity*dt);
       p.y+=p.vy*dt;
       p.support=null;p.grounded=false;
-      if(p.vy>=0 && this.fallThrough<=0) {
+      if(p.vy>=0 && this.fallThrough<=0 && !this.toFloor) {
         for(const platform of this.course.platforms){
           if(!platform.off && p.x+8>=platform.x && p.x-8<=platform.x+platform.w && oldY<=platform.y+.2 && p.y>=platform.y){
             p.y=platform.y;p.support=platform;p.grounded=true;
@@ -623,7 +654,7 @@
           }
         }
       }
-      if(p.y>=FLOOR){p.y=FLOOR;p.grounded=true;}
+      if(p.y>=FLOOR){p.y=FLOOR;p.grounded=true;this.toFloor=false;}
       if(p.grounded){
         if(oldY<p.y-1 && p.vy>130)this.course.spark(p.x,p.y,'#d6d6da',6);
         if(this.pounding){this.pounding=false;this.course.spark(p.x,p.y,'#a5b9ff',14);this.notify('poundLand');}

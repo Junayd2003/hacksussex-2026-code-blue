@@ -30,6 +30,7 @@
       this.fill();
     }
     fill() {
+      if(this.manual)return; // the tutorial places its own content
       const recipe=stages[this.stage].plan;
       while(this.nextX<this.scroll+1060) {
         const i=this.segment++, x=this.nextX-this.scroll;

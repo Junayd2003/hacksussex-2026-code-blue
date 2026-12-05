@@ -93,6 +93,8 @@ These already fire from `core.js`, but nothing plays a sound for them:
 | `pound` | Ground pound starts (S / ↓ in the air) |
 | `poundLand` | Ground pound hits the ground |
 | `doorSlow` | Slow-motion as you approach a net door |
+| `doubleJump` | Second jump in the air (fires after `jump`) |
+| `streetDrop` | Double-tap down: falls through platforms to the street |
 
 To add one, add a `case` for it in `event(key)` in `game.js`.
 

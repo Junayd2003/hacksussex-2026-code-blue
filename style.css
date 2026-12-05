@@ -656,3 +656,80 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 .crew-outfits .outfit-wheel button canvas{width:96px;height:96px;image-rendering:pixelated}
 .crew-outfits .outfit-wheel button[aria-pressed="true"]{border-color:var(--crew);color:#fff;box-shadow:0 0 16px color-mix(in srgb,var(--crew) 50%,transparent)}
 @media(max-width:760px){dialog[data-tab=crew] .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Pause: a round button of its own, just right of the stats panel */
+.hud{overflow:visible}
+.hud #pause{position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);margin:0;width:46px;height:46px;padding:0;border-radius:50%;
+  border:2px solid #ff4fd8;background:radial-gradient(circle at 50% 40%,#3d0f37,#160716);color:#ffe3fa;font:900 17px/1 var(--display);
+  box-shadow:0 0 0 3px #0d1220cc,0 0 16px #ff4fd888;display:grid;place-items:center}
+.hud #pause:hover,.hud #pause:focus-visible{box-shadow:0 0 0 3px #0d1220cc,0 0 26px #ff4fd8cc;transform:translateY(-50%) scale(1.06)}
+/* Dash recharged: yellow then electric-blue flash on the icon, and a small popping label */
+.dodge.recharged{animation:dashCharged .55s ease-out}
+@keyframes dashCharged{0%{background:#ffe14d;color:#10140a;border-color:#fff6b0;box-shadow:0 0 18px #ffe14d}
+  45%{background:#3cf0ff55;color:#e9fdff;border-color:#3cf0ff;box-shadow:0 0 16px #3cf0ff}
+  100%{background:transparent;box-shadow:0 0 8px #cbf79066}}
+.dash-pop{position:absolute;z-index:5;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;
+  font:900 11px var(--display);letter-spacing:.16em;color:#ffe14d;text-shadow:0 0 6px #ffe14d,0 0 12px #3cf0ff;-webkit-text-stroke:.5px #10140a;
+  animation:dashPop .75s ease-out forwards}
+@keyframes dashPop{0%{opacity:0;transform:translate(-50%,-80%) scale(.7)}15%{opacity:1;transform:translate(-50%,-110%) scale(1.08);color:#fff6b0}
+  45%{color:#3cf0ff;text-shadow:0 0 8px #3cf0ff}100%{opacity:0;transform:translate(-50%,-190%) scale(1);color:#3cf0ff}}
+@media (prefers-reduced-motion:reduce){.dodge.recharged{animation-duration:.01s}}
+
+/* Tutorial: menu button and the step card in a run */
+.tut-btn{padding:clamp(11px,1.4vh,17px) clamp(18px,1.8vw,30px);font-size:clamp(13px,min(1.2vw,2.1vh),19px)!important;border:2px solid #7fe6ff;color:#dff8ff;background:#0d1a26cc;box-shadow:0 0 14px #7fe6ff44}
+.tut-btn.attention{animation:attention 1.6s ease-in-out infinite;border-color:#7fe6ff}
+.tutorial{position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:6;min-width:min(520px,80%);padding:12px 20px;border:2px solid #7fe6ff;border-radius:10px;background:#0b1220e6;box-shadow:0 0 24px #7fe6ff44;text-align:center;pointer-events:none}
+.tutorial small{font:700 11px var(--display);letter-spacing:.2em;text-transform:uppercase;color:#7fe6ff}
+.tut-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px}
+.tut-row p{margin:0;font:700 clamp(15px,1.4vw,20px) var(--type);color:#fff}
+.tutorial.done{border-color:var(--acid);box-shadow:0 0 28px #cbf79066}
+.tut-nice{display:block;margin-top:6px;font:900 14px var(--display);letter-spacing:.16em;color:var(--acid);text-shadow:0 0 10px #cbf790}
+.tut-done{font:900 clamp(16px,1.6vw,22px) var(--display);letter-spacing:.1em;color:var(--acid);text-shadow:0 0 12px #cbf790}
+/* Blood Flow: correct pipes turn green with subtle liquid flowing; when solved the whole network flows */
+.flow-pipes .drop.ok,.flow-pipes.solved .trunk,.flow-pipes.solved .drop{background-color:#cbf790;
+  background-image:repeating-linear-gradient(180deg,#ffffff00 0 6px,#f4ffe06b 6px 9px,#ffffff00 9px 12px);background-size:100% 12px;animation:flowDown .7s linear infinite}
+.flow-pipes.solved .trunk{box-shadow:0 0 0 3px #22381f,0 0 10px #cbf79088}
+.flow-pipes.solved .bar{background:#cbf790;box-shadow:0 0 0 3px #22381f,0 0 10px #cbf79088;overflow:hidden}
+.flow-pipes.solved .bar::before,.flow-pipes.solved .bar::after{content:'';position:absolute;top:0;bottom:0;width:50%;
+  background-image:repeating-linear-gradient(90deg,#ffffff00 0 6px,#f4ffe06b 6px 9px,#ffffff00 9px 12px);background-size:12px 100%}
+.flow-pipes.solved .bar::before{left:0;animation:flowLeft .7s linear infinite}
+.flow-pipes.solved .bar::after{right:0;animation:flowRight .7s linear infinite}
+@keyframes flowDown{to{background-position:0 12px}}
+@keyframes flowRight{to{background-position:12px 0}}
+@keyframes flowLeft{to{background-position:-12px 0}}
+@media (prefers-reduced-motion:reduce){.flow-pipes i,.flow-pipes .bar::before,.flow-pipes .bar::after{animation:none!important}}
+
+/* Tutorial ending: congratulations line and the 3-2-1-GO countdown */
+.tut-sub{margin:6px 0 0;color:var(--dim);font-size:14px}
+.countdown{position:absolute;inset:0;z-index:7;display:grid;place-items:center;pointer-events:none;font:900 clamp(80px,14vw,190px)/1 var(--display);color:#fff;
+  -webkit-text-stroke:3px #0008;paint-order:stroke fill;text-shadow:0 0 24px #7fe6ff,0 0 60px #7fe6ff88}
+.countdown.go{color:var(--acid);text-shadow:0 0 24px #cbf790,0 0 70px #cbf790aa}
+.countdown.tick{animation:countPop .8s ease-out both}
+@keyframes countPop{0%{opacity:0;transform:scale(1.7)}18%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.85)}}
+/* Wrong puzzle input: shake + red */
+.instruments.wrong{animation:wrongShake .42s cubic-bezier(.36,.07,.19,.97) both}
+.instruments.wrong::before{content:'';position:absolute;inset:-6px;border-radius:8px;pointer-events:none;box-shadow:inset 0 0 0 2px #ff3b4f,inset 0 0 26px #ff3b4f66;animation:wrongEdge .5s ease-out forwards}
+.instruments{position:relative}
+.bedside.wrong{animation:wrongShake .42s cubic-bezier(.36,.07,.19,.97) both;border-color:#ff3b4f}
+.bedside.wrong canvas{animation:patientHurt .5s ease-out}
+.bedside.wrong .sev{color:#ff3b4f!important}
+@keyframes wrongShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+@keyframes wrongEdge{0%{opacity:1}100%{opacity:0}}
+@keyframes patientHurt{0%{filter:sepia(1) saturate(9) hue-rotate(-50deg) brightness(1.1)}100%{filter:none}}
+@media (prefers-reduced-motion:reduce){.countdown.tick,.instruments.wrong,.bedside.wrong{animation:none}}
+
+/* Failed treatment stamp (mirror of the STABILISED stamp, in red) */
+.instruments.failed{position:relative;animation:wrongShake .5s cubic-bezier(.36,.07,.19,.97) both}
+.instruments.failed::after{content:'';position:absolute;inset:-6px;border-radius:8px;pointer-events:none;background:#ff3b4f;opacity:0;animation:failFlash .6s ease-out}
+.fail-stamp{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-4deg);display:grid;justify-items:center;gap:3px;padding:10px 22px;border:2px solid #ff3b4f;border-radius:6px;background:#1a0a0de8;box-shadow:0 0 26px #ff3b4f88;animation:stampIn .3s cubic-bezier(.2,1.6,.4,1) both;pointer-events:none}
+.fail-stamp b{font:900 clamp(18px,2vw,24px) var(--display);letter-spacing:.14em;text-transform:uppercase;color:#ffd9dd;text-shadow:0 0 10px #ff3b4f,0 0 22px #ff3b4f}
+.fail-stamp span{font:700 12px var(--mono);color:#ff9fb0}
+.bedside.failed{border-color:#ff3b4f}.bedside.failed .sev{color:#ff3b4f!important}
+@keyframes failFlash{0%{opacity:.45}100%{opacity:0}}
+/* Heart lost: red -1 pops out of the HUD hearts */
+#hearts.lost{animation:heartsHit .5s ease-out}
+@keyframes heartsHit{0%{color:#fff;transform:scale(1.25)}20%{color:#ff3b4f;transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}100%{transform:none}}
+.heart-pop{position:absolute;z-index:6;transform:translate(-50%,0);pointer-events:none;white-space:nowrap;font:900 20px var(--display);color:#ff3b4f;
+  -webkit-text-stroke:2px #0009;paint-order:stroke fill;text-shadow:0 0 12px #ff3b4f;animation:heartPop 1.05s ease-out forwards}
+@keyframes heartPop{0%{opacity:0;transform:translate(-50%,-6px) scale(1.6)}15%{opacity:1;transform:translate(-50%,2px) scale(1)}100%{opacity:0;transform:translate(-50%,30px) scale(.9)}}
+@media (prefers-reduced-motion:reduce){.instruments.failed,#hearts.lost{animation:none}}
