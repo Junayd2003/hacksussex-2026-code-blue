@@ -569,7 +569,8 @@
       const realDt = Math.min(elapsed, .05);
       let dt = realDt;
       if(this.slowmo>0 && this.state==='running'){this.slowmo=Math.max(0,this.slowmo-elapsed);dt*=.35;}
-      if(this.patient && !this.puzzle?.vault){
+      // One timer per treatment: the patient's countdown pauses while their puzzle (treatment time) runs.
+      if(this.patient && this.state==='running'){
         this.patient.time-=elapsed;
         if(this.patient.time<=0){this.expire();return;}
       }

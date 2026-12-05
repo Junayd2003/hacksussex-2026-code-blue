@@ -112,9 +112,9 @@ test('a boost blocks new patients and the run has no finish line',()=>{
   r.boost=5;r.dispatchPatient();assert.equal(r.patient,null,'no patient while boosted');
   r.boost=0;r.dispatchPatient();assert.ok(r.patient,'patients resume after the boost');
 });
-test('automatic contact starts one puzzle, freezes the road, counts down the patient and resumes the run',()=>{
+test('automatic contact starts one puzzle, freezes the road and the patient countdown (treatment time is the only timer), then resumes the run',()=>{
   const r=road();r.spawnPatient(400,false);tick(r,.85);assert.equal(r.state,'puzzle');const distance=r.distance,t=r.patient.time;
-  r.update(.5);assert.equal(r.distance,distance);assert.equal(r.patient.time,t-.5);r.pause();r.update(12);assert.equal(r.patient.time,t-.5);
+  const left=r.puzzle.left;r.update(.5);assert.equal(r.distance,distance);assert.equal(r.patient.time,t,'patient countdown paused');assert.ok(Math.abs(r.puzzle.left-(left-.5))<1e-9,'treatment time runs');r.pause();r.update(12);assert.equal(r.patient.time,t);
   r.resume();for(let i=0;i<400&&r.state==='puzzle';i++){playTriage(r);r.update(1/60);}
   assert.equal(r.state,'running');assert.equal(r.heals,1);assert.equal(r.credits,5);tick(r,.5);assert.ok(r.distance>distance);
 });

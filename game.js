@@ -270,7 +270,7 @@
       +'<div class="maze-pad">'+[['↑',0],['←',3],['↓',2],['→',1]].map(([s,d])=>'<button data-act="maze" data-id="'+d+'" aria-label="'+s+'">'+s+'</button>').join('')+'</div>';
     else if(q.kind==='vein')game='<div class="veins" style="--n:'+q.veins.size+'">'+Array.from({length:q.veins.size**2},(_,i)=>'<button data-act="vein" data-id="'+i+'"></button>').join('')+'</div>';
     else game='<div class="signals">'+symbols.map((s,i)=>'<button class="sig" data-act="signal" data-id="'+i+'">'+s+'<small>'+(i+1)+'</small></button>').join('')+'</div><span class="sequence-line" id="sequenceStatus"></span>';
-    panel.innerHTML=heading(title,q.vault?'bonus':'treatment')+'<p>'+t(guide)+'</p><div class="mission-clock">'+t(q.vault?'timeCache':'signalLife')+' <b id="puzzleMission"></b></div><div class="careTop"><span>'+t(q.vault?'bonus':'pzTreatTime')+'</span><span id="seconds"></span></div><div class="timer"><i id="clock"></i></div>'+game;
+    panel.innerHTML=heading(title,q.vault?'bonus':'treatment')+'<p>'+t(guide)+'</p><div class="careTop"><span>'+t(q.vault?'bonus':'pzTreatTime')+'</span><span id="seconds"></span></div><div class="timer"><i id="clock"></i></div>'+game;
     // Team puzzle UI: bedside card with the patient on the left, our puzzle on the right.
     const pt=run.patient;
     if(pt&&!q.vault){panel.innerHTML='<div class=\"bedside-layout\">'+bedside(pt.person||0,pt.heavy?'heavy':'light')+'<div class=\"instruments\">'+panel.innerHTML+'</div></div>';paintBedside(pt.person||0,0);}
@@ -295,7 +295,7 @@
   }
   function paintPuzzle(q=run?.puzzle,final=false){
     if(!q||(page!=='puzzle'&&!final))return;
-    if(!final){$('puzzleMission').textContent=clock(q.vault?q.left:run.patient.time);
+    if(!final){
     const available=q.left;
     $('clock').style.width=Math.max(0,100*available/q.duration)+'%';$('seconds').textContent=available.toFixed(1)+' s';}
     if(q.kind==='pulse'&&final){$('hits').textContent='3 / 3';}
