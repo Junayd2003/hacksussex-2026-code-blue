@@ -63,8 +63,8 @@ test('neural maze: every board is walled, solvable, and has its start and exit o
     for(let i=0;i<n;i++)assert.ok(m.walls[i]&&m.walls[(n-1)*n+i]&&m.walls[i*n]&&m.walls[i*n+n-1],'border is damaged');
     assert.ok(!m.walls[m.pos]&&!m.walls[m.exit]&&m.pos!==m.exit,'start and exit open');assert.ok(mazePath(m),'exit reachable (seed '+s+')');}
 });
-test('neural maze: 10 s, walls block the signal, reaching the exit heals the patient',()=>{
-  const r=road();r.spawnPatient(r.player.x,false,'maze');assert.ok(r.interact());assert.equal(r.puzzle.kind,'maze');assert.equal(r.puzzle.duration,10);
+test('neural maze: 8 s, walls block the signal, reaching the exit heals the patient',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'maze');assert.ok(r.interact());assert.equal(r.puzzle.kind,'maze');assert.equal(r.puzzle.duration,8);
   const m=r.puzzle.maze,start=m.pos,dirs=[[0,-1],[1,0],[0,1],[-1,0]];
   const blocked=dirs.findIndex(([dx,dy])=>m.walls[(Math.floor(start/m.size)+dy)*m.size+start%m.size+dx]);
   r.input(blocked);assert.equal(m.pos,start,'a damaged cell blocks the move');assert.equal(m.moves,0);
@@ -121,10 +121,11 @@ test('blood flow, implant energy and signal repair boards are valid and solvable
     const w=C.waveBoard(C.seeded(s));assert.ok(w.cur.filter((c,i)=>c!==w.target[i]).length>=2);assert.ok([...w.cur,...w.target].every(v=>v>=0&&v<=4));
   }
 });
-test('puzzle timers match the design: pulse 20, power 25, blood 20, energy 30, signal 25, maze 10',()=>{
-  for(const [kind,secs] of [['pulse',20],['circuit',25],['blood',20],['energy',30],['wave',25],['maze',10]]){
+test('puzzle timers (shortened 5 Dec): pulse 12, power 15, vein 15 (critical 22), blood 12, energy 18, maze 8',()=>{
+  for(const [kind,secs] of [['pulse',12],['circuit',15],['vein',15],['blood',12],['energy',18],['wave',15],['maze',8]]){
     const r=road();r.spawnPatient(r.player.x,false,kind);r.interact();assert.equal(r.puzzle.kind,kind);assert.equal(r.puzzle.duration,secs,kind);
   }
+  const h=road();h.spawnPatient(h.player.x,true,'vein');h.interact();assert.equal(h.puzzle.duration,22,'critical vein');
 });
 test('implant energy: picking a source then a target moves 10 EU; the total stays 120',()=>{
   const r=road();r.spawnPatient(r.player.x,false,'energy');r.interact();const e=r.puzzle.energy;

@@ -166,7 +166,7 @@ The references were captured from the Google Doc in Chrome because the doc is to
 - The HUD dash icon greys out and is struck through while abilities are locked.
 - **No power-ups during net trials (5 Dec).** While a red or blue net trial runs, no boost or any future power-up spawns, and one already waiting is removed. Every power-up spawn must check `powerupsAllowed` in `core.js`.
 - **Critical saves heal (5 Dec).** Saving a critical patient always gives 1 heart back (up to 5). Light saves keep the random chance.
-- **Neural Maze is 10 s (5 Dec)**, down from 25 s.
+- **Treatment timers shortened (5 Dec):** Pulse Match 12 s, Power Reroute 15 s, Vein Connect 15 s (critical 6x6: 22 s), Neural Maze 8 s, Blood Flow 12 s, Energy Balance 18 s. The decoder upgrade still adds 1.5 s per level. These replace the times in the section 3 table.
 - **Patients never spawn on an obstacle (5 Dec).** A street patient's spawn shifts right until the ground is clear.
 
 ## 7. Sprite delivery (v2.4.0, 5 Dec)
