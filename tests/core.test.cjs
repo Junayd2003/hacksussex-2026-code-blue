@@ -61,15 +61,7 @@ function clearRoad(r) {
   r.course.platforms=[];r.course.hazards=[];r.course.pickups=[];r.course.nextX=1e8;r.nextPatientAt=1e8;
 }
 function road(stage=0){const r=new C.Run(C.freshProfile(),C.seeded(741),()=>{},stage);clearRoad(r);r.ramp=false;r.cruise=r.velocity=C.stages[stage].pace;return r;}
-function veinSolution(board){
-  const spiral=[0,1,2,3,4,9,14,19,24,23,22,21,20,15,10,5,6,7,8,13,18,17,16,11,12];
-  for(const flip of [false,true])for(let turns=0;turns<4;turns++){
-    const oriented=spiral.map(id=>{let x=id%5,y=Math.floor(id/5);if(flip)x=4-x;for(let i=0;i<turns;i++)[x,y]=[4-y,x];return y*5+x;});
-    const paths=[oriented.slice(0,7),oriented.slice(7,16),oriented.slice(16)];
-    if(paths.every((path,i)=>path[0]===board.pairs[i][0]&&path.at(-1)===board.pairs[i][1]))return paths;
-  }
-  assert.fail('Missing vessel route');
-}
+function veinSolution(board){if(!board.solution)assert.fail('Missing vessel route');return board.solution;}
 function mazePath(m){const n=m.size,dirs=[[0,-1],[1,0],[0,1],[-1,0]],prev=new Map([[m.pos,null]]),q=[m.pos];
   while(q.length){const c=q.shift();if(c===m.exit)break;dirs.forEach(([dx,dy],d)=>{const x=c%n+dx,y=Math.floor(c/n)+dy,i=y*n+x;if(x>=0&&y>=0&&x<n&&y<n&&!m.walls[i]&&!prev.has(i)){prev.set(i,[c,d]);q.push(i);}});}
   if(!prev.has(m.exit))return null;const out=[];for(let c=m.exit;prev.get(c);c=prev.get(c)[0])out.unshift(prev.get(c)[1]);return out;}
@@ -123,11 +115,10 @@ test('automatic contact starts one puzzle, freezes the road, counts down the pat
   r.resume();for(let i=0;i<400&&r.state==='puzzle';i++){playTriage(r);r.update(1/60);}
   assert.equal(r.state,'running');assert.equal(r.heals,1);assert.equal(r.credits,5);tick(r,.5);assert.ok(r.distance>distance);
 });
-test('a missed elevated patient does not halt scrolling, and a heavy timeout costs exactly one life',()=>{
+test('a missed patient dies at the left edge with a skull and costs exactly one life; scrolling never halts',()=>{
   const r=road();const platform={x:205,y:C.FLOOR-140,w:140};r.course.platforms.push(platform);r.spawnPatient(250,true,'circuit',platform);
-  tick(r,1);assert.equal(r.state,'running');const at=r.distance;r.patient.time=.01;tick(r,.5);
-  assert.equal(r.lives,2);assert.equal(r.patient,null);assert.ok(r.distance>at);
-  r.spawnPatient(r.player.x,false);r.update(.01);r.patient.time=.01;r.update(.03);assert.equal(r.state,'running');assert.equal(r.puzzle,null);assert.equal(r.lives,2);
+  const at=r.distance;tick(r,2);assert.equal(r.state,'running');assert.equal(r.patient,null);assert.equal(r.lives,2);assert.ok(r.deadPatient,'skull shown');assert.ok(r.distance>at);
+  r.spawnPatient(r.player.x+400,false);r.update(.01);r.patient.time=.01;r.update(.03);assert.equal(r.state,'running');assert.equal(r.puzzle,null);assert.equal(r.lives,1,'a light timeout costs a life too');
 });
 test('failed triage shortens time by 30%, allows a retry and never reopens automatically',()=>{
   const r=road();r.spawnPatient(190,true);r.update(.02);const before=r.patient.time;

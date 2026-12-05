@@ -9,7 +9,7 @@
   const costume=()=>profile.equipped[profile.selected]||'base';
   const name=c=>profile.lang==='ko'?c.ko:c.name;
   const modal=$('dialog'), panel=$('panel');
-  let openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
+  let veinHold=false, swallowSpace=false, openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
   let storageIssue=loaded.warning?'readFail':'', audio=null, bassTick=0, bassStep=0;
   const held=new Set(), walking=new Set(), sprintButtons=new Set();
   let stick=0, selectedStage=profile.stage, chapterTime=0, leg=0;
@@ -22,7 +22,7 @@
     if(receipt && run)wallet?.record(receipt,run.credits);
     save();$('credits').textContent=profile.wallet.toLocaleString();
   }
-  function stopInput(){held.clear();walking.clear();sprintButtons.clear();stick=0;run?.move(0);run?.down(false);}
+  function stopInput(){veinHold=false;held.clear();walking.clear();sprintButtons.clear();stick=0;run?.move(0);run?.down(false);}
   function routeCards(){
     const routes=$('routeTabs');
     routes.replaceChildren(...C.stages.map((stage,i)=>{
@@ -93,7 +93,7 @@
     scene.model(illustration,scene.outfit(character(),C.SKINS.find(s=>s.id===costume())),75,148,145);
   }
   function open(pageName){
-    stopInput();page=pageName;$('close').hidden=pageName==='puzzle';render();
+    stopInput();page=pageName;$('close').hidden=pageName==='puzzle'||pageName==='recovery';modal.classList.remove('bedside-care','critical');render();
     if(!modal.open)modal.showModal();
     const initial=panel.querySelector('[data-act="beat"],.pipe,.sig,.veins button,.primary,.tabs .active');
     initial?.focus({preventScroll:true});
@@ -106,6 +106,8 @@
     open(pageName);
   }
   function close(){
+    if(page==='intro'){resume();return;}
+    if(page==='recovery'){clearRecovery();resume();return;}
     if(page==='puzzle'){ pause();return; }
     if(page==='result'){ home();return; }
     if(page==='paused'){ resume();return; }
@@ -136,11 +138,11 @@
   function event(key){
     switch(key){
       case 'save': save();lobby();return;
-      case 'puzzle':open('puzzle');beep(460);return;
+      case 'puzzle':openPuzzle();beep(460);return;
       case 'won':case 'lost':navLock(false);if(key==='lost')showDeath();else open('result');beep(key==='won'?780:120,.27);return;
       case 'healed':case 'lifeUp':case 'vaultClear':
-        recordKhrome();dismiss();toast(key);beep(key==='lifeUp'?960:740,.24);break;
-      case 'vaultLost':case 'retry':case 'criticalLost':case 'lightLost':
+        recordKhrome();if(key==='vaultClear'){dismiss();toast(key);}else showRecovery(key==='lifeUp');beep(key==='lifeUp'?960:740,.24);break;
+      case 'vaultLost':case 'retry':case 'criticalLost':case 'lightLost':case 'patientLost':
         dismiss();toast(key);beep(155,.17);break;
       case 'incident':case 'stagger':case 'shotHit':toast(key);beep(100,.18);break;
       case 'beat':case 'turn':beep(key==='beat'?600:320);break;
@@ -192,18 +194,22 @@
     const title=q.vault?'vault':q.kind;
     const guide=q.vault?'vaultHelp':q.kind==='sequence'?'seqHelp':q.kind+'Help';
     let game;
-    if(q.kind==='pulse')game='<div class="monitor"><canvas id="ecg" width="540" height="100"></canvas><i class="zone" style="left:'+((.62-run.stats.window)*100)+'%;width:'+run.stats.window*200+'%"></i><i class="needle" id="needle"></i></div>'+button('beat','tap','primary')+' <span id="hits" class="tag"></span>';
-    else if(q.kind==='circuit')game='<div class="endpoint">'+t('source')+'</div><div class="pipes">'+q.tiles.map((_,i)=>'<button class="pipe" data-act="tile" data-id="'+i+'" aria-label="'+t('tile')+' '+(i+1)+'"><canvas width="60" height="60"></canvas></button>').join('')+'</div><div class="endpoint end">'+t('sink')+'</div>';
-    else if(q.kind==='blood')game='<div class="bloodflow"><div class="pump">'+t('pzPump')+' 100%</div><div class="organs">'+['pzBrain','pzHeart','pzLungs'].map((o,i)=>'<div class="organ"><b>'+t(o)+'</b><strong></strong><small></small><span><button data-act="valve" data-id="'+(i*2)+'" aria-label="−">−</button><button data-act="valve" data-id="'+(i*2+1)+'" aria-label="+">+</button></span></div>').join('')+'</div></div>';
-    else if(q.kind==='energy')game='<div class="modules">'+['pzNeural','pzHeartImplant','pzMotor','pzSensory'].map((m,i)=>'<button class="module" data-act="module" data-id="'+i+'"><b>'+t(m)+'</b><i class="cell"><i></i></i><strong></strong><small></small></button>').join('')+'</div><span class="tag" id="energyHint"></span>';
+    if(q.kind==='pulse')game='<div class="bpm-tabs">'+['light','heavy'].map(k=>'<span class="'+((k==='heavy')===Boolean(run.patient?.heavy)?'on':'')+'">'+t(k)+((k==='heavy')===Boolean(run.patient?.heavy)?'<small>'+Math.round(60/(q.period||1))+' BPM</small>':'')+'</span>').join('')+'</div><div class="monitor"><canvas id="ecg" width="540" height="100"></canvas><i class="zone" id="pulseZone"></i><i class="needle" id="needle"><b></b></i></div>'+'<div class="beat-row">'+button('beat','tap','primary')+'<span class="beat-count">'+t('pzBeats')+' <b id="hits"></b><span class="tries">'+t('pzTries')+' <b id="tries"></b></span></span></div>';
+    else if(q.kind==='circuit')game='<div class="endpoint"><span class="chip in">⚡ '+t('pzIn')+' →</span></div><div class="pipes">'+q.tiles.map((_,i)=>'<button class="pipe" data-act="tile" data-id="'+i+'" aria-label="'+t('tile')+' '+(i+1)+'"><canvas width="60" height="60"></canvas></button>').join('')+'</div><div class="endpoint end"><span class="chip out">→ '+t('pzOut')+' ✓</span></div>';
+    else if(q.kind==='blood')game='<div class="bloodflow"><div class="pump"><span>'+t('pzPump')+'</span><b>100%</b></div>'+'<div class="flow-pipes"><i class="trunk"></i><i class="bar"></i>'+[0,1,2].map(i=>'<i class="drop" data-p="'+i+'"><b class="valve-dot"></b></i>').join('')+'</div>'+'<div class="organs">'+['pzBrain','pzHeart','pzLungs'].map(o=>'<div class="organ"><b>'+t(o)+'</b><strong></strong></div>').join('')+'</div>'+'<div class="valves">'+['pzBrain','pzHeart','pzLungs'].map((o,i)=>'<div class="valve-row"><div><b>'+t(o)+' '+t('pzValve')+'</b><small></small></div><span><button data-act="valve" data-id="'+(i*2)+'" aria-label="−">−</button><em></em><button data-act="valve" data-id="'+(i*2+1)+'" aria-label="+">+</button></span></div>').join('')+'</div></div>';
+    else if(q.kind==='energy')game='<div class="energy-top"><span>'+t('pzTotal')+'</span><b>'+q.energy.cur.reduce((a,b)=>a+b,0)+' EU</b></div><div class="modules">'+['pzNeural','pzHeartImplant','pzMotor','pzSensory'].map((m,i)=>'<button class="module" data-act="module" data-id="'+i+'">'+implantIcon[i]+'<b>'+t(m)+'</b><i class="cell"><i></i><u></u><strong></strong></i><small></small><em></em></button>').join('')+'</div>'+'<div class="energy-foot"><span>'+t('pzPer')+'</span><span id="energyMoves"></span></div><p class="energy-hint" id="energyHint"></p>';
     else if(q.kind==='wave')game='<canvas id="waveScope" width="480" height="150"></canvas><div class="wave-sliders">'+['pzAmplitude','pzFrequency','pzPhase'].map((k,i)=>'<div class="wave-row"><b>'+t(k)+'</b><button data-act="wave" data-id="'+(i*2)+'" aria-label="−">−</button><i class="meter"><i></i></i><button data-act="wave" data-id="'+(i*2+1)+'" aria-label="+">+</button></div>').join('')+'</div>';
-    else if(q.kind==='maze')game='<div class="maze" style="--n:'+q.maze.size+'">'+Array.from({length:q.maze.size**2},(_,i)=>'<i data-cell="'+i+'"></i>').join('')+'</div>'
-      +'<div class="maze-pad">'+[['↑',0],['←',3],['↓',2],['→',1]].map(([s,d])=>'<button data-act="maze" data-id="'+d+'" aria-label="'+s+'">'+s+'</button>').join('')+'</div><span class="tag" id="mazeMoves"></span>';
-    else if(q.kind==='vein')game='<div class="veins">'+Array.from({length:25},(_,i)=>'<button data-act="vein" data-id="'+i+'"></button>').join('')+'</div>';
+    else if(q.kind==='maze')game='<div class="maze-top"><span class="tag" id="mazeMoves"></span></div><div class="maze" style="--n:'+q.maze.size+'">'+Array.from({length:q.maze.size**2},(_,i)=>'<i data-cell="'+i+'"></i>').join('')+'</div>'
+      +'<div class="maze-pad">'+[['↑',0],['←',3],['↓',2],['→',1]].map(([s,d])=>'<button data-act="maze" data-id="'+d+'" aria-label="'+s+'">'+s+'</button>').join('')+'</div>';
+    else if(q.kind==='vein')game='<div class="veins" style="--n:'+q.veins.size+'">'+Array.from({length:q.veins.size**2},(_,i)=>'<button data-act="vein" data-id="'+i+'"></button>').join('')+'</div>';
     else game='<div class="signals">'+symbols.map((s,i)=>'<button class="sig" data-act="signal" data-id="'+i+'">'+s+'<small>'+(i+1)+'</small></button>').join('')+'</div><span class="sequence-line" id="sequenceStatus"></span>';
-    panel.innerHTML=heading(title,q.vault?'bonus':'treatment')+'<p>'+t(guide)+'</p><div class="mission-clock">'+t(q.vault?'timeCache':'signalLife')+' <b id="puzzleMission"></b></div><div class="careTop"><span>'+t(q.vault?'bonus':run.patient.heavy?'heavy':'light')+'</span><span id="seconds"></span></div><div class="timer"><i id="clock"></i></div>'+game;
+    panel.innerHTML=heading(title,q.vault?'bonus':'treatment')+'<p>'+t(guide)+'</p><div class="mission-clock">'+t(q.vault?'timeCache':'signalLife')+' <b id="puzzleMission"></b></div><div class="careTop"><span>'+t(q.vault?'bonus':'pzTreatTime')+'</span><span id="seconds"></span></div><div class="timer"><i id="clock"></i></div>'+game;
+    // Team puzzle UI: bedside card with the patient on the left, our puzzle on the right.
+    const pt=run.patient;
+    if(pt&&!q.vault){panel.innerHTML='<div class=\"bedside-layout\">'+bedside(pt.person||0,pt.heavy?'heavy':'light')+'<div class=\"instruments\">'+panel.innerHTML+'</div></div>';paintBedside(pt.person||0,0);}
+    modal.classList.toggle('bedside-care',Boolean(pt&&!q.vault));modal.classList.toggle('critical',Boolean(pt?.heavy));
     if(q.kind==='pulse'){
-      const g=$('ecg').getContext('2d');g.strokeStyle='#a2cfb5';g.lineWidth=2;g.beginPath();g.moveTo(0,54);
+      const g=$('ecg').getContext('2d');g.strokeStyle='#cbf790';g.lineWidth=2.4;g.shadowColor='#cbf790';g.shadowBlur=8;g.lineJoin='round';g.beginPath();g.moveTo(0,54);
       for(const [x,y] of [[75,54],[84,47],[93,55],[160,54],[225,54],[236,48],[249,56],[290,55],[307,64],[323,17],[334,87],[346,49],[361,54],[409,54],[424,44],[439,54],[540,54]])g.lineTo(x,y);
       g.stroke();
     }
@@ -212,17 +218,24 @@
   function paintPipes(q){
     const power=C.energized(q.tiles);
     panel.querySelectorAll('.pipe canvas').forEach((can,i)=>{
-      const g=can.getContext('2d'),mask=q.tiles[i];g.clearRect(0,0,60,60);g.strokeStyle=power.has(i)?'#cbf790':'#a6b8d6';g.lineWidth=8;
-      for(const [port,x,y] of [[1,30,0],[2,60,30],[4,30,60],[8,0,30]])if(mask&port){g.beginPath();g.moveTo(30,30);g.lineTo(x,y);g.stroke();}
-      g.fillStyle=g.strokeStyle;g.fillRect(25,25,10,10);g.fillStyle='#b8c3d7';g.font='10px monospace';g.fillText(i+1,3,11);
+      const g=can.getContext('2d'),mask=q.tiles[i],on=power.has(i);g.clearRect(0,0,60,60);g.lineCap='round';
+      const ends=[[1,30,0],[2,60,30],[4,30,60],[8,0,30]].filter(([port])=>mask&port);
+      const route=()=>{g.beginPath();if(ends.length===2&&ends[0][1]!==60-ends[1][1]&&ends[0][2]!==60-ends[1][2]){g.moveTo(ends[0][1],ends[0][2]);g.quadraticCurveTo(30,30,ends[1][1],ends[1][2]);}else for(const [,x,y] of ends){g.moveTo(30,30);g.lineTo(x,y);}g.stroke();};
+      g.strokeStyle=on?'#1d3a22':'#2a1d26';g.lineWidth=16;route();
+      g.save();if(on){g.shadowColor='#cbf790';g.shadowBlur=10;}g.strokeStyle=on?'#cbf790':'#8a4b58';g.lineWidth=7;route();g.restore();
+      can.parentElement.classList.toggle('on',on);
+      g.fillStyle='#b8c3d755';g.font='9px Share, monospace';g.fillText(i+1,4,11);
     });
   }
-  function paintPuzzle(){
-    const q=run?.puzzle;if(!q||page!=='puzzle')return;
-    $('puzzleMission').textContent=clock(q.vault?q.left:run.patient.time);
+  function paintPuzzle(q=run?.puzzle,final=false){
+    if(!q||(page!=='puzzle'&&!final))return;
+    if(!final){$('puzzleMission').textContent=clock(q.vault?q.left:run.patient.time);
     const available=q.left;
-    $('clock').style.width=Math.max(0,100*available/q.duration)+'%';$('seconds').textContent=available.toFixed(1)+' s';
-    if(q.kind==='pulse'){$('needle').style.left=100*run.pulsePhase()+'%';$('hits').textContent=q.hits+' / 3';}
+    $('clock').style.width=Math.max(0,100*available/q.duration)+'%';$('seconds').textContent=available.toFixed(1)+' s';}
+    if(q.kind==='pulse'&&final){$('hits').textContent='3 / 3';}
+    else if(q.kind==='pulse'){$('needle').style.left=100*run.pulsePhase()+'%';$('hits').textContent=q.hits+' / 3';
+      const w=run.pulseWindow(),z=$('pulseZone');z.style.left=(.62-w)*100+'%';z.style.width=w*200+'%';
+      const left=run.pulseTries()-q.misses;$('tries').textContent='●'.repeat(left)+'○'.repeat(q.misses);}
     if(q.kind==='circuit') {
       const stamp=q.tiles.join(',');if(panel.dataset.tiles!==stamp){paintPipes(q);panel.dataset.tiles=stamp;}
     }
@@ -239,12 +252,16 @@
     }
   }
   function paintBlood(b){
-    panel.querySelectorAll('.organ').forEach((el,i)=>{el.classList.toggle('ok',b.cur[i]===b.req[i]);el.classList.toggle('sel',b.sel===i);el.querySelector('strong').textContent=b.cur[i]+'%';el.querySelector('small').textContent=t('pzRequired')+' '+b.req[i]+'%';});
+    panel.querySelectorAll('.organ').forEach((el,i)=>{el.classList.toggle('ok',b.cur[i]===b.req[i]);el.querySelector('strong').textContent=b.cur[i]+'%';});
+    panel.querySelectorAll('.flow-pipes .drop').forEach((el,i)=>el.classList.toggle('ok',b.cur[i]===b.req[i]));
+    panel.querySelectorAll('.valve-row').forEach((el,i)=>{el.classList.toggle('ok',b.cur[i]===b.req[i]);el.classList.toggle('sel',b.sel===i);el.querySelector('small').textContent=t('pzRequired')+' '+b.req[i]+'%';el.querySelector('em').textContent=b.cur[i]+'%';});
   }
   function paintEnergy(e){
     panel.querySelectorAll('.module').forEach((el,i)=>{const c=e.cur[i],tg=e.target[i];el.classList.toggle('ok',c===tg);el.classList.toggle('over',c>tg);el.classList.toggle('low',c<tg);el.classList.toggle('src',e.src===i);
-      el.querySelector('strong').textContent=c+' EU';el.querySelector('small').textContent=t('pzTarget')+' '+tg+' EU';el.querySelector('.cell i').style.height=Math.min(100,c/60*100)+'%';});
-    $('energyHint').textContent=t(e.src<0?'pzSource':'pzDest');
+      const top=Math.max(80,...e.cur,...e.target);
+      el.querySelector('strong').textContent=c;el.querySelector('small').textContent=t('pzTarget')+' '+tg+' EU';el.querySelector('.cell i').style.height=Math.min(100,c/top*100)+'%';el.querySelector('.cell u').style.bottom=Math.min(100,tg/top*100)+'%';
+      el.querySelector('em').textContent=t(c===tg?'pzStableEU':c>tg?'pzOver':'pzLow');});
+    $('energyHint').textContent=t(e.src<0?'pzSource':'pzDest');$('energyMoves').textContent=t('pzTransfers')+': '+e.moves;
   }
   function paintWave(w){
     panel.querySelectorAll('.wave-row').forEach((el,i)=>{el.classList.toggle('sel',w.sel===i);el.classList.toggle('ok',w.cur[i]===w.target[i]);el.querySelector('.meter i').style.width=(w.cur[i]*25)+'%';});
@@ -253,25 +270,94 @@
     const draw=(v,colour,dash)=>{const amp=12+v[0]*13,freq=1+v[1]*.6,ph=v[2]*Math.PI/4;g.setLineDash(dash);g.strokeStyle=colour;g.lineWidth=3;g.beginPath();for(let x=0;x<=W;x+=3){const y=H/2-amp*Math.sin(x/W*Math.PI*2*freq+ph);x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();g.setLineDash([]);};
     draw(w.target,'#33d0ea',[]);draw(w.cur,'#ff6fb5',[8,6]);
   }
+  // Bedside card (team design): the patient's sprite, severity and name beside the puzzle.
+  function bedside(person,sev){
+    const role=t(person===0?'pzTech':'pzCourier');
+    return '<figure class="bedside"><div class="patient-stage"><canvas id="patientFigure" width="220" height="234" role="img" aria-label="'+role+'"></canvas></div><figcaption><span class="sev '+sev+'">∿ '+t(sev==='stable'?'pzStable':sev)+'</span><strong>'+role+'</strong></figcaption></figure>';
+  }
+  function paintBedside(person,frame){
+    const can=$('patientFigure');if(!can)return;const g=can.getContext('2d');g.clearRect(0,0,can.width,can.height);g.imageSmoothingEnabled=false;scene.drawPatient(g,person,frame,110,226,1);
+  }
+  // After a save: the patient looks up, rises and waves on the bedside card, then the run resumes by itself.
+  let recoveryTimers=[];
+  function clearRecovery(){recoveryTimers.forEach(clearTimeout);recoveryTimers=[];}
+  function showRecovery(lifeUp){
+    const s=run?.recovered;if(!run||!s){dismiss();return;}
+    run.pause();clearRecovery();stopInput();
+    // Show the final board (the winning move happened just before this), then flash it in place.
+    if(run.lastPuzzle)paintPuzzle(run.lastPuzzle,true);
+    page='recovery';
+    const tools=panel.querySelector('.instruments');
+    if(tools&&$('patientFigure')){
+      tools.classList.add('solved');tools.querySelectorAll('button').forEach(b=>b.disabled=true);
+      tools.insertAdjacentHTML('beforeend','<div class="solve-stamp" role="status"><b>'+t('pzStabilised')+' ✓</b><span>+'+(run.lastReward||0)+' Khrome'+(lifeUp?' · '+t('pzLife'):'')+'</span></div>');
+      const cap=panel.querySelector('.bedside .sev');if(cap){cap.className='sev stable';cap.textContent='∿ '+t('pzStable');}
+      const frames=profile.reduced?[3]:[1,2,3];
+      frames.forEach((f,i)=>recoveryTimers.push(setTimeout(()=>paintBedside(s.person,f),120+i*380)));
+      recoveryTimers.push(setTimeout(()=>{if(page==='recovery')resume();},profile.reduced?1000:1700));
+      return;
+    }
+    open('recovery');
+    panel.innerHTML='<div class="bedside-layout">'+bedside(s.person,'stable')+'<div class="instruments care-finish"><p class="kicker">'+t('treatment')+'</p><h2 id="panelTitle">'+t('pzComplete')+'</h2><div class="vital-trace" aria-hidden="true"><svg viewBox="0 0 100 24"><polyline points="0,12 34,12 40,4 46,20 52,12 100,12"/></svg></div><strong class="care-reward">+'+(run.lastReward||0)+' Khrome'+(lifeUp?' · '+t('pzLife'):'')+'</strong></div></div>';
+    modal.classList.add('bedside-care');modal.classList.remove('critical');
+    const frames=profile.reduced?[3]:[1,2,3];
+    frames.forEach((f,i)=>recoveryTimers.push(setTimeout(()=>paintBedside(s.person,f),i*380)));
+    recoveryTimers.push(setTimeout(()=>{if(page==='recovery')resume();},profile.reduced?900:1500));
+  }
+  // First time each puzzle type opens in a run: an instructions card (both clocks frozen). Space or Enter starts it.
+  function openPuzzle(){
+    const kind=run.puzzle?.vault?'vault':run.puzzle?.kind;
+    run.seenPuzzles=run.seenPuzzles||new Set();
+    if(kind&&!run.seenPuzzles.has(kind)){run.seenPuzzles.add(kind);run.pause();open('intro');return;}
+    open('puzzle');
+  }
+  function intro(){
+    const q=run?.puzzle;if(!q){dismiss();return;}
+    const kind=q.kind, guide=kind==='sequence'?'seqHelp':kind+'Help';
+    panel.innerHTML=heading(kind,'pzNew')+'<p>'+t(guide)+'</p><dl class="guide"><dt>'+t('controls')+'</dt><dd>'+t('pzKeys_'+kind)+'</dd></dl><div class="actions"><button class="primary" data-act="introGo">'+t('pzStart')+'</button></div>';
+  }
+  // Mind Over Matter design: small line icons for the implant cards.
+  const implantIcon=['<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4z"/>',
+    '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/><path d="M7 12h3l1.3-2 2 4 1.3-2H17"/>',
+    '<rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 4v3M14 4v3M10 17v3M14 17v3M4 10h3M4 14h3M17 10h3M17 14h3"/>',
+    '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'].map(p=>'<svg class="mod-icon" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>');
+  // Speed gauge: boxy seven-segment digits (unlit segments stay faintly visible, like an LCD clock).
+  let speedShown=-1;
+  const SEG={a:[4,0,16,5],b:[19,4,5,16],c:[19,24,5,16],d:[4,39,16,5],e:[0,24,5,16],f:[0,4,5,16],g:[4,19.5,16,5]};
+  const LIT=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+  function segments(n){
+    const digits=String(n).padStart(3,' ');
+    return '<svg class="seg" viewBox="0 0 90 44" aria-hidden="true">'+[...digits].map((ch,i)=>{const on=ch===' '?'':LIT[+ch];
+      return '<g transform="translate('+(i*31)+',0)">'+Object.entries(SEG).map(([k,[x,y,w,h]])=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" class="'+(on.includes(k)?'on':'off')+'"/>').join('')+'</g>';}).join('')+'</svg>';
+  }
   function paintMaze(m){
     const stamp=m.pos+':'+m.moves;if(panel.dataset.maze===stamp)return;panel.dataset.maze=stamp;
     panel.querySelectorAll('.maze i').forEach((cell,i)=>{cell.className=m.walls[i]?'wall':i===m.pos?'signal':i===m.exit?'exit':'';});
     $('mazeMoves').textContent=t('moves')+': '+m.moves;
   }
+  // Vein Connect node icons: drawn shapes, so each one sits exactly in the centre of its ring.
+  const VEIN_NAMES=['heart','cross','diamond','drop'];
+  const VEIN_ICONS=['<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/>',
+    '<path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z"/>',
+    '<path d="M12 3l8 9-8 9-8-9z"/>',
+    '<path d="M12 3.5c3.2 4.6 6 8 6 11a6 6 0 0 1-12 0c0-3 2.8-6.4 6-11z"/>'].map(p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>');
   function paintVeins(board){
     const signature=JSON.stringify(board.paths);
     if(panel.dataset.veins===signature)return;
     panel.dataset.veins=signature;
-    const marks=['♥','✚','◆'];
+    const n=board.size||5;
+    const marks=VEIN_ICONS;
     panel.querySelectorAll('.veins button').forEach((el,i)=>{
       const end=board.pairs.findIndex(pair=>pair.includes(i));
       const pathIndex=board.paths.findIndex(path=>path.includes(i));
       const colour=end>=0?end:pathIndex;
-      el.style.setProperty('--vessel',['#ff989e','#8aefdf','#f5cd80'][colour]||'transparent');
+      el.style.setProperty('--vessel',['#ff989e','#8aefdf','#f5cd80','#c9a5ff'][colour]||'transparent');
       const path=board.paths[pathIndex]||[],at=path.indexOf(i);
-      const directions=at<0?[]:[path[at-1],path[at+1]].filter(Number.isInteger).map(cell=>({1:'east','-1':'west',5:'south','-5':'north'})[cell-i]);
-      el.innerHTML=directions.map(d=>'<i class="'+d+'"></i>').join('')+(end>=0?'<b>'+marks[end]+'</b>':'');
-      el.setAttribute('aria-label',(Math.floor(i/5)+1)+', '+(i%5+1)+(end>=0?' '+marks[end]:''));
+      const directions=at<0?[]:[path[at-1],path[at+1]].filter(Number.isInteger).map(cell=>({1:'east','-1':'west',[n]:'south',[-n]:'north'})[cell-i]);
+      const tail=at>0&&at===path.length-1&&!board.pairs[pathIndex].includes(i);
+      el.classList.toggle('tail',tail);el.classList.toggle('lit',at>=0);
+      el.innerHTML=directions.map(d=>'<i class="'+d+'"></i>').join('')+(directions.length?'<i class="hub"></i>':'')+(end>=0?'<b>'+marks[end]+'</b>':'');
+      el.setAttribute('aria-label',(Math.floor(i/n)+1)+', '+(i%n+1)+(end>=0?' '+VEIN_NAMES[end]:''));
     });
   }
   let tracing=null;
@@ -290,13 +376,14 @@
   function render(){
     delete panel.dataset.tiles;delete panel.dataset.veins;
     if(page==='shop')return shop();
+    if(page==='intro')return intro();
     if(page==='puzzle')return puzzle();
     if(page==='settings'){
       const langBtn=(code,label)=>'<button class="'+(profile.lang===code?'primary':'secondary')+'" data-act="setLang" data-id="'+code+'" aria-pressed="'+(profile.lang===code)+'">'+label+'</button>';
       panel.innerHTML=heading('settings','standby')+'<dl class="guide settings"><dt>'+t('language')+'</dt><dd><div class="actions">'+langBtn('en','English')+langBtn('ko','한국어')+'</div></dd><dt>'+t('soundLabel')+'</dt><dd><div class="actions"><button class="secondary" disabled>'+t('soundSoon')+'</button></div></dd></dl>';return;
     }
     if(page==='help'){
-      const keys=[['walkKeys','walkHelp'],['downKeys','downHelp'],['keyJump','help1'],['keyCare','help3']];
+      const keys=[['walkKeys','walkHelp'],['downKeys','downHelp'],['keyJump','help1'],['keyCare','help3'],['keyPuzzle','helpPuzzle'],['keyVein','helpVein']];
       panel.innerHTML=heading('controls','standby')+'<dl class="guide">'+keys.map(([k,d])=>'<dt>'+t(k)+'</dt><dd>'+t(d)+'</dd>').join('')+'<dt>Space / 1–9</dt><dd>'+t('help4')+'</dd></dl><p>'+t('rules')+'</p><p>'+t('padGuide')+'</p>';return;
     }
     if(page==='paused'){
@@ -314,7 +401,8 @@
   function hud(){
     if(!run)return;
     const stage=C.stages[run.stageIndex];
-    $('speedRead').textContent=Math.round(run.velocity*C.METRES_PER_PIXEL*3.6)+' km/h';
+    const kmh=Math.min(999,Math.round(run.velocity*C.METRES_PER_PIXEL*3.6));
+    if(speedShown!==kmh){speedShown=kmh;$('speedRead').innerHTML=segments(kmh);$('speedRead').setAttribute('aria-label',kmh+' km/h');}
     $('overdrive').hidden=run.boost<=0;$('play').classList.toggle('boosting',run.boost>0);
     $('boostBar').value=run.boost/run.stats.boost;$('boostTime').textContent=run.boost.toFixed(1)+' s';
     $('runCoins').textContent=run.credits;
@@ -338,6 +426,7 @@
     if(act==='tab'){tab=id;shop();return;}
     if(act==='help'){auxiliary('help');return;}
     if(act==='settings'){auxiliary('settings');return;}
+    if(act==='introGo'){resume();return;}
     if(act==='setLang'){profile.lang=id==='ko'?'ko':'en';save();locale();return;}
     if(act==='home'){if(run)pause();return;}
     if(act==='leave'){home();return;}
@@ -376,15 +465,25 @@
   const jumpKeys=['KeyW'];
   document.addEventListener('keydown',e=>{
     if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(page==='intro'){if(['Space','Enter'].includes(e.code)){e.preventDefault();swallowSpace=e.code==='Space';resume();}return;}
     if(page==='puzzle'){
-      if(['blood','wave'].includes(run.puzzle?.kind)){const st=run.puzzle[run.puzzle.kind];const k={KeyW:-1,KeyS:1}[e.code];if(k!==undefined){e.preventDefault();st.sel=(st.sel+k+3)%3;paintPuzzle();return;}const d={KeyA:0,KeyD:1}[e.code];if(d!==undefined){e.preventDefault();run.input(st.sel*2+d);paintPuzzle();return;}}
-      if(run.puzzle?.kind==='maze'){const d={KeyW:0,KeyD:1,KeyS:2,KeyA:3}[e.code];if(d!==undefined){e.preventDefault();run.input(d);paintPuzzle();return;}}
+      // Vein Connect: WASD or arrows move the cursor; hold Space on a node and steer to draw a vessel.
+      if(run.puzzle?.kind==='vein'){
+        const cells=[...panel.querySelectorAll('.veins button')];let i=cells.indexOf(document.activeElement);if(i<0)i=0;
+        if(e.code==='Space'){e.preventDefault();veinHold=true;run.input(i);paintPuzzle();return;}
+        const vn=run.puzzle.veins.size||5;
+        const dir={KeyW:-vn,ArrowUp:-vn,KeyS:vn,ArrowDown:vn,KeyA:-1,ArrowLeft:-1,KeyD:1,ArrowRight:1}[e.code];
+        if(dir!==undefined){e.preventDefault();const x=i%vn;if((dir===-1&&x===0)||(dir===1&&x===vn-1))return;const j=i+dir;if(j<0||j>=vn*vn)return;
+          cells[j].focus({preventScroll:true});if(veinHold){run.input(j,true);paintPuzzle();}return;}
+      }
+      if(['blood','wave'].includes(run.puzzle?.kind)){const st=run.puzzle[run.puzzle.kind];const k={KeyW:-1,KeyS:1,ArrowUp:-1,ArrowDown:1}[e.code];if(k!==undefined){e.preventDefault();st.sel=(st.sel+k+3)%3;paintPuzzle();return;}const d={KeyA:0,KeyD:1,ArrowLeft:0,ArrowRight:1}[e.code];if(d!==undefined){e.preventDefault();run.input(st.sel*2+d);paintPuzzle();return;}}
+      if(run.puzzle?.kind==='maze'){const d={KeyW:0,KeyD:1,KeyS:2,KeyA:3,ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3}[e.code];if(d!==undefined){e.preventDefault();run.input(d);paintPuzzle();return;}}
       const grid=panel.querySelector('.veins,.pipes,.signals,.modules');
-      const arrows={KeyA:-1,KeyD:1,KeyW:-1,KeyS:1};
+      const arrows={KeyA:-1,KeyD:1,KeyW:-1,KeyS:1,ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1};
       if(grid && Object.hasOwn(arrows,e.code)){
         e.preventDefault();
-        const cols=({vein:5,circuit:4,energy:2})[run.puzzle.kind]||4;
-        const step=arrows[e.code]*(['KeyW','KeyS'].includes(e.code)?cols:1);
+        const cols=({vein:run.puzzle.veins?.size||5,circuit:4,energy:2})[run.puzzle.kind]||4;
+        const step=arrows[e.code]*(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(e.code)?cols:1);
         const cells=[...grid.querySelectorAll('button')], index=cells.indexOf(document.activeElement);
         cells[Math.max(0,Math.min(cells.length-1,index+step))].focus({preventScroll:true});return;
       }
@@ -402,7 +501,8 @@
     if(e.code==='Space'){e.preventDefault();run.interact();}
     if(['KeyP','Escape'].includes(e.code)){e.preventDefault();pause();}
   });
-  document.addEventListener('keyup',e=>{if(e.code==='Space'&&run?.state==='running'&&!page)e.preventDefault();held.delete(e.code);walking.delete(e.code);sprintButtons.delete(e.code);if(e.code==='KeyS')run?.down(false);});
+  document.addEventListener('keyup',e=>{if(e.code==='Space'&&run?.state==='running'&&!page)e.preventDefault();
+    if(e.code==='Space'&&(swallowSpace||(page==='puzzle'&&run?.puzzle?.kind==='vein'))){e.preventDefault();swallowSpace=false;veinHold=false;}held.delete(e.code);walking.delete(e.code);sprintButtons.delete(e.code);if(e.code==='KeyS')run?.down(false);});
   function suspend(){stopInput();if(run&&['running','puzzle'].includes(run.state))pause();}
   window.addEventListener('blur',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
   window.addEventListener('pagehide',()=>{if(run)save();});
@@ -426,7 +526,7 @@
     const choices=Array.from(root.querySelectorAll('button:not(:disabled)')).filter(b=>b.offsetWidth>0);
     if(!choices.length)return;
     let at=choices.indexOf(document.activeElement);
-    const cols=page==='puzzle'?({vein:5,circuit:4,energy:2}[run.puzzle.kind]||1):1;
+    const cols=page==='puzzle'?({vein:run.puzzle.veins?.size||5,circuit:4,energy:2}[run.puzzle.kind]||1):1;
     const step=edges[12]?-cols:edges[13]?cols:edges[14]?-1:edges[15]?1:0;
     if(step){at=(Math.max(0,at)+step+choices.length)%choices.length;choices[at].focus();}
     if(edges[0]){(choices[at]||root.querySelector('.primary')||choices[0]).click();}
@@ -439,12 +539,25 @@
   window.addEventListener('resize',resize);
   // Main-menu background: subtle per-district particles behind the title (rain, petals, lantern embers, ash).
   const fx={stage:-1,parts:[],w:0,h:0};
+  // Main menu: the four crew run as a pack along a neon street line, drifting and overtaking each other.
+  const crewPack=[0,1,2,3].map(i=>({i,phase:i*1.7,rate:13+i*.9,drift:i*1.9,lane:i}));
+  function menuCrew(g,w,h,dt,still){
+    const ground=h*.93,scale=Math.max(1.1,h*.0026),spacing=46*scale,lead=w*.84;
+    if(!still){g.save();const line=g.createLinearGradient(w*.35,0,w,0);line.addColorStop(0,'#7fe6ff00');line.addColorStop(1,'#7fe6ffaa');
+      g.strokeStyle=line;g.lineWidth=2;g.shadowColor='#7fe6ff';g.shadowBlur=10;g.beginPath();g.moveTo(w*.35,ground+3);g.lineTo(w,ground+3);g.stroke();g.restore();}
+    for(const m of [...crewPack].sort((a,b)=>a.lane-b.lane)){
+      if(!still){m.phase+=dt*m.rate;m.drift+=dt*(.35+m.i*.07);}
+      const x=lead-m.i*spacing+Math.sin(m.drift)*spacing*.55,y=ground-m.lane*3*scale;
+      if(!still){g.save();g.strokeStyle='#dff8ff33';g.lineWidth=1.5;for(let k=0;k<3;k++){const sy=y-(18+k*14)*scale,len=(30+((m.phase*7+k*13)%24))*scale;g.beginPath();g.moveTo(x-14*scale,sy);g.lineTo(x-14*scale-len,sy);g.stroke();}g.restore();}
+      scene.menuRunner(g,m.i,x,y,still?0:m.phase,scale);
+    }
+  }
   function posterFx(dt){
     const can=$('posterFx'),poster=$('poster');
     if(poster.hidden||document.hidden)return;
     const g=can.getContext('2d');
-    if(profile.reduced){g.clearRect(0,0,can.width,can.height);return;}
     const w=poster.clientWidth,h=poster.clientHeight;
+    if(profile.reduced){if(w!==fx.w||h!==fx.h){fx.w=can.width=w;fx.h=can.height=h;}g.clearRect(0,0,w,h);menuCrew(g,w,h,0,true);return;}
     if(w!==fx.w||h!==fx.h){fx.w=can.width=w;fx.h=can.height=h;fx.stage=-1;}
     const kind=selectedStage, rnd=Math.random;
     const make=(fresh)=>{
@@ -465,6 +578,7 @@
       else if(kind===1){p.a+=p.spin*dt;g.save();g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle='rgba(255,170,205,'+(.45+p.s*.3)+')';g.beginPath();g.ellipse(0,0,4+p.s*2,2+p.s,0,0,6.28);g.fill();g.restore();}
       else {const glow=.35+.3*Math.sin(p.ph*1.7);g.fillStyle=kind===2?'rgba(255,196,110,'+glow+')':'rgba(255,128,64,'+glow+')';g.beginPath();g.arc(p.x,p.y,1.2+p.s*1.6,0,6.28);g.fill();}
     }
+    menuCrew(g,w,h,dt,false);
   }
   function frame(now){
     const elapsedFrame=Math.max(0,(now-(previous||now))/1000);
@@ -480,6 +594,7 @@
             beep(notes[bassStep++%8],.23,'triangle',.023);}
         }
       }
+      if(run.state==='lost'){run.drift(elapsedFrame);elapsed+=dt;}
       scene.paint($('world'),run,profile,elapsed,held.size>0,run.patient?t(run.patient.heavy?'heavy':'light'):'');
       hud();paintPuzzle();
     }

@@ -6,7 +6,7 @@
   const stages = [
     { id:'rainline', title:['레인라인 07','Rainline 07'], city:['네온 구시가지','Neon Old Town'], accent:'#7bf1f2', warm:'#eb96fa', triage:'pulse', length:3000, legs:[['야시장','Night Market'],['고가 순환선','Skyway Loop'],['동부 구조항','East Medport']], pace:260,
       plan:[[70,195,145,195,'cable'],[80,215,155,175,'drone'],[68,235,146,215,'turret'],[80,175,150,255,'traffic']] },
-    { id:'kitsune', title:['키츠네 급행선','Kitsune Express'], city:['네오 교토','Neo Kyoto'], accent:'#ff9fc2', warm:'#ffc77a', triage:'sequence', length:3200, legs:[['도리이 거리','Torii Street'],['자기부상선','Maglev Line'],['여우역','Kitsune Station']], pace:275,
+    { id:'kitsune', title:['키츠네 급행선','Kitsune Express'], city:['네오 교토','Neo Kyoto'], accent:'#ff9fc2', warm:'#ffc77a', triage:'maze', length:3200, legs:[['도리이 거리','Torii Street'],['자기부상선','Maglev Line'],['여우역','Kitsune Station']], pace:275,
       plan:[[78,185,153,248,'gate'],[68,160,142,235,'drone'],[78,195,160,195,'turret'],[74,250,151,170,'gate'],[85,160,160,258,'traffic']] },
     { id:'jade', title:['비취 수로','Jade Spillway'], city:['충칭 수로 지구','Chongqing Canals'], accent:'#6df8b6', warm:'#ffbd6a', triage:'circuit', length:3400, legs:[['등불 부두','Lantern Quay'],['비취 수문','Jade Locks'],['상층 선착장','Upper Docks']], pace:252,
       plan:[[67,160,140,190,'traffic'],[80,180,155,240,'press'],[70,240,148,163,'drone'],[85,180,160,230,'gate'],[79,210,150,210,'turret']] },
@@ -26,6 +26,7 @@
       this.hazards=[];
       this.shots=[];
       this.effects=[];
+      this.dustIndex=0;
       this.fill();
     }
     fill() {
@@ -64,6 +65,12 @@
         this.effects.push({x,y,vx:Math.cos(a)*(34+k*5),vy:Math.sin(a)*65-30,ttl:.35+k*.014,color});
       }
     }
+    // Slide dust (team animation): puffs kicked up behind the runner; variation uses its own sequence.
+    kickDust(x,y,speed) {
+      const n=this.dustIndex++;
+      const life=.30+(n*7%13)*.013;
+      this.effects.push({kind:'dust',x,y,ttl:life,life,variant:n%3,vx:-26-speed*.12-(n*17%36),vy:-26-(n*13%51)});
+    }
     railTravel(p,time,dt) {return 34*(Math.sin((time+dt)*1.55+p.phase)-Math.sin(time*1.55+p.phase));}
     move(travel,dt) {
       const previous=this.clock;
@@ -82,7 +89,7 @@
       this.pickups=this.pickups.filter(p=>!p.taken&&p.x>-50);
       this.hazards=this.hazards.filter(h=>h.x+h.w>-100&&!(h.type==='traffic'&&h.x>1250));
       this.effects=this.effects.filter(e=>e.ttl>0);
-      for(const e of this.effects){e.x+=e.vx*dt-travel*.22;e.y+=e.vy*dt;e.vy+=135*dt;e.ttl-=dt;}
+      for(const e of this.effects){const dust=e.kind==='dust';e.x+=e.vx*dt-travel*(dust?.78:.22);e.y+=e.vy*dt;e.vy+=(dust?45:135)*dt;e.ttl-=dt;}
       this.fill();
     }
     threats(run,dt,atPatient) {

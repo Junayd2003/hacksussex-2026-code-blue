@@ -131,17 +131,24 @@
     return tiles;
   }
   // Split a continuous 5×5 route into disjoint vessels, then rotate or mirror the board.
-  function veinBoard(random) {
-    const walk=[0,1,2,3,4,9,14,19,24,23,22,21,20,15,10,5,6,7,8,13,18,17,16,11,12];
-    const turns=Math.floor(random()*4), mirror=random()<.5;
-    const layout=walk.map(cell=>{
-      let x=cell%5,y=Math.floor(cell/5);
-      if(mirror)x=4-x;
-      for(let i=0;i<turns;i++)[x,y]=[4-y,x];
-      return y*5+x;
-    });
-    const pairs=[layout.slice(0,7),layout.slice(7,16),layout.slice(16)].map(path=>[path[0],path.at(-1)]);
-    return {pairs,paths:[[],[],[]],active:-1};
+  // Vein Connect: a random route through every cell (serpentine start, then many random "backbite" moves,
+  // which always keep it a route through all cells), cut into vessels of random lengths. Light: 5x5 with 3
+  // vessels; critical: 6x6 with 4. The route itself is kept as the solution.
+  function veinBoard(random, size=5, count=3) {
+    const n=size,total=n*n,minLength=4;
+    let route=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++)route.push(y*n+(y%2?n-1-x:x));
+    const around=c=>{const x=c%n,y=Math.floor(c/n);return [[x+1,y],[x-1,y],[x,y+1],[x,y-1]].filter(([a,b])=>a>=0&&b>=0&&a<n&&b<n).map(([a,b])=>b*n+a);};
+    for(let k=0;k<total*30;k++){
+      if(random()<.5)route.reverse();
+      const options=around(route.at(-1)).filter(c=>c!==route.at(-2));
+      const i=route.indexOf(options[Math.floor(random()*options.length)]);
+      route=route.slice(0,i+1).concat(route.slice(i+1).reverse());
+    }
+    let cuts;
+    do{cuts=Array.from({length:count-1},()=>minLength+Math.floor(random()*(total-2*minLength+1))).sort((a,b)=>a-b);}
+    while(![0,...cuts,total].every((v,i,list)=>i===0||v-list[i-1]>=minLength));
+    const solution=[0,...cuts].map((from,i)=>route.slice(from,[...cuts,total][i]));
+    return {size:n,pairs:solution.map(s=>[s[0],s.at(-1)]),paths:solution.map(()=>[]),active:-1,solution};
   }
   // Neural Maze (Rhea's design): a 9x9 grid whose damaged (blocked) cells form a maze carved by a random
   // depth-first walk. Start and exit sit in opposite corners, so the exit is always reachable.
@@ -187,7 +194,10 @@
     return {target,cur,sel:0};
   }
   function traceVein(board,cell,dragging=false) {
-    if(!Number.isInteger(cell)||cell<0||cell>24)return false;
+    const n=board.size||5;
+    if(!Number.isInteger(cell)||cell<0||cell>=n*n)return false;
+    // Pressing the loose end of an unfinished vessel picks it up again, so it can be dragged on to its partner.
+    if(!dragging){const k=board.paths.findIndex((p,i)=>p.length>1&&p.at(-1)===cell&&!board.pairs[i].includes(cell));if(k>=0){board.active=k;return false;}}
     const end=board.pairs.findIndex(pair=>pair.includes(cell));
     const active=board.active, path=board.paths[active];
     if(path && path.at(-1)===cell)return false;
@@ -197,13 +207,13 @@
     }
     if(!path?.length)return false;
     const previous=path.at(-1);
-    if(Math.abs(cell%5-previous%5)+Math.abs(Math.floor(cell/5)-Math.floor(previous/5))!==1)return false;
+    if(Math.abs(cell%n-previous%n)+Math.abs(Math.floor(cell/n)-Math.floor(previous/n))!==1)return false;
     if(board.paths.some((v,i)=>i!==active && v.includes(cell)))return false;
     const seen=path.indexOf(cell);
     if(seen>=0)path.splice(seen+1);
     else path.push(cell);
     if(end===active && cell!==path[0])board.active=-1;
-    return board.paths.reduce((sum,p)=>sum+p.length,0)===25 &&
+    return board.paths.reduce((sum,p)=>sum+p.length,0)===n*n &&
       board.paths.every((p,i)=>p.length>1 && board.pairs[i].includes(p.at(-1)));
   }
   const CARE_RANGE = 48;
@@ -235,7 +245,7 @@
       this.fallThrough = 0;
       this.protection = 0;
       this.coins = 0;
-      this.moveAxis=0;this.velocity=this.cruise;this.facing=1;this.stride=0;this.legPhase=0;
+      this.moveAxis=0;this.velocity=this.cruise;this.facing=1;this.stride=0;this.legPhase=0;this.slidePose=0;this.slidePoseVelocity=0;this.dustDistance=0;
       this.dashTime = 0;
       this.cooldown = 0;
       this.pounding = false;
@@ -309,6 +319,19 @@
       this.sliding=1e-6;this.slideLock=true;this.notify('slide');
     }
     endSlide() {this.sliding=0;}
+    // Team runner animation: a critically damped spring eases the body into and out of the slide pose,
+    // and dust is kicked up every 12 px while sliding.
+    updateSlideAnim(travel,dt) {
+      const p=this.player, low=this.sliding>0;
+      const target=Number(low), omega=low?30:26, error=this.slidePose-target;
+      const slope=this.slidePoseVelocity+omega*error, decay=Math.exp(-omega*dt);
+      this.slidePose=target+(error+slope*dt)*decay;
+      this.slidePoseVelocity=(this.slidePoseVelocity-omega*slope*dt)*decay;
+      if(Math.abs(this.slidePose-target)<.001&&Math.abs(this.slidePoseVelocity)<.04){this.slidePose=target;this.slidePoseVelocity=0;}
+      if(!low||this.profile.reduced){this.dustDistance=0;return;}
+      this.dustDistance+=travel;
+      while(this.dustDistance>=12){this.dustDistance-=12;this.course.kickDust(p.x-9-this.dustDistance,p.y-1,this.velocity);}
+    }
     pound() {
       if(this.state!=='running'||this.player.grounded||this.pounding)return;
       this.pounding=true;this.player.vy=Math.max(this.player.vy,900);this.jumpBuffer=0;
@@ -331,7 +354,7 @@
     }
     incident(x) {
       if(this.patient || this.boost>0 || this.distance<250 || this.random()>=.20 || this.nextPatientAt-this.course.scroll<1700) return;
-      this.spawnPatient(Math.max(this.player.x+100,x),false);
+      this.spawnPatient(Math.max(W+60,x),false);
       this.notify('incident');
     }
     // World effects (boost, net door events, and any future ones) lock character abilities.
@@ -351,12 +374,12 @@
     }
     dispatchPatient() {
       const ahead=this.nextPatientAt-this.course.scroll;
-      if(this.patient || this.boost>0 || ahead>800)return;
+      if(this.patient || this.boost>0 || ahead>W+60)return;
       const stage=stages[this.stageIndex], order=this.calls;
-      const kind=order===0?stage.triage:['pulse','circuit','vein','sequence','maze','blood','energy','wave'][(order+this.stageIndex)%8];
-      const heavy=kind==='vein'||(kind==='circuit'&&order%2===0);
-      const platform=order%4===3?this.course.platforms.find(p=>!p.high&&p.x>this.player.x+200&&p.x<860):null;
-      this.spawnPatient(platform?platform.x+platform.w*.5:Math.max(this.player.x+300,ahead),heavy,kind,platform);
+      const kind=order===0?stage.triage:['pulse','circuit','vein','maze','blood','energy'][(order+this.stageIndex)%6];
+      const heavy=(kind==='vein'&&this.random()<.5)||(kind==='circuit'&&order%2===0);
+      const platform=order%4===3?this.course.platforms.find(p=>!p.high&&p.x>W+20&&p.x<W+360):null;
+      this.spawnPatient(platform?platform.x+platform.w*.5:W+60,heavy,kind,platform);
       this.nextPatientAt=this.course.scroll+4200+(order%3)*280;
     }
     interact() {
@@ -369,15 +392,19 @@
       if(vault){this.startNetRun(this.door.kind||'blue');return true;}
       if(care){patient.attempted=true;patient.retry=0;}
       const kind=vault?'sequence':patient.kind;
-      const duration=(vault?30:{pulse:20,circuit:25,vein:25,sequence:10,maze:25,blood:20,energy:30,wave:25}[kind]||10)+this.stats.extraTime;
+      const duration=(vault?30:{pulse:20,circuit:25,vein:25,sequence:10,maze:25,blood:20,energy:30,wave:25}[kind]||10)+(kind==='vein'&&patient?.heavy?10:0)+this.stats.extraTime;
       this.puzzle = {kind, vault:Boolean(vault), duration, left:duration, elapsed:0, hits:0,
-        tiles:kind==='circuit'?circuit(this.random):[], veins:kind==='vein'?veinBoard(this.random):null, maze:kind==='maze'?mazeBoard(this.random):null, blood:kind==='blood'?bloodBoard(this.random):null, energy:kind==='energy'?energyBoard(this.random):null, wave:kind==='wave'?waveBoard(this.random):null, lastBeat:-1, misses:0,
+        tiles:kind==='circuit'?circuit(this.random):[], veins:kind==='vein'?veinBoard(this.random,patient?.heavy?6:5,patient?.heavy?4:3):null, maze:kind==='maze'?mazeBoard(this.random):null, blood:kind==='blood'?bloodBoard(this.random):null, energy:kind==='energy'?energyBoard(this.random):null, wave:kind==='wave'?waveBoard(this.random):null, lastBeat:-1, misses:0,
         period:60/(this.patient?.heavy?110:70),
         sequence:Array.from({length:vault?4:3},()=>Math.floor(this.random()*4))};
       if (vault) {this.door=null;this.slowmo=0;}
       this.state='puzzle'; this.notify('puzzle'); return true;
     }
     pulsePhase() { return (this.puzzle.elapsed % this.puzzle.period)/this.puzzle.period; }
+    // Pulse rules. Light: 3 tries, progress kept on a miss, and the green zone narrows after each hit.
+    // Critical: 3 hits in a row (a miss resets them), only 1 miss allowed, full-width zone.
+    pulseWindow() { const q=this.puzzle,w=this.stats.window; return this.patient?.heavy?w:w*[1,.75,.55][Math.min(2,q.hits)]; }
+    pulseTries() { return this.patient?.heavy?2:3; }
     input(n,dragging=false) {
       if (this.state!=='puzzle') return;
       const q=this.puzzle;
@@ -385,7 +412,7 @@
         const beat=Math.floor(q.elapsed/q.period);
         if (q.lastBeat===beat) return;
         q.lastBeat=beat;
-        if (Math.abs(this.pulsePhase()-.62)>this.stats.window) {q.hits=0;if(++q.misses>=2)this.fail();else this.notify('miss');return;}
+        if (Math.abs(this.pulsePhase()-.62)>this.pulseWindow()) {if(this.patient?.heavy)q.hits=0;if(++q.misses>=this.pulseTries())this.fail();else this.notify('miss');return;}
         q.hits++; if(q.hits===3) this.success(); else this.notify('beat');
       } else if (q.kind==='circuit') {
         if (!Number.isInteger(n)||n<0||n>=q.tiles.length) return;
@@ -438,16 +465,16 @@
     }
     award(n) {
       if(this.netRun){const v=n*this.netRun.khrome+this.netCarry;n=Math.floor(v);this.netCarry=v-n;}
-      this.credits+=n; this.profile.wallet+=n; this.profile.earned+=n;
+      this.credits+=n; this.profile.wallet+=n; this.profile.earned+=n; return n;
     }
     success() {
       const q=this.puzzle;
-      this.state='running'; this.puzzle=null;
+      this.state='running'; this.puzzle=null; this.lastPuzzle=q;
       if(q.vault) { this.award(35); this.notify('vaultClear'); }
       else {
-        this.award((this.patient.heavy?15:5)+(this.patient.platform?5:0));
+        this.lastReward=this.award((this.patient.heavy?15:5)+(this.patient.platform?5:0));
         this.heals++; this.profile.rescued++;
-        const pt=this.patient;this.recovered={person:pt.person||0,x:pt.x,y:pt.y,platform:pt.platform,offset:pt.offset,elapsed:0};
+        const pt=this.patient;this.recovered={person:pt.person||0,x:pt.x,y:pt.y,platform:pt.platform,offset:pt.offset,elapsed:.6};
         this.patient=null;
         const extra=this.lives<5 && this.random()<this.stats.drop;
         if(extra) this.lives++;
@@ -466,29 +493,41 @@
       }
       this.notify(vault?'vaultLost':'retry');
     }
-    expire() {
-      const heavy=this.patient.heavy;
-      this.patient=null;this.puzzle=null;this.state='running';
-      if(heavy){this.lives--;this.heartBreak=.8;}
-      if(this.lives<=0) { this.state='lost'; this.notify('lost'); }
-      else this.notify(heavy?'criticalLost':'lightLost');
-      this.notify('save');
+    expire() { this.puzzle=null;this.state='running';this.patientDies(); }
+    // Any patient not saved dies where they are: skull effect there, and the runner loses 1 life.
+    patientDies() {
+      const pt=this.patient;if(!pt)return;
+      this.deadPatient={x:Math.max(30,pt.x),y:pt.y,person:pt.person||0,elapsed:0};
+      this.patient=null;this.loseLife('patientLost');
     }
     pause() {
       if(!['running','puzzle'].includes(this.state)) return;
       this.beforePause=this.state; this.state='paused'; this.notify('save');
     }
     resume() { if(this.state==='paused') this.state=this.beforePause; }
-    // Speed ramp (HUD km/h): 50 km/h at the start, 70 km/h at 2 minutes, logarithmic: 50 + A*ln(1 + t/20).
-    // Keeps rising slowly until 10 minutes of running (about 85 km/h), then holds. Same for every district.
+    // Speed ramp (HUD km/h): 65 km/h at the start, 85 km/h at 2 minutes, logarithmic: 65 + A*ln(1 + t/20).
+    // Keeps rising slowly until 10 minutes of running (about 100 km/h), then holds. Same for every district.
     paceAt(t) {
       const tau=20, A=20/Math.log(1+120/tau), T=600;
-      const kmh=50+A*Math.log(1+Math.min(Math.max(t,0),T)/tau);
+      const kmh=65+A*Math.log(1+Math.min(Math.max(t,0),T)/tau);
       return kmh/3.6/METRES_PER_PIXEL;
     }
     abandon() {
       if(!['running','puzzle','paused'].includes(this.state)) return;
       this.lives=0;this.puzzle=null;this.state='lost';this.notify('save');this.notify('lost');
+    }
+    // Flatlined: the street keeps scrolling behind the death screen; the runner's body is left behind.
+    drift(elapsed) {
+      if(this.state!=='lost')return;
+      const dt=Math.min(Math.max(0,elapsed),.05),p=this.player;
+      if(!this.death){this.death={x:p.x,x0:p.x,y:p.support?.y??FLOOR,air:Math.max(0,(p.support?.y??FLOOR)-p.y),elapsed:0,pace:Math.max(this.velocity,this.cruise)};
+        this.boost=0;this.dashTime=0;this.sliding=0;this.slowmo=0;this.netRun=null;this.puzzle=null;}
+      const d=this.death;d.elapsed+=dt;
+      d.pace+=(this.cruise*.4-d.pace)*Math.min(1,dt*1.5);
+      const travel=d.pace*dt;this.course.move(travel,dt);
+      if(d.elapsed>.45)d.x-=travel;
+      for(const o of [this.patient,this.recovered,this.deadPatient,this.door])if(o&&!o.platform)o.x-=travel;
+      if(this.deadPatient){this.deadPatient.elapsed+=dt;if(this.deadPatient.elapsed>1.4)this.deadPatient=null;}
     }
     update(elapsed, jumpHeld=false) {
       if (this.state !== 'running' && this.state !== 'puzzle') return;
@@ -501,6 +540,7 @@
         this.patient.time-=elapsed;
         if(this.patient.time<=0){this.expire();return;}
       }
+      if(this.state==='puzzle'||this.state==='running')this.playClock=(this.playClock||0)+realDt;
       if(this.state==='puzzle') {
         this.puzzle.elapsed+=elapsed; this.puzzle.left-=elapsed;
         if(this.puzzle.left<=0) this.fail();
@@ -532,6 +572,7 @@
       this.legPhase+=dt*Math.min(70,18+.06*this.velocity);
       const supportY=p.support?.y;
       this.course.move(travel,dt);
+      this.updateSlideAnim(travel,dt);
       if(p.grounded && p.support && !p.support.off){
         p.y+=p.support.y-supportY;
       }
@@ -574,9 +615,10 @@
         patient.x=patient.platform?patient.platform.x+patient.offset:patient.x-travel;
         if(patient.platform)patient.y=patient.platform.y;
         if(!patient.attempted && this.nearPatient){this.interact();return;}
-        if(patient.x<-45 && !patient.heavy && patient.retry===0)this.patient=null;
+        if(patient.x<40){this.patientDies();return;}
       }
       // A saved patient looks up, rises and waves as the run carries on past them.
+      if(this.deadPatient){const d=this.deadPatient;d.elapsed+=realDt;if(d.elapsed>1.4)this.deadPatient=null;}
       if(this.recovered){const s=this.recovered;s.elapsed+=dt;s.x=s.platform?s.platform.x+s.offset:s.x-travel;if(s.platform)s.y=s.platform.y;if(s.x<-85||s.elapsed>8)this.recovered=null;}
       this.dispatchPatient();
       if(this.door) { this.door.x-=travel; if(this.door.x<-45) this.door=null; }
@@ -584,8 +626,9 @@
       // Net doors on a running-time schedule: red at least every 2 minutes, blue at least every minute.
       // One door at a time and none during an event; a due door waits for the slot (red first).
       if(!this.door&&!this.netRun){
-        if(this.time>=this.nextRedDoorAt){this.door={x:W-90,kind:'red'};this.nextRedDoorAt=this.time+90+this.random()*30;}
-        else if(this.time>=this.nextBlueDoorAt){this.door={x:W-90,kind:'blue'};this.nextBlueDoorAt=this.time+45+this.random()*15;}
+        const now=this.playClock||0;
+        if(now>=this.nextRedDoorAt){this.door={x:W+60,kind:'red'};this.nextRedDoorAt=now+90+this.random()*30;}
+        else if(now>=this.nextBlueDoorAt){this.door={x:W+60,kind:'blue'};this.nextBlueDoorAt=now+45+this.random()*15;}
       }
       this.course.threats(this,dt,false);
 

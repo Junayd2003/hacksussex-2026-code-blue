@@ -71,12 +71,13 @@ window.BlueScene = (() => {
   function outfit(character, suit) {
     // The default 'Field issue' outfit is now the white response armour.
     if(!suit||suit.id==='base'){const unit=actorSprite('unit_'+character.id);if(unit)return unit;}
-    const body = sprite(suit?.sprite || character.sprite);
+    // Prefer the team's pre-cut sheet (responders.png); fall back to the board crop until it loads.
+    const body = (suit?.sprite ? actorSprite(suit.id) : actorSprite(character.id)) || sprite(suit?.sprite || character.sprite);
     // These two suits cover the whole head. The other cuts leave the wearer's face visible.
     if (!body || !suit?.sprite || suit.character === character.id || ['night','retro'].includes(suit.id)) return body;
     const key = character.id + '/' + suit.id;
     if (fittedSuits.has(key)) return fittedSuits.get(key);
-    const head = sprite(character.sprite);
+    const head = actorSprite(character.id) || sprite(character.sprite);
     const model = document.createElement('canvas');
     const neckline = 0.47;
     model.width = Math.max(head.width, body.width);
@@ -193,7 +194,7 @@ window.BlueScene = (() => {
       const col=h.clock<.32?'#ffbd77':'#ff858d';g.globalAlpha=.9;
       g.setLineDash([7,5]);line(g,sx,sy,run.player.x,h.aimY,col,1.5);g.setLineDash([]);
       g.strokeStyle=col;g.beginPath();g.arc(run.player.x,h.aimY,8+9*h.clock,0,Math.PI*2);g.stroke();
-      g.fillStyle=col;g.font='bold 16px monospace';g.fillText('!',sx-3,sy-8);
+      g.fillStyle=col;g.font='bold 16px Orbitron, monospace';g.fillText('!',sx-3,sy-8);
     }
     g.restore();
   }
@@ -210,7 +211,7 @@ window.BlueScene = (() => {
     }
     if(coinFace){g.drawImage(coinFace,x-size/2,y-size/2,size,size);return;}
     g.fillStyle='#e6b657';g.beginPath();g.arc(x,y,size*.45,0,Math.PI*2);g.fill();
-    g.fillStyle='#332747';g.textAlign='center';g.font='bold '+Math.round(size*.63)+'px monospace';g.fillText('K',x,y+size*.22);
+    g.fillStyle='#332747';g.textAlign='center';g.font='bold '+Math.round(size*.63)+'px Orbitron, monospace';g.fillText('K',x,y+size*.22);
   }
   const boostIcon=document.createElement('canvas');boostIcon.width=84;boostIcon.height=64;
   {
@@ -240,7 +241,7 @@ window.BlueScene = (() => {
       g.shadowColor='#3cf8e9';g.shadowBlur=reduced?4:9+3*Math.sin(t*5);
       g.drawImage(boostIcon,x-34,y-29,68,52);g.shadowBlur=0;
       g.fillStyle='#0b1e30';g.fillRect(x-11,y+15,22,12);
-      g.fillStyle='#9cfff3';g.textAlign='center';g.font='bold 11px monospace';g.fillText('×2',x,y+25);
+      g.fillStyle='#9cfff3';g.textAlign='center';g.font='bold 11px Orbitron, monospace';g.fillText('×2',x,y+25);
     }
     g.restore();
   }
@@ -272,7 +273,7 @@ window.BlueScene = (() => {
       for(let i=1;i<5;i++){g.moveTo(x-25+i*10,C.FLOOR-80);g.lineTo(x-25+i*10,C.FLOOR);}
       for(let j=1;j<8;j++){g.moveTo(x-25,C.FLOOR-80+j*10);g.lineTo(x+25,C.FLOOR-80+j*10);}
       g.stroke();g.restore();
-      g.fillStyle=edge;g.font='bold 24px monospace';g.fillText('◇',x-8,C.FLOOR-44);
+      g.fillStyle=edge;g.font='bold 24px Orbitron, monospace';g.fillText('◇',x-8,C.FLOOR-44);
     }
     if(run.netRun){
       g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=run.netRun.kind==='red'?'rgba(255,30,60,.16)':'rgba(70,150,255,.10)';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
@@ -292,10 +293,10 @@ window.BlueScene = (() => {
     if(survivor)drawPatient(g,survivor.person,survivor.elapsed<.25?1:survivor.elapsed<.5?2:3,survivor.x,survivor.y);
     if(run.patient && run.patient.x<=run.player.x+800){
       const p=run.patient; const col=p.heavy?'#ff858d':'#ffe196';if(!drawPatient(g,p.person||0,0,p.x,p.y))civilian(g,p.x,true,p.y);
-      g.textAlign='center';g.font='bold 13px sans-serif';
+      g.textAlign='center';g.font='bold 13px Share, sans-serif';
       const text=label+' '+Math.ceil(p.time)+'s',w=g.measureText(text).width+16;
       g.fillStyle='#151b2b';g.fillRect(p.x-w/2,p.y-73,w,23);g.fillStyle=col;g.fillRect(p.x-w/2,p.y-75,w,2);
-      g.fillText(text,p.x,p.y-57);g.font='bold 22px monospace';g.fillText('!',p.x,p.y-30);
+      g.fillText(text,p.x,p.y-57);g.font='bold 22px Orbitron, monospace';g.fillText('!',p.x,p.y-30);
     }
     const c=C.CHARACTERS.find(a=>a.id===profile.selected);
     const s=C.SKINS.find(a=>a.id===profile.equipped[c.id]);
@@ -305,23 +306,26 @@ window.BlueScene = (() => {
     const p=run.player, moving=run.velocity>12;
     const img=outfit(c,s);
     const step=Math.sin(run.legPhase), bob=p.grounded&&moving?Math.abs(step)*3:0;
-    g.fillStyle='#090c185a';g.beginPath();g.ellipse(p.x,p.support?.y||C.FLOOR,18,3,0,0,Math.PI*2);g.fill();
+    g.fillStyle='#090c185a';g.beginPath();g.ellipse(p.x,p.support?.y||C.FLOOR,18+7*(run.slidePose||0),3,0,0,Math.PI*2);g.fill();
     if(run.boost>0||run.dashTime>0){
       g.save();
       if(run.boost>0){
         const flame=g.createLinearGradient(p.x-112,0,p.x-8,0);
         flame.addColorStop(0,'#37e6f200');flame.addColorStop(.62,'#2ff5dbb8');flame.addColorStop(1,'#fff3a5');
         g.fillStyle=flame;
+        g.save();g.translate(0,10*(run.slidePose||0));
         for(const [dy,length] of [[-39,89],[-29,112],[-19,64]]){
           g.beginPath();g.moveTo(p.x-8,p.y+dy-6);g.lineTo(p.x-length,p.y+dy+1);g.lineTo(p.x-8,p.y+dy+7);g.fill();
         }
+        g.restore();
       }
-      if(!profile.reduced)for(let i=3;i>0;i--){g.globalAlpha=.45/i;model(g,img,p.x-13*i,p.y-bob,61);}
+      const ghost=rig(c,s||C.SKINS[0]);if(!profile.reduced)for(let i=3;i>0;i--){g.globalAlpha=.45/i;if(ghost)BlueRunner.pose(g,ghost,p.x-13*i,p.y-bob,step,run.slidePose||0,run.facing,true);else model(g,img,p.x-13*i,p.y-bob,61);}
       g.restore();
     }
     const actor=rig(c,s||C.SKINS[0]);
-    run.slidePose=(run.slidePose||0)+((run.sliding>0?1:0)-(run.slidePose||0))*.35;
-    if(actor){
+    if(!profile.reduced)paintDust(g,run.course.effects,run.stageIndex);
+    if(run.death){deadRunner(g,run,actor,img);}
+    else if(actor){
       // Team rig: jointed legs, run, dash and slide poses from the art (no stretching).
       g.save();
       if(run.protection>0&&Math.floor(run.time*10)%2===0)g.globalAlpha=.35;if(run.hurtFlash>0)g.filter='sepia(1) saturate(8) hue-rotate(-50deg) opacity(.75)';
@@ -355,8 +359,10 @@ window.BlueScene = (() => {
     g.restore();
     }
     if(run.heartBreak>0)heartBreak(g,p.x+26,p.y-74,1-run.heartBreak/.8);
+    if(run.deadPatient){const d=run.deadPatient,k=Math.min(1,d.elapsed/1.4);
+      g.save();g.globalAlpha=Math.max(0,1-k*1.4);drawPatient(g,d.person,0,d.x,d.y);g.restore();skull(g,d.x,d.y-58-k*22,k);}
     if(!profile.reduced){
-      for(const e of run.course.effects){g.globalAlpha=Math.min(1,e.ttl*3);g.fillStyle=e.color;g.fillRect(e.x,e.y,3,2);}g.globalAlpha=1;
+      for(const e of run.course.effects){if(e.kind==='dust')continue;g.globalAlpha=Math.min(1,e.ttl*3);g.fillStyle=e.color;g.fillRect(e.x,e.y,3,2);}g.globalAlpha=1;
       // Net door events: a few faint speed lines tinted to the door colour (boost lines take over while boosted).
       if(run.netRun&&run.boost<=0)for(let i=0;i<5;i++){
         const x=(width+180-(run.time*420+i*211)%(width+180));
@@ -369,7 +375,71 @@ window.BlueScene = (() => {
     }
     g.restore();
   }
+  // Slide dust puffs, tinted per district (team art).
+  const dustColours=[['#8b91a1','#c0b3ad'],['#9a8d9f','#d2bac3'],['#739594','#bbc7b7'],['#aa9380','#dbc2a0']];
+  function paintDust(g,puffs,stage){
+    const [shade,light]=dustColours[stage]||dustColours[0];
+    g.save();
+    for(const e of puffs){
+      if(e.kind!=='dust')continue;
+      const age=1-Math.max(0,e.ttl)/e.life;
+      const x=Math.round(e.x),y=Math.round(e.y),r=2+Math.floor(age*5)+e.variant;
+      g.globalAlpha=.88*(1-age);g.fillStyle=shade;
+      g.fillRect(x-r,y-r,r*2+2,r);g.fillRect(x-r*2,y-r+1,r+2,r-1);
+      g.fillStyle=light;g.fillRect(x-r,y-r-2,r+1,2);
+      g.fillRect(x-r*2-4,y-r*(1+e.variant),2,2);
+    }
+    g.restore();
+  }
   // Heart-break effect for a lost life. k runs 0 -> 1: the heart cracks, then its halves fall apart and fade.
+  // Flatline: the runner topples backwards onto the street (red hurt tint), then a tombstone skull rises out of them.
+  function deadRunner(g,run,actor,img){
+    const d=run.death,k=Math.min(1,d.elapsed/.45),fall=k*k,ground=d.y,lift=d.air*(1-fall);
+    g.save();g.translate(d.x,ground-lift);g.rotate(-fall*Math.PI/2);
+    g.filter='sepia(1) saturate('+(6-4*k)+') hue-rotate(-50deg) brightness('+(1-.35*k)+')';
+    if(actor)BlueRunner.pose(g,actor,0,0,0,0,1,false);else if(img)model(g,img,0,0,61);
+    g.restore();
+    if(d.elapsed>.3&&d.elapsed<4.1)tombSkull(g,d.x0,ground-30,Math.min(1,(d.elapsed-.3)/3.8));
+  }
+  function tombSkull(g,x,y,k){
+    // Floats from where the runner fell to above the top of the screen, fading out steadily on the way up.
+    const pop=Math.min(1,k*12),scale=.55+.45*pop,rise=(y+50)*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)*.35+(y+50)*k*.65,fade=Math.max(0,1-Math.pow(k,1.3));
+    g.save();g.globalAlpha=fade;g.translate(x,y-rise);g.rotate(Math.sin(k*9)*.06*(1-k));g.scale(scale,scale);
+    // Headstone: rounded top, neon red edge.
+    g.beginPath();g.moveTo(-17,16);g.lineTo(-17,-10);g.arc(0,-10,17,Math.PI,0);g.lineTo(17,16);g.closePath();
+    g.fillStyle='#2a1218';g.shadowColor='#ff2b3a';g.shadowBlur=16;g.fill();g.lineWidth=2.5;g.strokeStyle='#ff3b4f';g.stroke();
+    g.shadowBlur=0;g.fillStyle='#ff3b4f';g.fillRect(-19,14,38,5);
+    g.restore();
+    // Skull on the stone, drawn with the same skull as a lost patient.
+    g.save();g.globalAlpha=fade;g.translate(x,y-rise);g.scale(scale,scale);
+    g.fillStyle='#ffd9dd';g.shadowColor='#ff2b3a';g.shadowBlur=8;const s=8;
+    g.beginPath();g.arc(0,-6,s,Math.PI*.95,Math.PI*.05);g.lineTo(s*.62,-6+s*.95);g.lineTo(-s*.62,-6+s*.95);g.closePath();g.fill();
+    g.shadowBlur=0;g.fillStyle='#2a1218';g.beginPath();g.arc(-s*.4,-6+s*.05,s*.27,0,Math.PI*2);g.arc(s*.4,-6+s*.05,s*.27,0,Math.PI*2);g.fill();
+    g.beginPath();g.moveTo(0,-6+s*.35);g.lineTo(-s*.12,-6+s*.58);g.lineTo(s*.12,-6+s*.58);g.closePath();g.fill();
+    g.fillStyle='#ffd9dd';g.font='bold 7px Orbitron, monospace';g.textAlign='center';g.fillText('RIP',0,12);
+    g.restore();
+  }
+  // Main menu: one crew member running in place with the team rig (feet at x,y).
+  function menuRunner(g,index,x,y,phase,scale){
+    const c=C.CHARACTERS[index%C.CHARACTERS.length],r=rig(c,C.SKINS[0]);if(!r||!window.BlueRunner)return false;
+    const step=Math.sin(phase),bob=Math.abs(step)*3;
+    g.save();g.translate(x,y);g.scale(scale,scale);
+    g.fillStyle='#00000066';g.beginPath();g.ellipse(0,1,17,3,0,0,Math.PI*2);g.fill();
+    BlueRunner.pose(g,r,0,-bob,step,0,1,false);g.restore();return true;
+  }
+  // Patient lost: a red skull pops up over them, glows, then cracks and fades (matches the heart break).
+  function skull(g,x,y,k){
+    const pop=Math.min(1,k*5),s=13*(.6+.4*pop),crack=Math.max(0,(k-.35)/.65);
+    g.save();g.globalAlpha=1-Math.max(0,(k-.6)/.4);g.translate(x,y);
+    g.fillStyle='#ff3b4f';g.shadowColor='#ff2b3a';g.shadowBlur=12;
+    g.beginPath();g.arc(0,0,s,Math.PI*.95,Math.PI*.05);g.lineTo(s*.62,s*.95);g.lineTo(-s*.62,s*.95);g.closePath();g.fill();
+    g.shadowBlur=0;g.fillStyle='#14060a';
+    g.beginPath();g.arc(-s*.4,s*.05,s*.27,0,Math.PI*2);g.arc(s*.4,s*.05,s*.27,0,Math.PI*2);g.fill();
+    g.beginPath();g.moveTo(0,s*.35);g.lineTo(-s*.12,s*.58);g.lineTo(s*.12,s*.58);g.closePath();g.fill();
+    for(const t of [-.3,0,.3])g.fillRect(s*t-1,s*.72,2,s*.25);
+    if(crack>0){g.strokeStyle='#14060a';g.lineWidth=2;g.beginPath();g.moveTo(s*.1,-s);g.lineTo(-s*.05,-s*.55*crack);g.lineTo(s*.15,-s*.2*crack);g.stroke();}
+    g.restore();
+  }
   function heartBreak(g,x,y,k){
     const s=11, crack=Math.min(1,k*3), apart=Math.max(0,(k-.3)/.7);
     g.save();g.globalAlpha=1-Math.max(0,(k-.55)/.45);
@@ -381,5 +451,5 @@ window.BlueScene = (() => {
     }
     g.restore();
   }
-  return {art,street,machines,boostIcon,portrait,outfit,model,paint};
+  return {art,street,machines,boostIcon,portrait,outfit,model,paint,drawPatient,menuRunner};
 })();

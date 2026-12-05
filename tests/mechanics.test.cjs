@@ -35,13 +35,13 @@ test('R12 lang default and FLATLINED',()=>{assert.equal(C.freshProfile().lang,'e
 test('R13 dash cooldown counts real time, even during slow-motion',()=>{const r=road();r.dash();r.slowmo=1;tick(r,2.02);assert.equal(r.cooldown,0);});
 
 test('flatline from the pause menu ends the run as a loss',()=>{const r=road();r.pause();assert.equal(r.state,'paused');r.abandon();assert.equal(r.state,'lost');assert.equal(r.lives,0);r.abandon();assert.equal(r.state,'lost');});
-test('speed ramps logarithmically: 50 km/h at the start, 70 km/h at 2 minutes, then slower growth to 10 minutes',()=>{
+test('speed ramps logarithmically: 65 km/h at the start, 85 km/h at 2 minutes, then slower growth to 10 minutes',()=>{
   const r=new C.Run(C.freshProfile(),C.seeded(9),()=>{},0);const kmh=v=>v*C.METRES_PER_PIXEL*3.6;
-  near(kmh(r.velocity),50,.01,'starts at 50 km/h');near(kmh(r.paceAt(120)),70,.01,'70 km/h at 2 minutes');
-  near(kmh(r.paceAt(900)),kmh(r.paceAt(600)),.001,'holds after 10 minutes');assert.ok(kmh(r.paceAt(600))>80&&kmh(r.paceAt(600))<90,'about 85 km/h at 10 minutes');
+  near(kmh(r.velocity),65,.01,'starts at 65 km/h');near(kmh(r.paceAt(120)),85,.01,'85 km/h at 2 minutes');
+  near(kmh(r.paceAt(900)),kmh(r.paceAt(600)),.001,'holds after 10 minutes');assert.ok(kmh(r.paceAt(600))>95&&kmh(r.paceAt(600))<105,'about 100 km/h at 10 minutes');
   assert.ok(r.paceAt(30)-r.paceAt(0)>r.paceAt(120)-r.paceAt(90),'grows fastest at the start');
   for(let t=0;t<600;t+=30)assert.ok(r.paceAt(t+30)>r.paceAt(t),'always increasing before 10 minutes');
-  near(kmh(new C.Run(C.freshProfile(),C.seeded(9),()=>{},3).paceAt(120)),70,.01,'same curve in every district');
+  near(kmh(new C.Run(C.freshProfile(),C.seeded(9),()=>{},3).paceAt(120)),85,.01,'same curve in every district');
 });
 test('any obstacle hit costs one heart, halves speed for 1 s and gives 2 s of invincibility',()=>{
   const r=road();r.impact(false);assert.equal(r.lives,2,'obstacle costs a heart');assert.equal(r.protection,2);assert.ok(r.hurtFlash>0&&r.heartBreak>0,'flash and heart-break start');
@@ -107,7 +107,7 @@ test('net doors: blue at least every minute, red at least every 2 minutes, red i
 });
 test('patients are one of two people, and a saved patient stays on the road to get up and wave',()=>{
   const r=road();r.spawnPatient(r.player.x,false,'pulse');assert.ok([0,1].includes(r.patient.person));
-  r.interact();r.success();assert.ok(r.recovered,'saved patient recovers in the world');assert.equal(r.recovered.elapsed,0);
+  r.interact();r.success();assert.ok(r.recovered,'saved patient recovers in the world');assert.ok(r.recovered.elapsed>=.6,'already standing and waving in the world');
   tick(r,.6);assert.ok(r.recovered.elapsed>.5,'recovery animation advances');tick(r,9);assert.equal(r.recovered,null,'cleared once off screen or done');
 });
 test('power reroute: 4x4, starts broken, always solvable by restoring the route',()=>{
@@ -129,4 +129,50 @@ test('implant energy: picking a source then a target moves 10 EU; the total stay
   const r=road();r.spawnPatient(r.player.x,false,'energy');r.interact();const e=r.puzzle.energy;
   const src=e.cur.findIndex(c=>c>=10),dst=(src+1)%4,before=e.cur.slice();r.input(src);assert.equal(e.src,src);r.input(dst);
   assert.equal(e.cur[src],before[src]-10);assert.equal(e.cur[dst],before[dst]+10);assert.equal(e.cur.reduce((a,c)=>a+c,0),120);
+});
+test('slide animation: the pose eases in and out with a spring, and sliding kicks up dust',()=>{
+  const r=road();r.down(true);tick(r,.05);assert.ok(r.slidePose>0&&r.slidePose<1.05,'easing in');tick(r,.4);near(r.slidePose,1,.02,'fully low');
+  assert.ok(r.course.effects.some(e=>e.kind==='dust'),'dust while sliding');
+  r.down(false);tick(r,.5);near(r.slidePose,0,.02,'back upright');
+});
+test('only six puzzles rotate: the five Mind Over Matter puzzles and Vein Connect',()=>{
+  const r=road();const kinds=new Set();
+  for(let i=0;i<30;i++){r.patient=null;r.nextPatientAt=r.course.scroll;r.dispatchPatient();kinds.add(r.patient.kind);}
+  assert.deepEqual([...kinds].sort(),['blood','circuit','energy','maze','pulse','vein']);
+});
+test('patients spawn beyond the right edge of the screen',()=>{
+  const r=road();r.nextPatientAt=r.course.scroll;r.dispatchPatient();assert.ok(r.patient.x>960,'off screen: '+r.patient.x);
+});
+test('net doors: the first blue door comes within 60 s of real play, puzzles included, and scrolls in from off screen',()=>{
+  const r=road();let door=null;
+  for(let i=0;i<60*61&&!door;i++){r.update(1/60);r.lives=3;if(r.state==='puzzle')r.puzzle.left=Math.max(r.puzzle.left,1);if(r.door)door={...r.door};}
+  assert.ok(door,'a door spawned');assert.ok(door.x>900,'spawned at the right edge: '+door.x);
+});
+test('vein connect: random boards; light 5x5 with 3 vessels, critical 6x6 with 4; every board is solvable',()=>{
+  const seen=new Set();
+  for(let i=1;i<=40;i++){const [n,k]=i%2?[5,3]:[6,4];const b=C.veinBoard(C.seeded(31*i),n,k);
+    assert.equal(b.size,n);assert.equal(b.pairs.length,k);assert.equal(b.solution.flat().length,n*n);assert.equal(new Set(b.solution.flat()).size,n*n);
+    assert.ok(b.solution.every(s=>s.length>=4));seen.add(JSON.stringify(b.pairs));
+    let won=false;for(const path of b.solution)for(const c of path)won=C.traceVein(b,c,c!==path[0])||won;assert.ok(won,'solution completes the board');}
+  assert.ok(seen.size>=36,'boards vary: '+seen.size+' distinct of 40');
+});
+test('vein connect: pressing the loose end of an unfinished vessel picks it up and drawing continues from there',()=>{
+  const b=C.veinBoard(C.seeded(5),5,3),path=b.solution[0];
+  C.traceVein(b,path[0]);C.traceVein(b,path[1],true);C.traceVein(b,path[2],true);
+  C.traceVein(b,b.solution[1][0]);assert.equal(b.active,1,'switched to another vessel');
+  C.traceVein(b,path[2]);assert.equal(b.active,0,'grabbed the loose end');C.traceVein(b,path[3],true);assert.deepEqual(b.paths[0],path.slice(0,4));
+});
+test('pulse light: the green zone narrows after each hit; 3 tries, and a miss keeps progress',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'pulse');r.interact();const q=r.puzzle,full=r.stats.window;
+  const at=phase=>{q.elapsed=(Math.floor(q.elapsed/q.period)+1+phase)*q.period;};
+  at(.62);r.input(0);assert.equal(q.hits,1);near(r.pulseWindow(),full*.75,1e-9,'narrower after 1 hit');
+  at(.62);r.input(0);near(r.pulseWindow(),full*.55,1e-9,'narrower after 2 hits');
+  at(.1);r.input(0);assert.equal(q.hits,2,'miss keeps progress');at(.1);r.input(0);assert.equal(r.state,'puzzle','2 misses still alive');
+  at(.1);r.input(0);assert.equal(r.state,'running','third miss ends treatment');
+});
+test('pulse critical: three in a row with only 1 miss allowed, full-width zone',()=>{
+  const r=road();r.spawnPatient(r.player.x,true,'pulse');r.interact();const q=r.puzzle,full=r.stats.window;
+  const at=phase=>{q.elapsed=(Math.floor(q.elapsed/q.period)+1+phase)*q.period;};
+  at(.62);r.input(0);near(r.pulseWindow(),full,1e-9,'zone stays full');at(.1);r.input(0);assert.equal(q.hits,0,'miss resets the run of hits');assert.equal(r.state,'puzzle');
+  at(.1);r.input(0);assert.equal(r.state,'running','second miss ends treatment');
 });
