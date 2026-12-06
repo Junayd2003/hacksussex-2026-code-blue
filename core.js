@@ -526,8 +526,8 @@
       if(t>=1.95){p.x=px;p.y=FLOOR;p.grounded=true;p.vy=0;this.state='running';this.heliLeave={t:0,x0:hx,y0:low,heli:{x:hx,y:low,vx:0,thrust:.85,dust:true}};this.intro=null;this.notify('spawned');}
     }
     // Power-ups (boost now, any future ones) never spawn during a red or blue net trial.
-    // A failed try or wrong input in a puzzle costs 0.5 s of treatment time.
-    penalty(key) { if(this.puzzle)this.puzzle.left=Math.max(0,this.puzzle.left-.5); this.notify(key); }
+    // A failed try or wrong input in a puzzle costs 1 s of treatment time.
+    penalty(key) { if(this.puzzle)this.puzzle.left=Math.max(0,this.puzzle.left-1); this.notify(key); }
     // No boost while a net door is on screen or its timed event is running.
     get powerupsAllowed() { return !this.netRun && !this.door; }
     clearBoosts() { this.course.pickups=this.course.pickups.filter(p=>p.kind!=='boost'); }

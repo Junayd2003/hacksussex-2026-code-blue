@@ -487,7 +487,7 @@
   // Wrong input in a puzzle: the puzzle area shakes with a red edge; the patient flinches and flashes red.
   function wrongFeedback(){
     if(page!=='puzzle')return;
-    const secs=$('seconds');if(secs&&!profile.reduced){const pop=document.createElement('span');pop.className='time-pop';pop.textContent='−0.5 s';secs.parentElement.style.position='relative';secs.parentElement.append(pop);setTimeout(()=>pop.remove(),900);}
+    const secs=$('seconds');if(secs&&!profile.reduced){const pop=document.createElement('span');pop.className='time-pop';pop.textContent='−1 s';secs.parentElement.style.position='relative';secs.parentElement.append(pop);setTimeout(()=>pop.remove(),900);}
     for(const el of [panel.querySelector('.instruments'),panel.querySelector('.bedside')]){if(!el)continue;el.classList.remove('wrong');void el.offsetWidth;el.classList.add('wrong');}
     clearTimeout(wrongFeedback.timer);wrongFeedback.timer=setTimeout(()=>panel.querySelectorAll('.wrong').forEach(el=>el.classList.remove('wrong')),520);
   }

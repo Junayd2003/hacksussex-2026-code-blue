@@ -165,7 +165,7 @@ The references were captured from the Google Doc in Chrome because the doc is to
 - **Basic movement is not an ability.** Jump, double jump, slide and ground pound stay available during world effects.
 - The HUD dash icon greys out and is struck through while abilities are locked.
 - **No power-ups around net doors (5–6 Dec).** From the moment a red or blue door appears, through its timed event, no boost (or any future power-up) spawns, and any boost on the road is removed when the door appears. Every power-up spawn must check `powerupsAllowed` in `core.js`.
-- **Wrong tries cost time (6 Dec).** A failed try or wrong input in a puzzle (missed beat, maze wall, energy source too low, valve at its limit) takes 0.5 s off the treatment timer.
+- **Wrong tries cost time (6 Dec).** A failed try or wrong input in a puzzle (missed beat, maze wall, energy source too low, valve at its limit) takes 1 s off the treatment timer (raised from 0.5 s on 6 Dec).
 - **Critical saves heal (5 Dec).** Saving a critical patient always gives 1 heart back (up to 5). Light saves keep the random chance.
 - **Treatment timers shortened (5 Dec):** Pulse Match 12 s, Power Reroute 15 s, Vein Connect 15 s (critical 6x6: 22 s), Neural Maze 8 s, Blood Flow 12 s, Energy Balance 18 s. The decoder upgrade still adds 1.5 s per level. These replace the times in the section 3 table.
 - **Patients never spawn on an obstacle (5 Dec).** A street patient's spawn shifts right until the ground is clear.

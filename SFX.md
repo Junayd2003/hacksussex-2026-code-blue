@@ -139,7 +139,7 @@ case 'coin': ... play('coin', .3); break;   // instead of beep(1175, ...)
 - **Loudness:** some cues fire very often (`coin`, `step`, `jump`), so keep those quiet and short. Hits, `healed`, `lost` and the flatline strike can be bigger.
 - **Theme:** cyberpunk paramedic. Think neon, synths, glitchy digital UI, heart-monitor beeps for the pulse puzzle, and a heavy glitchy hit for the flatline.
 - **Pause:** the game pauses during puzzles and menus. Longer sounds aren't cut off automatically, so keep that in mind for music.
-- **Music sourcing:** We can use original music or existing tracks licensed for free use and distribution with the game. For each external track, record the title, artist, source link and licence, and include any required attribution in the game credits.
+- **Music sourcing:** music is either **made by the team** or **copyright-free**: public domain / CC0, or a licence that clearly allows free use and redistribution inside a game (for example CC BY, with credit). Avoid anything marked non-commercial-only, no-derivatives or "for personal use". For each external track, record the title, artist, source link and licence in a credits list, and include any required attribution in the game credits. **Check the HackSussex jam rules first:** they ask for game content to be made during the jam, so confirm with the organisers that pre-made, freely licensed music is allowed before shipping it.
 
 ## 7. Where things are
 
