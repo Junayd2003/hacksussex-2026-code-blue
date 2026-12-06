@@ -109,7 +109,7 @@ A first visit to the regular localhost address starts with 0 Khrome, no purchase
 
 Regular play uses a browser profile and a server wallet under `.players/`. Earnings and purchases use the wallet associated with that browser and address. Pending transactions can retry after reconnecting. Purchases use the server's price list. The browser also saves crew, loadout, district progress and preferences.
 
-By default a new server boot starts a fresh regular session while retaining language, motion and sound preferences. Regular play also resets the displayed best distance when the game page loads. To keep the wallet and progression across server restarts, launch with `CODE_BLUE_KEEP_PROGRESS=1 npm start`. Opening `index.html` directly uses browser storage. The `?playtest=1` URL uses its own browser save, unlocks maps, outfits and abilities, and bypasses the regular wallet.
+By default a new server boot starts a fresh regular session while retaining language, motion and sound preferences. Regular play also resets the displayed best distance when the game page loads. To keep the wallet and progression across server restarts, launch with `CODE_BLUE_KEEP_PROGRESS=1 npm start`. Opening `index.html` directly uses browser storage. The team playtest uses its own browser save, unlocks maps, outfits and abilities, and bypasses the regular wallet. It only works through the local server with the team's private key (`.playtest-key` file or `CODE_BLUE_PLAYTEST_KEY`, never committed): the server prints the `?playtest=<key>` link at startup. Without the key, or when opening `index.html` directly, the playtest stays locked.
 
 ## Verification and maintenance
 

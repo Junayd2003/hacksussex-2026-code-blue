@@ -10,6 +10,13 @@ const boot=keep?'keep':require('node:crypto').randomBytes(8).toString('hex');
 const walletRoot=process.env.CODE_BLUE_PLAYERS || path.join(root,'.players');
 const walletDirectory=keep?walletRoot:path.join(walletRoot,'boot-'+boot);
 const port = Number(process.env.PORT) || 4173;
+// The all-unlocked team playtest needs a secret key that is never committed: set CODE_BLUE_PLAYTEST_KEY, or put the
+// key in an untracked .playtest-key file. Without a key the playtest is switched off. ?playtest=<key> unlocks it.
+const crypto=require('node:crypto');
+let playtestKey=(process.env.CODE_BLUE_PLAYTEST_KEY||'').trim();
+if(!playtestKey){try{playtestKey=fs.readFileSync(path.join(root,'.playtest-key'),'utf8').trim();}catch{}}
+const keyHash=k=>crypto.createHash('sha256').update(String(k)).digest();
+const playtestAllowed=given=>!!playtestKey&&!!given&&crypto.timingSafeEqual(keyHash(given),keyHash(playtestKey));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.ttf': 'font/ttf', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
 http.createServer((req, res) => {
   if(req.url==='/api/wallet'){walletRequest(req,res,walletDirectory);return;}
@@ -22,7 +29,11 @@ http.createServer((req, res) => {
   if (!publicFile) { res.writeHead(403); res.end(); return; }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end('Not found'); return; }
-    if(relative==='index.html')data=Buffer.from(String(data).replace('<head>','<head>\n  <meta name="codeblue-boot" content="'+boot+'">'));
+    if(relative==='index.html'){
+      const given=new URL(req.url,'http://localhost').searchParams.get('playtest');
+      const tags='<meta name="codeblue-boot" content="'+boot+'">'+(playtestAllowed(given)?'\n  <meta name="codeblue-playtest" content="1">':'');
+      data=Buffer.from(String(data).replace('<head>','<head>\n  '+tags));
+    }
     const headers = { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' };
     if (relative.startsWith('assets/audio/')) {
       headers['Accept-Ranges'] = 'bytes';
@@ -43,5 +54,5 @@ http.createServer((req, res) => {
 }).listen(port, '127.0.0.1', () => {
   const url = `http://127.0.0.1:${port}/`;
   console.log(`CODE BLUE: Trauma Run → ${url}  (${keep?'keeping progress':'fresh start, boot '+boot})`);
-  console.log(`Unlocked team demo → ${url}?playtest=1`);
+  console.log(playtestKey?`Unlocked team demo → ${url}?playtest=${encodeURIComponent(playtestKey)}`:'Team demo locked (no playtest key set)');
 });
