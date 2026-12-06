@@ -4,6 +4,12 @@ An endless rescue runner set in four cyberpunk districts. You play a street medi
 
 ![The lobby overlooking Rainline 07, with the crew, district selector and Run button](docs/images/lobby.jpg)
 
+## Gameplay video
+
+[![Watch the CODE BLUE gameplay video on YouTube](https://img.youtube.com/vi/QcQWYpVNvlE/hqdefault.jpg)](https://www.youtube.com/watch?v=QcQWYpVNvlE)
+
+[Watch the gameplay video on YouTube](https://www.youtube.com/watch?v=QcQWYpVNvlE)
+
 ## Play locally
 
 With [Node.js](https://nodejs.org/) installed, open a terminal in the game folder and run the following command.
