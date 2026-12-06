@@ -91,7 +91,7 @@ You start with three lives.
 
 If you leave the game window, both gameplay and puzzle timers are paused.
 
-Use the musical note button to toggle background music and sound effects.
+Use the speaker button to mute or unmute the game. Settings has separate Music and Effects sliders, initially 60 and 15 out of 100. Each district loops its own MaouDamashii track, including during treatment. See [the audio guide](SFX.md) for track credits and effect names.
 
 ## Personal Wallet and Saving
 

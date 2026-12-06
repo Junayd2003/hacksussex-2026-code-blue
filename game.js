@@ -11,6 +11,7 @@
   if(bootId&&bootId!=='keep'&&!playtest&&storage){try{
     if(storage.getItem('codeblue.boot')!==bootId){
       const old=C.load(storage,saveKey).profile,fresh=C.freshProfile();fresh.lang=old.lang;fresh.muted=old.muted;fresh.reduced=old.reduced;
+      fresh.musicVolume=old.musicVolume;fresh.effectsVolume=old.effectsVolume;
       for(const k of Object.keys(storage))if(k.startsWith('codeblue.deposit.')||k.startsWith('codeblue.buy.')||k==='codeblue.player.key')storage.removeItem(k);
       C.save(storage,fresh,saveKey);storage.setItem('codeblue.boot',bootId);
     }}catch(_){}}
@@ -27,13 +28,14 @@
     document.title += ' · Playtest';
     document.querySelector('.brand').href = location.href;
   }
+  const sound=createBlueAudio(profile,$('scoreMusic'));
   const t=key=>BlueText[key][profile.lang==='en'?1:0];
   const character=()=>C.CHARACTERS.find(c=>c.id===profile.selected);
   const costume=()=>profile.equipped[profile.selected]||'base';
   const name=c=>profile.lang==='ko'?c.ko:c.name;
   const modal=$('dialog'), panel=$('panel');
   let heartGainDue=0, livesShown=null, dashWasReady=null, marketTab='maps', marketCrew=null, veinHold=false, swallowSpace=false, openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
-  let storageIssue=loaded.warning?'readFail':'', audio=null, bassTick=0, bassStep=0;
+  let storageIssue=loaded.warning?'readFail':'', nextFootstep=0;
   const held=new Set(), walking=new Set(), sprintButtons=new Set();
   let stick=0, selectedStage=profile.stage, chapterTime=0, leg=0;
   const localName=pair=>pair[profile.lang==='en'?1:0];
@@ -76,17 +78,17 @@
     $('chapter').hidden=true;
   }
   function save() { storageIssue=C.save(storage,profile,saveKey)?'':'badSave'; }
-  function beep(freq,length=.11,shape='triangle',volume=.045) {
-    if(profile.muted||!audio||audio.state!=='running') return;
-    const oscillator=audio.createOscillator(), gain=audio.createGain(), time=audio.currentTime;
-    oscillator.type=shape; oscillator.frequency.value=freq;
-    gain.gain.setValueAtTime(.001,time);gain.gain.exponentialRampToValueAtTime(volume,time+.012);
-    gain.gain.exponentialRampToValueAtTime(.001,time+length);
-    oscillator.connect(gain);gain.connect(audio.destination);oscillator.start(time);oscillator.stop(time+length);
+  const scoreGains={mixLobby:.70,mixDistrict:.90};
+  function syncScore() {
+    if(!run){sound.scene('menu',scoreGains.mixLobby);return;}
+    if(run.state==='lost'||run.state==='won'){sound.scene(null,0);return;}
+    const treating=run.state==='puzzle'||['intro','recovery','failed'].includes(page);
+    const level=run.state==='paused' && !treating ? 0 : scoreGains.mixDistrict;
+    sound.scene(C.stages[run.stageIndex].id,level,run.boost>0&&!treating?1.065:1);
   }
-  function unlockAudio(){
-    if(profile.muted)return;
-    try { audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{}); } catch (_) {}
+  // Browsers permit playback only after a user gesture.
+  for(const type of ['pointerdown','keydown','click']){
+    document.addEventListener(type,()=>sound.unlock(),{capture:true,passive:true});
   }
   // District dropdown on the main menu.
   // District picker: full-screen sideways row of big district cards over a blurred menu.
@@ -151,7 +153,7 @@
     stopDeathFx();const title=$('deathTitle'),flash=$('death').querySelector('.death-flash');
     const later=(ms,fn)=>deathTimers.push(setTimeout(fn,ms));
     if(profile.reduced){title.classList.add('cracked');return;}
-    later(2250,()=>{title.classList.add('struck','cracked');flash?.classList.remove('strike','blip');void flash?.offsetWidth;flash?.classList.add('strike');beep(70,.35,'sawtooth',.06);});
+    later(2250,()=>{title.classList.add('struck','cracked');flash?.classList.remove('strike','blip');void flash?.offsetWidth;flash?.classList.add('strike');sound.effect('fracture');});
     const burst=()=>{
       if($('death').hidden)return;
       const kind=['glitch-a','glitch-b','glitch-c'][Math.floor(Math.random()*3)];title.classList.add(kind);
@@ -168,6 +170,9 @@
     document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
     document.querySelectorAll('.lang').forEach(e=>{e.textContent=profile.lang==='ko'?'EN':'한국어';e.setAttribute('aria-label',t('lang'));});
     document.querySelector('.settings-gear')?.setAttribute('aria-label',t('settings'));
+    const toggle=$('soundToggle'), soundAction=t(profile.muted?'soundOn':'soundOff');
+    toggle.setAttribute('aria-label',soundAction);toggle.setAttribute('title',soundAction);
+    toggle.setAttribute('aria-pressed',String(!profile.muted));
     $('close').setAttribute('aria-label',t('close'));$('pause').setAttribute('aria-label',t('pause'));
     $('world').setAttribute('aria-label',t('pitch'));
     routeCards();lobby(); if(page) render(); hud();if(run)chapter();
@@ -224,7 +229,7 @@
     if(!tut||!run?.tutorial||tut.busy)return;
     if(key==='patientLost'&&TUT_STEPS[tut.i]?.[0]==='healed'){run.tutorialPatient();return;}
     if(key!==TUT_STEPS[tut.i]?.[0])return;
-    tut.busy=true;showTut(true);beep(880,.12,'sine',.03);
+    tut.busy=true;showTut(true);sound.effect('link');
     setTimeout(()=>{if(!tut)return;tut.busy=false;tut.i++;showTut();
       tut.spawn=0;const next=TUT_STEPS[tut.i]?.[0];
       if(next==='healed')run?.tutorialPatient();else if(next)run?.tutorialSpawn(next);
@@ -242,7 +247,7 @@
     else if(tut.phase==='menu'){tut.phase='count';tut.t=0;}
     else if(tut.phase==='count'){
       const n=3-Math.floor(tut.t/.8),label=n>0?String(n):t('tGo'),box=$('countdown');
-      if(box.dataset.v!==label){box.dataset.v=label;box.textContent=label;box.hidden=false;box.classList.toggle('go',n<=0);box.classList.remove('tick');void box.offsetWidth;box.classList.add('tick');beep(n>0?520:880,n>0?.12:.25,'square',.03);}
+      if(box.dataset.v!==label){box.dataset.v=label;box.textContent=label;box.hidden=false;box.classList.toggle('go',n<=0);box.classList.remove('tick');void box.offsetWidth;box.classList.add('tick');sound.effect(n>0?'tick':'go');}
       // End of the tutorial: fade to black, swap to the real run underneath, fade back in.
       if(tut.t>=3.1&&!tut.swapping){tut.swapping=true;const play=$('play');play.classList.remove('fade-in');play.classList.add('fade-out');
         setTimeout(()=>{box.hidden=true;delete box.dataset.v;start();play.classList.remove('fade-out');void play.offsetWidth;play.classList.add('fade-in');setTimeout(()=>play.classList.remove('fade-in'),700);},420);}
@@ -255,7 +260,7 @@
   function start(seed){
     $('record').hidden=true;
     tut=null;$('tutorial').hidden=true;$('countdown').hidden=true;
-    hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;dashWasReady=null;livesShown=null;heartGainDue=0;previous=performance.now();unlockAudio();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
+    hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;dashWasReady=null;livesShown=null;heartGainDue=0;previous=performance.now();nextFootstep=75;sound.unlock();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
     // From the menu: UI fades out, the game view fades in over the district art, then the HUD fades in.
     const fromMenu=!$('poster').hidden&&!profile.reduced,poster=$('poster'),play=$('play');
     if(fromMenu){poster.classList.add('leaving');play.hidden=false;play.classList.add('entering');
@@ -263,7 +268,7 @@
     else{poster.hidden=true;poster.classList.remove('leaving');play.hidden=false;}
     if(!profile.reduced)run.beginIntro();
     resize();document.activeElement?.blur?.();navLock(true);
-    hud();lobby();beep(330);$('pause').focus({preventScroll:true});
+    hud();lobby();sound.effect('dispatch');$('pause').focus({preventScroll:true});
   }
   function home(){
     tut=null;$('tutorial').hidden=true;$('countdown').hidden=true;
@@ -280,41 +285,46 @@
     previous=performance.now();run.resume();if(run.state==='puzzle')open('puzzle');else dismiss();hud();
   }
   function toast(key){message=key;messageTime=2.1;}
-  function event(key){
+  const eventCues={
+    doubleJump:'double',dash:'dash',slide:'slide',land:'land',fragile:'fragile',platformDrop:'drop',streetDrop:'drop',
+    pound:'pound',poundLand:'slam',stagger:'impact',shotHit:'shot-hit',incident:'incident',coin:'coin',boost:'boost',
+    warning:'warning',shot:'shot',doorSlow:'door-slow',netRun:'net-in',netRunEnd:'net-out',puzzle:'triage',
+    beat:'beat',step:'step',veinLinked:'link',bump:'bump',miss:'wrong',wrong:'wrong',retry:'retry',
+    healed:'healed',lifeUp:'life',criticalLost:'patient-lost',lightLost:'patient-lost',patientLost:'patient-lost',
+    ability:'boost',parry:'link',warped:'net-in',bomb:'slam',
+    vaultClear:'healed',vaultLost:'retry',lost:'flatline',won:'healed'
+  };
+  const turnCues={blood:'valve',energy:'module',wave:'wave'};
+  function playEventSound(key){
+    if(key==='jump'){if(run?.airJump)sound.effect('jump');return;}
+    if(key==='turn'){sound.effect(turnCues[run?.puzzle?.kind]||'turn');return;}
+    if(eventCues[key])sound.effect(eventCues[key]);
+  }
+  function event(key,cause){
     tutorialEvent(key);
+    if(key==='lost' && cause)playEventSound(cause);
+    playEventSound(key);
     switch(key){
       case 'save': save();lobby();return;
-      case 'puzzle':openPuzzle();beep(460);return;
-      case 'won':case 'lost':navLock(false);if(key==='lost'){if(run.newBest&&!profile.reduced)showRecord(showDeath);else showDeath();}else open('result');beep(key==='won'?780:120,.27);return;
+      case 'puzzle':openPuzzle();return;
+      case 'won':case 'lost':navLock(false);if(key==='lost'){if(run.newBest&&!profile.reduced)showRecord(showDeath);else showDeath();}else open('result');return;
       case 'healed':case 'lifeUp':case 'vaultClear':
-        recordKhrome();if(key==='vaultClear'){dismiss();toast(key);}else showRecovery(key==='lifeUp');beep(key==='lifeUp'?960:740,.24);break;
-      case 'retry':if(page==='puzzle'){showFailed();beep(155,.17);beep(98,.3,'sawtooth',.03);break;}
+        recordKhrome();if(key==='vaultClear'){dismiss();toast(key);}else showRecovery(key==='lifeUp');break;
+      case 'retry':if(page==='puzzle'){showFailed();break;}
       case 'vaultLost':case 'criticalLost':case 'lightLost':case 'patientLost':
-        dismiss();toast(key);beep(155,.17);break;
-      case 'incident':case 'stagger':case 'shotHit':toast(key);beep(100,.18);break;
-      case 'beat':case 'turn':beep(key==='beat'?600:320);break;
-      case 'step':beep(360,.04);break;
-      case 'netRun':{beep(520,.2,'sawtooth',.03);
+        dismiss();toast(key);break;
+      case 'incident':case 'stagger':case 'shotHit':toast(key);break;
+      case 'netRun':{
         // Khrome multiplier pop-up at the top middle for about 1.5 s.
         const pop=$('netPop'),n=run.netRun;pop.className='net-pop '+n.kind;pop.innerHTML='<i class="coin-glyph" aria-hidden="true"></i><span>Khrome</span><b>×'+n.khrome+'</b>';
         pop.hidden=false;void pop.offsetWidth;pop.classList.add('show');clearTimeout(pop.timer);pop.timer=setTimeout(()=>{pop.hidden=true;},1600);break;}
-      case 'netRunEnd':beep(300,.15);break;
-      case 'ability':beep(660,.12,'sawtooth',.03);break;
-      case 'parry':beep(1400,.07,'square',.025);beep(900,.12,'triangle',.03);break;
-      case 'warped':beep(220,.3,'sine',.05);break;
-      case 'bomb':beep(45,.7,'sawtooth',.1);beep(90,.4,'square',.05);break;
-      case 'bump':beep(110,.06,'square',.02);wrongFeedback(true);break;
+      case 'bump':wrongFeedback(true);break;
       case 'coin':
         recordKhrome();
         if(!profile.reduced)$('runCoins').animate([{transform:'scale(1.3)',color:'#fff'},{transform:'scale(1)',color:'#ffe3a1'}],{duration:170});
-        beep(1175,.065,'sine',.018);break;
-      // Mistake effects only for Pulse Match (missed beat) and Neural Maze (bump); other puzzles' wrong moves show nothing.
-      case 'miss':beep(175,.13);wrongFeedback(true);break;
-      case 'boost':toast('boost');beep(310,.22,'sawtooth',.024);beep(880,.28,'triangle',.04);break;
-      case 'warning':beep(440,.08,'square',.018);break;
-      case 'shot':beep(94,.07,'sawtooth',.036);break;
-      case 'jump':beep(245,.06,'sine',.025);break;
-      case 'dash':beep(130,.1,'sawtooth');break;
+        break;
+      case 'miss':wrongFeedback(true);break;
+      case 'boost':toast('boost');break;
     }
   }
   function shop(){
@@ -557,7 +567,7 @@
     requestAnimationFrame(step);
     function slam(){
       num.style.transform='';num.textContent=fmtDist(target);box.classList.add('slam');$('play').classList.add('slam');
-      beep(55,.45,'sawtooth',.08);beep(110,.2,'square',.04);
+      sound.effect('fracture');
       // Impact frame: the number inverts for a split second under a very short, dim full-screen white flash,
       // and glitch streaks shoot out sideways from the number to the left and right edges.
       box.classList.add('impact');setTimeout(()=>box.classList.remove('impact'),90);
@@ -628,7 +638,17 @@
     if(page==='puzzle')return puzzle();
     if(page==='settings'){
       const langBtn=(code,label)=>'<button class="'+(profile.lang===code?'primary':'secondary')+'" data-act="setLang" data-id="'+code+'" aria-pressed="'+(profile.lang===code)+'">'+label+'</button>';
-      panel.innerHTML=heading('settings','standby')+'<dl class="guide settings"><dt>'+t('language')+'</dt><dd><div class="actions">'+langBtn('en','English')+langBtn('ko','한국어')+'</div></dd><dt>'+t('soundLabel')+'</dt><dd><div class="actions"><button class="secondary" disabled>'+t('soundSoon')+'</button></div></dd></dl>';return;
+      const expanded=panel.querySelector('.sound-levels')?.open || false;
+      const volumeRow=(key,label)=>{
+        const n=Math.round(profile[key]*100);
+        return '<dt><label for="'+key+'">'+t(label)+'</label></dt><dd class="volume-control"><input type="range" id="'+key+'" data-volume="'+key+'" min="0" max="100" value="'+n+'" aria-valuetext="'+n+' / 100"><output for="'+key+'">'+n+' / 100</output></dd>';
+      };
+      const levelRow=(id,label)=>'<div><dt>'+label+'</dt><dd data-mix="'+id+'"></dd></div>';
+      const districtRows=C.stages.map(stage=>levelRow('mixDistrict',localName(stage.title))).join('');
+      const musicRows=levelRow('mixLobby',t('mixLobby'))+districtRows+levelRow('mixDistrict',t('mixCare'));
+      const effectRows=Object.keys(sound.effectGains).map(k=>levelRow(k,localName(BlueCueNames[k]))).join('');
+      const breakdown='<details class="sound-levels"'+(expanded?' open':'')+'><summary>'+t('mixBreakdown')+'</summary><p>'+t('mixHint')+'</p><h3>'+t('musicLevel')+'</h3><dl>'+musicRows+'</dl><h3>'+t('effectsLevel')+'</h3><dl>'+effectRows+'</dl></details>';
+      panel.innerHTML=heading('settings','standby')+'<dl class="guide settings"><dt>'+t('language')+'</dt><dd><div class="actions">'+langBtn('en','English')+langBtn('ko','한국어')+'</div></dd><dt>'+t('soundLabel')+'</dt><dd><div class="actions"><button class="secondary" data-act="sound" aria-pressed="'+(!profile.muted)+'">'+t(profile.muted?'soundOn':'soundOff')+'</button></div></dd>'+volumeRow('musicVolume','musicLevel')+volumeRow('effectsVolume','effectsLevel')+'</dl>'+breakdown; refreshMixReadouts();return;
     }
     if(page==='tutDone'){
       modal.classList.add('bedside-care');
@@ -699,9 +719,12 @@
     $('notice').textContent=messageTime>0?t(message):'';
     if(!storageIssue)$('channel').textContent=t('stage')+' 0'+(run.stageIndex+1)+' / 04 · '+localName(C.stages[run.stageIndex].title)+(run.boost>0?' · ⚡ '+run.boost.toFixed(1)+' s':'');
   }
+  const menuCues=new Set(['settings','crew','gear','market','abilityMenu','mapToggle','route','mtab','mcrew','setLang','controlsToggle','introGo','pause']);
   function action(act,id,level){
+    if(menuCues.has(act))sound.effect('menu-tap');
+    if(['close','leave','resume'].includes(act))sound.effect('back');
     if(act==='lang'){profile.lang=profile.lang==='en'?'ko':'en';save();locale();return;}
-    if(act==='sound'){profile.muted=!profile.muted;unlockAudio();beep(440);save();locale();return;}
+    if(act==='sound'){profile.muted=!profile.muted;sound.settings();sound.unlock();sound.effect('menu-tap');save();locale();return;}
     if(act==='abilityMenu'&&!run){open('abilities');const card=panel.querySelector('.ability-card[aria-pressed="true"]')||panel.querySelector('.ability-card');card?.scrollIntoView({block:'center'});card?.focus({preventScroll:true});return;}
     if(act==='crew'||act==='gear'){if(run&&['running','puzzle','paused'].includes(run.state))return;tab=act;auxiliary('shop');return;}
     if(act==='flatline'){dismiss();run?.abandon();return;}
@@ -733,15 +756,15 @@
     if(act==='tutorial'&&!run){startTutorial();return;}
     if(act==='tutGo'&&page==='tutDone'){resume();return;}
     if(act==='market'&&!run){marketCrew=marketCrew||profile.selected;open('market');return;}
-    if(act==='equipAbility'&&!run){if(C.equipAbility(profile,id)){save();beep(520);lobby();render();panel.querySelector('[data-act="equipAbility"][data-id="'+id+'"]')?.focus({preventScroll:true});}return;}
+    if(act==='equipAbility'&&!run){if(C.equipAbility(profile,id)){save();sound.effect('equip');lobby();render();panel.querySelector('[data-act="equipAbility"][data-id="'+id+'"]')?.focus({preventScroll:true});}return;}
     if(act==='abilityShop'&&!run){marketTab='abilities';open('market');return;}
     if(act==='mtab'&&page==='market'){marketTab=['skins','abilities'].includes(id)?id:'maps';render();panel.querySelector('.m-tabs [aria-selected="true"]')?.focus({preventScroll:true});return;}
     if(act==='mcrew'&&page==='market'&&C.CHARACTERS.some(c=>c.id===id)){marketCrew=id;render();panel.querySelector('.m-crew [aria-selected="true"]')?.focus({preventScroll:true});return;}
     if(act==='buy'&&!run){
       const [kind,rest]=String(id).split(':'),[who,iid]=kind==='skin'?rest.split('.'):[null,rest],price=C.PRICES[kind]?.[iid];if(!(price>0))return;
       if(C.owns(profile,kind,iid,who))return;
-      if(profile.wallet<price){beep(150,.16);const m=$('marketMsg');if(m)m.textContent=(price-profile.wallet).toLocaleString()+' '+t('mkNeed');return;}
-      if(C.buy(profile,kind,iid,who)){save();wallet?.buy(kind+':'+rest);beep(880,.2);beep(1320,.18);$('credits').textContent=profile.wallet.toLocaleString();lobby();render();
+      if(profile.wallet<price){sound.effect('denied');const m=$('marketMsg');if(m)m.textContent=(price-profile.wallet).toLocaleString()+' '+t('mkNeed');return;}
+      if(C.buy(profile,kind,iid,who)){save();wallet?.buy(kind+':'+rest);sound.effect('buy');$('credits').textContent=profile.wallet.toLocaleString();lobby();render();
         const label=kind==='map'?localName(C.stages.find(s=>s.id===iid).title):kind==='ability'?t('ab_'+iid):t(iid)+' · '+name(C.CHARACTERS.find(c=>c.id===who));const m=$('marketMsg');if(m)m.textContent=t('mkBought')+': '+label;
         panel.querySelector('.m-item.owned b')&&[...panel.querySelectorAll('.m-buy')].find(b=>!b.getAttribute('aria-disabled'))?.focus({preventScroll:true});}
       return;}
@@ -753,16 +776,16 @@
     if(act==='interact'){run?.interact();return;}
     if(['tile','beat','signal','vein','maze','valve','module','wave'].includes(act)){run?.input(Number(id||0));paintPuzzle();return;}
     if(act==='outfits'){openOutfit=openOutfit===id?null:id;shop();panel.querySelector('[data-act="outfits"][data-id="'+id+'"]')?.focus({preventScroll:true});return;}
-    if(act==='wear'){const [cid,sid]=String(id).split(':');if(!C.owns(profile,'skin',sid,cid)){marketTab='skins';marketCrew=cid;open('market');return;}if(C.equipFor(profile,cid,sid)){save();lobby();shop();beep(520);panel.querySelector('[data-act="wear"][data-id="'+id+'"]')?.focus({preventScroll:true});}return;}
+    if(act==='wear'){const [cid,sid]=String(id).split(':');if(!C.owns(profile,'skin',sid,cid)){marketTab='skins';marketCrew=cid;open('market');return;}if(C.equipFor(profile,cid,sid)){save();lobby();shop();sound.effect('equip');panel.querySelector('[data-act="wear"][data-id="'+id+'"]')?.focus({preventScroll:true});}return;}
     if(act==='select'){
-      openOutfit=id;const picked=C.selectCharacter(profile,id);if(picked)save();lobby();shop();if(picked)beep(520);
+      openOutfit=id;const picked=C.selectCharacter(profile,id);if(picked)save();lobby();shop();if(picked)sound.effect('equip');
       panel.querySelector('.crew-card[data-id="'+id+'"]')?.focus({preventScroll:true});return;
     }
     const changed=act==='select' ? C.selectCharacter(profile,id)
       : act==='equip' ? C.equipSkin(profile,id)
       : act==='level' && C.setLevel(profile,id,Number(level));
     if(changed){
-      save();lobby();shop();beep(520);
+      save();lobby();shop();sound.effect('equip');
       panel.querySelector('[data-act="'+act+'"][data-id="'+id+'"][aria-pressed="true"]')?.focus({preventScroll:true});
     }
   }
@@ -777,7 +800,7 @@
   });
   const jumpKeys=['KeyW','ArrowUp'];
   document.addEventListener('keydown',e=>{
-    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.matches?.('input[type=range]'))return;
     if(page==='intro'){if(['Space','Enter'].includes(e.code)){e.preventDefault();swallowSpace=e.code==='Space';resume();}return;}
     if(page==='puzzle'){
       // Vein Connect: WASD or arrows move the cursor; hold Space on a node and steer to draw a vessel.
@@ -818,8 +841,27 @@
   });
   document.addEventListener('keyup',e=>{if(e.code==='Space'&&run?.state==='running'&&!page)e.preventDefault();
     if(e.code==='Space'&&(swallowSpace||(page==='puzzle'&&run?.puzzle?.kind==='vein'))){e.preventDefault();swallowSpace=false;veinHold=false;}held.delete(e.code);walking.delete(e.code);sprintButtons.delete(e.code);if(e.code==='KeyS'||e.code==='ArrowDown')run?.down(false);});
+  function refreshMixReadouts(){
+    for(const cell of panel.querySelectorAll('[data-mix]')){
+      const k=cell.dataset.mix;
+      const gain=Object.hasOwn(scoreGains,k) ? scoreGains[k]*profile.musicVolume : sound.effectGains[k]*profile.effectsVolume;
+      const value=profile.muted || !gain ? 0 : Math.max(1,Math.round(100*gain));
+      cell.textContent=value+' / 100';
+    }
+  }
+  panel.addEventListener('input',e=>{
+    const key=e.target.dataset.volume;
+    if(key!=='musicVolume'&&key!=='effectsVolume')return;
+    const text=e.target.value+' / 100';
+    panel.querySelector('output[for="'+key+'"]').value=text;
+    e.target.setAttribute('aria-valuetext',text);
+    profile[key]=Number(e.target.value)/100;sound.settings();refreshMixReadouts();save();
+  });
+  panel.addEventListener('change',e=>{if(e.target.dataset.volume==='effectsVolume')sound.effect('beat');});
   function suspend(){stopInput();if(run&&['running','puzzle'].includes(run.state))pause();}
-  window.addEventListener('blur',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
+  window.addEventListener('blur',()=>{sound.background(true);suspend();});
+  window.addEventListener('focus',()=>sound.background(document.hidden));
+  document.addEventListener('visibilitychange',()=>{sound.background(document.hidden);if(document.hidden)suspend();});
   window.addEventListener('pagehide',()=>{if(run)save();});
   let lastButtons=[];
   function pollPad(){
@@ -921,20 +963,19 @@
         run.move(0);
         if(run.state==='running'&&chapterTime>0){chapterTime-=dt;if(chapterTime<=0)$('chapter').hidden=true;}
         const travelling=run.state==='running';run.update(elapsedFrame,held.size>0);tutorialTick(Math.min(.05,elapsedFrame));if(travelling)elapsed+=dt;messageTime=Math.max(0,messageTime-dt);
-        if(!profile.muted){
-          bassTick-=dt;if(bassTick<=0){bassTick=run.boost>0?.21:[.36,.29,.32,.26][run.stageIndex];
-            const notes=[[55,82.41,110,82.41,65.41,98,130.81,98],[73.42,110,130.81,146.83,98,110,146.83,164.81],[65.41,98,146.83,130.81,73.42,98,110,130.81],[55,55,82.41,65.41,55,110,65.41,98]][run.stageIndex];
-            beep(notes[bassStep++%8],.23,'triangle',.023);}
+        if(travelling && run.state==='running' && run.player.grounded && !run.sliding && !run.stun && run.course.scroll>=nextFootstep){
+          nextFootstep=run.course.scroll+90;
+          sound.effect('foot');
         }
       }
       if(run.state==='lost'){run.drift(elapsedFrame);elapsed+=dt;}
       scene.paint($('world'),run,profile,elapsed,held.size>0,run.patient?t(run.patient.heavy?'heavy':'light'):'');
       hud();paintPuzzle();
     }
-    requestAnimationFrame(frame);
+    syncScore();requestAnimationFrame(frame);
   }
   scene.art.addEventListener('load',()=>{lobby();if(page==='shop')shop();});
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)profile.reduced=true;
-  locale();requestAnimationFrame(frame);
+  locale();syncScore();requestAnimationFrame(frame);
   if(new URLSearchParams(location.search).has('test'))window.__BLUE_TEST__={get run(){return run;},profile,save};
 })();

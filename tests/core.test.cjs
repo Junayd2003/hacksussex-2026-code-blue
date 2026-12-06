@@ -49,6 +49,20 @@ test('save round trip retains each wearer’s outfit, balance, gear and selected
   C.equipSkin(p,'night');C.selectCharacter(p,'kai');C.equipSkin(p,'replicant');C.setLevel(p,'magnet',2);
   assert.ok(C.save(store,p));assert.deepEqual(C.load(store).profile,p);
 });
+test('audio preferences migrate old saves and preserve silent channels', () => {
+  const defaults = C.freshProfile();
+  assert.equal(defaults.muted, false);
+  const old = C.sanitize({version:1, muted:true});
+  assert.equal(old.muted, true);
+  assert.deepEqual([defaults.musicVolume, defaults.effectsVolume], [.60, .15]);
+  assert.deepEqual([old.musicVolume, old.effectsVolume], [.60, .15]);
+  const store = memory();
+  C.save(store, {...old, muted:false, musicVolume:0, effectsVolume:.37});
+  const saved = C.load(store).profile;
+  assert.deepEqual([saved.muted,saved.musicVolume,saved.effectsVolume], [false,0,.37]);
+  assert.equal(C.sanitize({version:1, effectsVolume:12}).effectsVolume,1);
+  assert.equal(C.sanitize({version:1, musicVolume:'bad'}).musicVolume,defaults.musicVolume);
+});
 test('malformed saves and unavailable storage recover without crashing', () => {
   const store = memory(); store.setItem(C.KEY, '{oops'); assert.ok(C.load(store).warning);
   const bad = { getItem() { throw Error(); }, setItem() { throw Error(); } };

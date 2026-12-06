@@ -33,7 +33,7 @@
   function freshProfile() {
     return { version: 1, wallet: 0, earned: 0, best: 0, runs: 0, hacks: 0,
       selected: 'rian', equipped: {}, stage: 0, owned: { skin: [], map: [], ability: [] }, stageRuns: {}, ability: null,
-      upgrades: { shield: 0, magnet: 0, thruster: 0, decoder: 0 }, tutorialDone: false, muted: true, reduced: false, lang: 'en', rescued: 0, clears: 0 };
+      upgrades: { shield: 0, magnet: 0, thruster: 0, decoder: 0 }, tutorialDone: false, muted: false, musicVolume: .60, effectsVolume: .15, reduced: false, lang: 'en', rescued: 0, clears: 0 };
   }
   function sanitize(data) {
     const p = freshProfile();
@@ -58,7 +58,10 @@
     p.stage = int(data.stage ?? data.unlocked, stages.length - 1);
     if (!owns(p, 'map', stages[p.stage].id)) p.stage = 0;
     p.lang = data.lang === 'ko' ? 'ko' : 'en';
-    p.muted = data.muted !== false;
+    p.muted = data.muted === true;
+    for (const key of ['musicVolume','effectsVolume']) {
+      if (Number.isFinite(data[key])) p[key] = clamp(data[key],0,1);
+    }
     p.reduced = data.reduced === true;
     p.tutorialDone = data.tutorialDone === true;
     return p;
@@ -354,7 +357,7 @@
       if(!this.player.grounded){this.pound();return;}
       if(!this.player.support)return;
       this.fallThrough=.23;this.grace=0;this.jumpBuffer=0;
-      this.player.y+=3;this.player.vy=90;this.player.grounded=false;this.player.support=null;
+      this.player.y+=3;this.player.vy=90;this.player.grounded=false;this.player.support=null;this.notify('platformDrop');
     }
     down(held) {
       if(held && !this.downHeld){
@@ -412,7 +415,7 @@
     loseLife(key) {
       if(this.tutorial){this.notify(key);return;}
       this.lives=Math.max(0,this.lives-1);this.heartBreak=.8;
-      if(this.lives===0){this.state='lost';this.notify('lost');}
+      if(this.lives===0){this.state='lost';this.notify('lost',key);}
       else this.notify(key);
       this.notify('save');
     }
@@ -535,9 +538,17 @@
         const lit=energized(q.tiles).size;q.tiles[n]=rotate(q.tiles[n]);
         if (connected(q.tiles)) this.success(); else if(energized(q.tiles).size<lit) this.notify('wrong'); else this.notify('turn');
       } else if(q.kind==='vein') {
-        const v=q.veins;if(traceVein(v,n,dragging))this.success();
-        else if(v.blocked!=null){if(v.blocked!==v.lastBlocked){v.lastBlocked=v.blocked;this.notify('wrong');}}
-        else v.lastBlocked=null;
+        const board=q.veins, strand=board.paths[board.active], tail=strand?.at(-1);
+        if(traceVein(board,n,dragging))this.success();
+        else if(board.blocked!=null){
+          if(board.blocked!==board.lastBlocked){board.lastBlocked=board.blocked;this.notify('wrong');}
+        }else{
+          board.lastBlocked=null;
+          if(tail!==n){
+            if(strand && board.active===-1 && strand.at(-1)===n)this.notify('veinLinked');
+            else if(board.paths[board.active]?.at(-1)===n)this.notify('step');
+          }
+        }
       } else if(q.kind==='blood') {
         // n = valve*2 + (1 open, 0 close), 5% per press. Win when every organ matches its required flow.
         const b=q.blood, v=Math.floor(n/2); if(!Number.isInteger(n)||v<0||v>2) return;
@@ -554,7 +565,8 @@
       } else if(q.kind==='wave') {
         // n = slider*2 + (1 up, 0 down); sliders: amplitude, frequency, phase (0-4). Win when all three match.
         const w=q.wave, s=Math.floor(n/2); if(!Number.isInteger(n)||s<0||s>2) return;
-        w.sel=s; w.cur[s]=Math.max(0,Math.min(4,w.cur[s]+(n%2?1:-1)));
+        w.sel=s; const previous=w.cur[s];w.cur[s]=Math.max(0,Math.min(4,w.cur[s]+(n%2?1:-1)));
+        if(w.cur[s]===previous){this.notify('wrong');return;}
         if(w.cur.every((c,i)=>c===w.target[i])) this.success(); else this.notify('turn');
       } else if(q.kind==='maze') {
         // n: 0 up, 1 right, 2 down, 3 left. Damaged cells block the signal.
@@ -762,7 +774,7 @@
       if(p.grounded && p.support && !p.support.off){
         p.y+=p.support.y-supportY;
       }
-      const oldY=p.y;
+      const oldY=p.y, wasGrounded=p.grounded;
       const gravity=p.vy<0&&!jumpHeld?1720:990;
       p.vy=Math.min(this.pounding?900:650,p.vy+gravity*dt);
       p.y+=p.vy*dt;
@@ -771,13 +783,16 @@
         for(const platform of this.course.platforms){
           if(!platform.off && p.x+8>=platform.x && p.x-8<=platform.x+platform.w && oldY<=platform.y+.2 && p.y>=platform.y){
             p.y=platform.y;p.support=platform;p.grounded=true;
-            if(platform.fragile&&platform.fuse===null)platform.fuse=.68;
+            if(platform.fragile&&platform.fuse===null){platform.fuse=.68;this.notify('fragile');}
           }
         }
       }
       if(p.y>=FLOOR){p.y=FLOOR;p.grounded=true;this.toFloor=false;}
       if(p.grounded){
-        if(oldY<p.y-1 && p.vy>130)this.course.spark(p.x,p.y,'#d6d6da',6);
+        if(oldY<p.y-1 && p.vy>130){
+          this.course.spark(p.x,p.y,'#d6d6da',6);
+          if(!wasGrounded && !this.pounding)this.notify('land');
+        }
         if(this.pounding){this.pounding=false;this.course.spark(p.x,p.y,'#a5b9ff',14);this.notify('poundLand');}
         if(this.downHeld&&!this.slideLock&&this.sliding===0)this.startSlide();
         p.vy=0;this.airJump=true;this.grace=.09;if(this.jumpBuffer>0)this.launch();
