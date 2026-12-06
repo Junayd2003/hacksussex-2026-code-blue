@@ -1,5 +1,6 @@
 // Each player-facing line is paired with its English edition.
 window.BlueText = {
+  abilityReady:['능력 준비 완료','Ability ready'], netSpeed:['속도','Speed'],
   mixBreakdown:['소리별 음량','Individual sound levels'],
   mixHint:['현재 설정을 적용한 음량입니다. 0은 무음입니다.','Levels include your volume settings. Zero is silent.'],
   mixLobby:['로비 서곡','Lobby overture'], mixCare:['처치 중 음악','During treatment'],
@@ -23,7 +24,7 @@ window.BlueText = {
   thruster:['오버드라이브 셀','Overdrive cell'],thrusterInfo:['가속 아이템 지속 시간 +0.55초','+0.55 s per speed capsule'],
   decoder:['처치 타이머','Triage timer'],decoderInfo:['처치 제한 시간 +1.5초','+1.5 s per treatment'],
   light:['경상','Light'],heavy:['중상','Critical'],request:['구조 요청','Distress call'],approach:['환자에게 접근','Approach patient'],
-  treat:["환자에게 접근하세요", "Reach the patient"],ready:["자동 처치", "Contact triage"],door:['Space · 보급실 진입','Space · Enter cache'],
+  treat:["환자에게 접근하세요", "Reach the patient"],ready:["자동 처치", "Contact triage"],door:['Space · 넷 차원 진입','Space · Enter net dimension'],
   nextCall:['다음 구조 신호 탐색 중','Scanning for distress calls'],boost:["부스트 ×2", "BOOST ×2"],treatment:['현장 처치','Field triage'],
   pulse:['맥박 동기화','Pulse match'],pulseHelp:["초록 구간에서 Space를 눌러 맥박을 세 번 맞추세요. 맞출 때마다 구간이 좁아집니다. 기회는 세 번. 중상 환자는 세 번 연속, 실수는 한 번만 허용됩니다.", "Press Space in the green band to land three beats. Light: 3 tries, and the band narrows after each hit. Critical: three in a row, only 1 miss allowed."],
   tap:['맥박 맞추기','Match beat'], circuit:['응급 키트 전원 복구','Power reroute'],circuitHelp:['타일을 눌러 시계 방향으로 돌리세요. 왼쪽 위 전원에서 오른쪽 아래 키트까지 선을 이으세요.','Rotate tiles clockwise. Connect the top-left power inlet to the bottom-right kit outlet.'],

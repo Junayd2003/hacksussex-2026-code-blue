@@ -318,7 +318,7 @@ window.BlueScene = (() => {
       g.fillStyle=edge;g.font='bold 24px Orbitron, monospace';g.fillText('◇',x-8,C.FLOOR-44);
     }
     if(run.netRun){
-      g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=run.netRun.kind==='red'?'rgba(56,8,18,.30)':'rgba(8,22,58,.32)';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
+      g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='screen';g.fillStyle=run.netRun.kind==='red'?'rgba(255,51,87,.12)':'rgba(61,151,255,.12)';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
       netGlitch(g,run,profile.reduced);
     }
     if(run.slowmo>0){

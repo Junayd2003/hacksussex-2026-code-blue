@@ -1,0 +1,97 @@
+# CODE BLUE game features
+
+This guide describes the playable browser build. The [README](../README.md) includes launch instructions, screenshots and a quick control reference.
+
+## From the lobby to the street
+
+Choose a district, crew member, outfit and optional special ability, then select **Run**. The helicarrier drops the medic onto the street. The course generates ahead of the runner and continues until the last heart is lost or the player ends the shift from the pause menu. Distance is the score. The run begins at about 65 km/h, reaches 85 km/h after two minutes of running and approaches 100 km/h after ten minutes.
+
+The optional tutorial teaches jump, double jump, slide, ground pound, street drop, dash and a patient rescue on a staged route. It disables damage, currency earnings, random patients, boosts and net doors. Completing the tutorial leads into a live shift. Tutorial runs do not count toward district ability unlocks.
+
+## Districts and crew
+
+| District | City | Unlock price | What changes on the course |
+|---|---|---:|---|
+| Rainline 07 | Neon Old Town | Free | Cables, drones and turrets between rooftops |
+| Kitsune Express | Neo Kyoto | 4,500 Khrome | Timed gates, traffic, drones and turrets |
+| Jade Spillway | Chongqing Canals | 9,000 Khrome | Moving presses alongside traffic, gates and mounted threats |
+| Solstice Arena | Orbital Broadcast Arena | 15,000 Khrome | Fragile platforms mixed with presses, gates, traffic and shooters |
+
+Each district has its own panorama, foreground palette and looping score. Each new shift generates a fresh layout. The runner can stay on the street or use platforms to reach coins and rooftop patients.
+
+Reina, David, Lucy and Mako are available from the beginning and share movement and treatment stats. Outfits are bought for individual crew members. Field Issue is free. Neon Street costs 900, Night Wraith 1,800, Corp Security 2,700, Replicant 3,000 and Retro Pixel 4,200 Khrome. A bought outfit can be re-equipped at any time in the lobby.
+
+## Movement, damage and boosts
+
+| Action | Behaviour |
+|---|---|
+| Jump and double jump | W or ↑ jumps. Hold for height and press again in mid-air for the second jump. |
+| Slide | Hold S or ↓ on the street for up to three seconds. The runner lowers their hitbox and slows down. Releasing, jumping or dashing ends the slide. |
+| Drop and ground pound | Down on a platform drops through it. Down in mid-air accelerates the descent. Double-tap down within 0.3 seconds to drop through intervening platforms to street level. |
+| Dash | D, → or the D circle triggers a short forward dodge. It recharges in two seconds of running time, including during slow motion. |
+| Winged lightning pickup | Doubles running speed and protects against impacts for five seconds at base level. Extra coins form a street-level line. The boost gauge shows the remaining time. |
+
+Boosts are scheduled at intervals of 15–20 seconds of running when the street is clear. A waiting net door or active net trial suppresses new boosts. Both dash and the equipped ability lock during a boost or net trial. Jumping, sliding and dropping remain available.
+
+A shift starts with three hearts. An unprotected collision costs one heart, slows the runner for one second and grants two seconds of impact protection. Missing a patient also costs a heart. The flatline screen shows time, distance, Khrome and rescues, with options to replay or return to base. A new distance record gets its own presentation.
+
+## Blue and Red Net
+
+Approaching a door briefly slows the action and displays a Space prompt. Entering starts a 15-second trial. Each colour uses the same entry panel, which shows the dimension name, Khrome multiplier and speed increase for the first 2.5 seconds of trial time. It then gives way to the multiplier and a seconds-remaining counter. Pausing freezes the trial clock.
+
+| Door | Usual spacing | Speed | Khrome | Hearts |
+|---|---|---:|---:|---|
+| Blue Net | 500–700 m between scheduled blue doors | ×1.25 | ×1.5 | Keep current hearts |
+| Red Net | 850–1,150 m between scheduled red doors | ×1.5 | ×3 | Enter with one heart. On surviving the trial, recover the prior count plus extra hearts earned, up to five. |
+
+The game spaces doors apart and defers them during boosts. Fractional Khrome carries into later net awards so two one-Khrome pickups in Blue Net pay three in total. Both dimensions add a light colour tint, grid and digital streaks while keeping platforms, hazards and pickups visible.
+
+## Special abilities and HUD
+
+Starting five regular runs in a district makes its ability available to buy for 3,000 Khrome. Select one owned ability in the lobby. It travels with the runner to any district. Use E or click the equipped ability's circle to activate it.
+
+| Ability | Effect | Cooldown | Recovery cue |
+|---|---|---:|---|
+| Overclock | Slows the world for five seconds while the runner responds at full speed | 25 s | Cyan |
+| Ronin Guard | A katana parries incoming impacts for five seconds | 25 s | Pink |
+| Singularity Jump | Travels 350 m through a portal and grants one second of protection on exit | 30 s | Green |
+| Scrap Bomb | Shatters platforms and obstacles, clears shots and holds new obstacles and platforms for five seconds | 45 s | Gold |
+
+The top-left pause circle sits beside a stats panel showing Khrome, hearts, rescues and speed. Dash and special ability have separate round buttons outside the panel. A shade shows remaining cooldown, and world effects visibly lock both controls. The special control appears when an ability is equipped. A coloured ring and **Ability ready** label mark the first usable moment after each recharge. Dash has its own **Dash ready** cue. Reduced motion keeps the label and steady ready state.
+
+Click pause or press P or Esc to open the pause menu. The same corner control remains sharp above the blurred game, displays a play triangle and resumes the previous activity when clicked. The pause menu also links to controls, settings and ending the run. Leaving the window pauses active running or treatment. A gamepad supports jump (A), dash (X), interact (B), down on the D-pad and pause (Start).
+
+## Patient care and rewards
+
+Street and rooftop patients are marked before contact. Reaching a patient at their height starts treatment automatically. The first encounter with a puzzle explains it before its timer begins. During active treatment the street and the patient’s countdown freeze. The puzzle has its own timer. The six puzzles in the live rotation are equally likely.
+
+| Treatment | What the player does | Base time |
+|---|---|---:|
+| Pulse Match | Hit Space or the beat button in the green zone three times. Light patients allow progress across misses as the zone narrows. Critical patients need three consecutive hits. | 12 s |
+| Power Reroute | Rotate tiles to complete a powered path on a 4×4 board. | 15 s |
+| Vein Connect | Draw paths between matching endpoints and cover the board without crossing. Drag or hold Space and steer. Light boards are 5×5 with three vessels. Critical boards are 6×6 with four. | 15 s light, 22 s critical |
+| Neural Maze | Steer the signal through open cells to the exit. Hitting a wall costs a second. | 8 s |
+| Blood Flow Control | Select an organ and adjust its valve to meet the displayed demand. | 12 s |
+| Implant Energy Balance | Select a source and destination to transfer 10 EU at a time. Match all four targets while conserving the 120 EU total. | 18 s |
+
+Each coin pays one Khrome before multipliers. A light rescue awards five, a critical rescue awards 15, and a rooftop rescue adds five. Success grants one second of impact protection. A critical rescue restores one heart when below three. A light rescue can grant a bonus heart up to a maximum of five. A failed treatment reduces the patient's remaining time to 70% and allows a manual Space retry while eligible. An expired or missed patient costs one life.
+
+Four gear settings have levels 0–3. Field supplies raises the light-rescue heart chance from 12% by seven percentage points per level. Pulse stabiliser widens the beat window. Overdrive cell adds 0.55 seconds of boost per level. Triage timer adds 1.5 seconds to each treatment per level.
+
+## Music, effects and settings
+
+The lobby loops *Carry the Dawn — Vigil*. The four district scores are MaouDamashii Fantasy 15, 11, 03 and 12, in district order. Treatment keeps the district track. Boost increases playback speed slightly. A regular pause holds the music, and returning to base restores the lobby theme. Click or press a key to enable browser audio.
+
+The 44 gameplay effects are WAVs rendered by the project's Codex-assisted Python synthesizer. Effects cover movement, pickups, weapons and hazards, doors, triage instruments, patient outcomes and menu feedback. Settings provides separate music and effects sliders, initially 60/100 and 15/100, plus a breakdown of individual cue levels. The speaker control mutes both. The interface supports English and Korean, fullscreen, keyboard menu navigation and the system reduced-motion preference. See the [audio inventory and credits](../SFX.md).
+
+## Saves and playtesting
+
+Regular play uses a browser profile and a server wallet under `.players/`. Earnings and purchases use the wallet associated with that browser and address. Pending transactions can retry after reconnecting. Purchases use the server's price list. The browser also saves crew, loadout, district progress and preferences.
+
+By default a new server boot starts a fresh regular session while retaining language, motion and sound preferences. Regular play also resets the displayed best distance when the game page loads. To keep the wallet and progression across server restarts, launch with `CODE_BLUE_KEEP_PROGRESS=1 npm start`. Opening `index.html` directly uses browser storage. The `?playtest=1` URL uses its own browser save, unlocks maps, outfits and abilities, and bypasses the regular wallet.
+
+## Verification and maintenance
+
+Run `npm test` for the rules, economy, wallet and mechanics checks. For browser integration, start the game and a separate Chrome test profile with remote debugging on localhost port 9223, then run `node tests/browser.cjs`. Set `CODE_BLUE_TEST_URL` or `CODE_BLUE_TEST_CHROME` when using different local ports. The browser suite exercises music playback, purchases, mobile input, both net popups, recharge feedback, pause/resume and treatment.
+
+For every gameplay change, update this guide and verify the affected behaviour before committing and pushing. Refresh the README screenshots when the screens they illustrate change.

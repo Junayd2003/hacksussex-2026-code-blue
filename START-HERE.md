@@ -1,8 +1,8 @@
-# CODE BLUE: Neon Run · v2.0.0
+# CODE BLUE: Trauma Run
 
 ## Play
 
-Extract the whole ZIP, then open `index.html` in Chrome. Select **EN** at the top to play in English. Choose a district, pick your crew and outfit, then select **Dispatch**. The runner moves automatically.
+Extract the whole ZIP, then open `index.html` in Chrome. English is the default. Choose a district, pick your crew and outfit, then select **Run**. The runner moves automatically.
 
 For a persistent server-backed Khrome wallet, use Node.js (tested with Node 24). In a terminal opened in the extracted game folder, run:
 
@@ -16,8 +16,8 @@ Open **http://127.0.0.1:4173/** in your browser. The game runs locally and uses 
 
 - **W** to jump. Press **W** again in mid-air for a double jump.
 - **S** slides on the street (hold, up to 3 s), drops through a rooftop, or ground-pounds in the air. **D** dashes (2 s cooldown). **P / Esc** pauses.
-- Run into a marked patient at the same height to start triage. Solve the puzzle to resume the run. **Space** enters a supply room or retries an eligible patient.
-- Each gold K coin adds one Khrome. A winged lightning pickup doubles your speed and lets you pass through hazards for a base 4.5 seconds.
+- Run into a marked patient at the same height to start triage. Solve the puzzle to resume the run. **Space** enters a net dimension or retries an eligible patient. **E** activates your equipped special ability.
+- Each gold K coin adds one Khrome. A winged lightning pickup doubles your speed and lets you pass through hazards for a base five seconds.
 - The run is endless: it ends only when you lose your last life. To try every district and outfit immediately, open the [all-unlocked playtest](http://127.0.0.1:4173/?playtest=1) with the server running.
 - **Every server start is a fresh start.** Each time `node server.cjs` boots, players begin at 0 Khrome, 0 m best distance and only the default district and outfit (language, sound and reduce-motion settings are kept). The playtest link above is never reset. To keep progress between boots instead, start the server with `CODE_BLUE_KEEP_PROGRESS=1 node server.cjs`.
 
@@ -27,4 +27,4 @@ The English **Gameplay Review Draft – EN-GB.docx** contains annotated screensh
 
 `course.js` defines districts, platforms and hazard placements. `core.js` handles movement, triage and run results. `scene.js` renders the game using artwork from `assets/`. `game.js`, `locale.js`, `index.html` and `style.css` implement the interface. `wallet.js`, `wallet.cjs` and `server.cjs` handle saving and local hosting.
 
-Run the rules and full-course tests with `node --test tests/core.test.cjs`. The separate browser suite in `tests/browser.cjs` uses a local server on port 4173 and a test instance of Chrome with remote debugging on port 9223.
+Read the [game feature guide](docs/FEATURES.md) for the full rules. Run the mechanics and wallet tests with `npm test`. The separate browser suite in `tests/browser.cjs` uses a local server on port 4173 and a test instance of Chrome with remote debugging on port 9223.

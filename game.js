@@ -34,7 +34,7 @@
   const costume=()=>profile.equipped[profile.selected]||'base';
   const name=c=>profile.lang==='ko'?c.ko:c.name;
   const modal=$('dialog'), panel=$('panel');
-  let heartGainDue=0, livesShown=null, dashWasReady=null, marketTab='maps', marketCrew=null, veinHold=false, swallowSpace=false, openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
+  let heartGainDue=0, livesShown=null, specialRechargePending=false, dashWasReady=null, marketTab='maps', marketCrew=null, veinHold=false, swallowSpace=false, openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
   let storageIssue=loaded.warning?'readFail':'', nextFootstep=0;
   const held=new Set(), walking=new Set(), sprintButtons=new Set();
   let stick=0, selectedStage=profile.stage, chapterTime=0, leg=0;
@@ -173,8 +173,10 @@
     const toggle=$('soundToggle'), soundAction=t(profile.muted?'soundOn':'soundOff');
     toggle.setAttribute('aria-label',soundAction);toggle.setAttribute('title',soundAction);
     toggle.setAttribute('aria-pressed',String(!profile.muted));
-    $('close').setAttribute('aria-label',t('close'));$('pause').setAttribute('aria-label',t('pause'));
+    $('close').setAttribute('aria-label',t('close'));syncPauseControl();
+    $('dodge').title=t('dash')+' (D)';$('dodge').setAttribute('aria-label',$('dodge').title);
     $('world').setAttribute('aria-label',t('pitch'));
+    $('play').classList.toggle('reduced-motion',profile.reduced);
     routeCards();lobby(); if(page) render(); hud();if(run)chapter();
   }
   function lobby(){
@@ -190,14 +192,31 @@
     if(abBtn){abBtn.classList.toggle('empty',!eqAb);$('menuAbIcon').src=eqAb?'assets/ab-icon-'+eqAb.id+'.png':'assets/ab-icon-rainline.png';$('menuAbName').textContent=eqAb?t('ab_'+eqAb.id):t('abNone');}
     $('tutorialBtn')?.classList.toggle('attention',!profile.tutorialDone&&!profile.runs);
   }
+  function positionResumeControl(){
+    if(page!=='paused')return;
+    const anchor=$('pauseAnchor').getBoundingClientRect();
+    $('pause').style.left=anchor.left+'px';
+    $('pause').style.top=anchor.top+'px';
+  }
+  function syncPauseControl(){
+    const paused=page==='paused', control=$('pause');
+    const parent=paused?modal:$('pauseAnchor');
+    if(control.parentElement!==parent)parent.prepend(control);
+    control.classList.toggle('resume-control',paused);
+    control.setAttribute('aria-label',t(paused?'resume':'pause'));
+    control.title=t(paused?'resume':'pause')+' (P)';
+    if(paused)positionResumeControl();
+    else {control.style.removeProperty('left');control.style.removeProperty('top');}
+  }
   function open(pageName){
     stopInput();page=pageName;$('close').hidden=pageName==='puzzle'||pageName==='recovery';modal.classList.remove('bedside-care','critical');render();
     if(!modal.open)modal.showModal();
+    syncPauseControl();
     const initial=panel.querySelector('[data-act="beat"],.pipe,.sig,.veins button,.primary,.tabs .active');
     initial?.focus({preventScroll:true});
   }
   function dismiss(){
-    stopInput();page='';if(modal.open)modal.close();
+    stopInput();page='';syncPauseControl();if(modal.open)modal.close();
   }
   function auxiliary(pageName){
     if(run)run.pause();
@@ -260,13 +279,14 @@
   function start(seed){
     $('record').hidden=true;
     tut=null;$('tutorial').hidden=true;$('countdown').hidden=true;
-    hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;dashWasReady=null;livesShown=null;heartGainDue=0;previous=performance.now();nextFootstep=75;sound.unlock();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
+    hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;specialRechargePending=false;dashWasReady=null;livesShown=null;heartGainDue=0;previous=performance.now();nextFootstep=75;sound.unlock();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
     // From the menu: UI fades out, the game view fades in over the district art, then the HUD fades in.
     const fromMenu=!$('poster').hidden&&!profile.reduced,poster=$('poster'),play=$('play');
     if(fromMenu){poster.classList.add('leaving');play.hidden=false;play.classList.add('entering');
       clearTimeout(start.fade);start.fade=setTimeout(()=>{poster.hidden=true;poster.classList.remove('leaving');play.classList.remove('entering');},1300);}
     else{poster.hidden=true;poster.classList.remove('leaving');play.hidden=false;}
     if(!profile.reduced)run.beginIntro();
+    $('play').classList.toggle('reduced-motion',profile.reduced);
     resize();document.activeElement?.blur?.();navLock(true);
     hud();lobby();sound.effect('dispatch');$('pause').focus({preventScroll:true});
   }
@@ -314,10 +334,6 @@
       case 'vaultLost':case 'criticalLost':case 'lightLost':case 'patientLost':
         dismiss();toast(key);break;
       case 'incident':case 'stagger':case 'shotHit':toast(key);break;
-      case 'netRun':{
-        // Khrome multiplier pop-up at the top middle for about 1.5 s.
-        const pop=$('netPop'),n=run.netRun;pop.className='net-pop '+n.kind;pop.innerHTML='<i class="coin-glyph" aria-hidden="true"></i><span>Khrome</span><b>×'+n.khrome+'</b>';
-        pop.hidden=false;void pop.offsetWidth;pop.classList.add('show');clearTimeout(pop.timer);pop.timer=setTimeout(()=>{pop.hidden=true;},1600);break;}
       case 'bump':wrongFeedback(true);break;
       case 'coin':
         recordKhrome();
@@ -515,13 +531,16 @@
   function controlsCard(){
     return '<h3>'+t('controls')+'</h3>'+keyRows(RUN_KEYS)+'<div class="card-sub">'+t('cPuzzles')+'</div>'+keyRows([['WASD / ARROWS','cPuzzleMove'],['Space','cPuzzleOk']])+'<p class="card-note">'+t('cPuzzleNote')+'</p>';
   }
-  // Dash recharged: a quick yellow-to-electric-blue flash on the icon, and a small DASH READY that floats up and fades.
-  function dashFlash(){
-    const icon=$('dodge');icon.classList.remove('recharged');void icon.offsetWidth;icon.classList.add('recharged');
-    if(profile.reduced)return;
-    const pop=document.createElement('span');pop.className='dash-pop';pop.textContent=t('dashReady');pop.setAttribute('aria-hidden','true');
-    pop.style.left=(icon.offsetLeft+icon.offsetWidth/2)+'px';pop.style.top=(icon.offsetTop-2)+'px';
-    icon.parentElement.append(pop);setTimeout(()=>pop.remove(),800);
+  function showRecharge(control,label){
+    control.classList.remove('recharged');
+    void control.offsetWidth;
+    control.classList.add('recharged');
+    const pop=document.createElement('span');
+    pop.className='charge-label';
+    pop.textContent=label;
+    pop.setAttribute('aria-hidden','true');
+    control.append(pop);
+    setTimeout(()=>pop.remove(),900);
   }
   // Wrong input in a puzzle: the puzzle area shakes with a red edge; the patient flinches and flashes red.
   function wrongFeedback(timeLost){
@@ -701,14 +720,50 @@
     $('runCoins').textContent=run.credits;
     const bonus=run.netRun;$('speedBonus').hidden=!bonus;
     if(bonus){$('speedBonus').textContent='+'+Math.round((bonus.speed-1)*100)+'%';$('speedBonus').className=bonus.kind;}
-    const net=run.netRun;$('netRun').hidden=!net;
-    if(net){$('netRun').className='net-run '+net.kind;$('netRunLabel').textContent=t(net.kind==='red'?'netRed':'netBlue')+' · ×'+net.khrome+' Khrome';$('netRunTime').textContent=Math.ceil(net.left)+' s';}
-    const dashReady=run.cooldown<=0&&!run.abilitiesLocked;
-    if(dashReady&&dashWasReady===false&&run.state==='running')dashFlash();
+    const net=run.netRun, entry=$('netPop');
+    const entering=net && net.left>12.5;
+    const updateEntry=entering && (entry.hidden || entry.lang!==profile.lang || !entry.classList.contains(net.kind));
+    entry.hidden=!entering;
+    $('netRun').hidden=!net||Boolean(entering);
+    if(net){
+      const label=t(net.kind==='red'?'netRed':'netBlue');
+      if(updateEntry){
+        entry.lang=profile.lang;
+        entry.className='net-pop '+net.kind;
+        $('netPopName').textContent=label;
+        $('netPopKhrome').textContent='×'+net.khrome;
+        $('netPopSpeed').textContent=t('netSpeed')+' +'+Math.round((net.speed-1)*100)+'%';
+      }else if(!entering){
+        $('netRun').className='net-run '+net.kind;
+        $('netRunLabel').textContent=label+' · ×'+net.khrome+' Khrome';
+        $('netRunTime').textContent=Math.ceil(net.left)+' s';
+      }
+    }
+    const dash=$('dodge'), dashReady=run.cooldown<=0&&!run.abilitiesLocked;
+    if(dashReady&&dashWasReady===false&&run.state==='running')showRecharge(dash,t('dashReady'));
     dashWasReady=dashReady;
-    const ab=C.ABILITIES.find(a=>a.id===profile.ability),slot=$('abilitySlot');slot.hidden=!ab;if(ab&&slot.dataset.id!==ab.id){slot.dataset.id=ab.id;slot.style.backgroundImage='url(assets/ab-icon-'+ab.id+'.png)';}
-    if(ab){slot.classList.toggle('ready',run.abilityCooldown<=0&&!run.abilitiesLocked);slot.classList.toggle('locked',run.abilitiesLocked);$('abilityFill').style.transform='scaleY('+Math.min(1,(run.abilityCooldown||0)/ab.cooldown)+')';}
-    $('dodge').classList.toggle('ready',run.cooldown<=0&&!run.abilitiesLocked);$('dodge').classList.toggle('locked',run.abilitiesLocked);$('dodgeFill').style.transform='scaleY('+Math.min(1,run.cooldown/2)+')';
+    dash.classList.toggle('ready',dashReady);
+    dash.classList.toggle('locked',run.abilitiesLocked);
+    dash.disabled=!dashReady||run.state!=='running';
+    $('dodgeFill').style.transform='scaleY('+Math.min(1,run.cooldown/2)+')';
+    const ab=C.ABILITIES.find(a=>a.id===profile.ability),slot=$('abilitySlot');
+    slot.hidden=!ab;
+    if(ab){
+      if(slot.dataset.id!==ab.id || slot.lang!==profile.lang){
+        slot.dataset.id=ab.id;slot.lang=profile.lang;
+        slot.style.backgroundImage='url(assets/ab-icon-'+ab.id+'.png)';
+        slot.style.setProperty('--charge',C.stages.find(district=>district.id===ab.id).accent);
+        slot.title=t('ab_'+ab.id)+' (E)';slot.setAttribute('aria-label',slot.title);
+      }
+      const ready=run.abilityCooldown<=0&&!run.abilitiesLocked;
+      if(run.abilityCooldown>0)specialRechargePending=true;
+      if(ready&&specialRechargePending&&run.state==='running'){
+        showRecharge(slot,t('abilityReady'));specialRechargePending=false;
+      }
+      slot.classList.toggle('ready',ready);slot.classList.toggle('locked',run.abilitiesLocked);
+      slot.disabled=!ready||run.state!=='running';
+      $('abilityFill').style.transform='scaleY('+Math.min(1,run.abilityCooldown/ab.cooldown)+')';
+    }
     if(livesShown!==null&&run.lives<livesShown&&!run.tutorial)heartLoss(livesShown-run.lives);
     if(livesShown!==null&&run.lives>livesShown)heartGainDue+=run.lives-livesShown;livesShown=run.lives;
     if(heartGainDue&&run.state==='running'&&!page){heartGain(heartGainDue);heartGainDue=0;}
@@ -740,7 +795,7 @@
     if(act==='nextStage'&&run?.state==='won'&&run.stageIndex+1<C.stages.length){
       selectedStage=profile.stage=run.stageIndex+1;start();return;
     }
-    if(act==='pause'){pause();return;}
+    if(act==='pause'){if(page==='paused')resume();else pause();return;}
     if(act==='resume'){resume();return;}
     if(act==='route'&&!run&&C.stages[Number(id)]){
       if(!C.owns(profile,'map',C.stages[Number(id)].id)){mapMenu(false);marketTab='maps';open('market');return;}
@@ -773,6 +828,7 @@
     if(act==='drop'){run?.drop();return;}
     if(act==='jump'){run?.jump();return;}
     if(act==='dash'){run?.dash();return;}
+    if(act==='useAbility'){run?.useAbility();return;}
     if(act==='interact'){run?.interact();return;}
     if(['tile','beat','signal','vein','maze','valve','module','wave'].includes(act)){run?.input(Number(id||0));paintPuzzle();return;}
     if(act==='outfits'){openOutfit=openOutfit===id?null:id;shop();panel.querySelector('[data-act="outfits"][data-id="'+id+'"]')?.focus({preventScroll:true});return;}
@@ -892,6 +948,7 @@
   function resize(){
     const can=$('world'),width=$('screen').clientWidth;
     can.width=width<600?Math.max(450,Math.round(width*1.25)):960;if(run)run.sight=Math.min(485,can.width-175);
+    positionResumeControl();
   }
   window.addEventListener('resize',resize);
   // Main-menu background: subtle per-district particles behind the title (rain, petals, lantern embers, ash).

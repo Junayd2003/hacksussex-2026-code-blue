@@ -150,6 +150,30 @@ async function main() {
     assert.equal(await evaluate('localStorage.getItem("codeblue.player.key")'), null);
     console.log('PASS all-unlocked playtest: district dispatch, crew outfits, reload and isolated save/wallet');
 
+    await click('#start');
+    await until(run + '.distance > 0');
+    const pauseLocation = await centre('#pause');
+    await click('#pause');
+    assert.equal(await evaluate('document.getElementById("dialog").contains(pause) && pause.getAttribute("aria-label") === "Resume"'), true);
+    const resumeLocation = await centre('#pause');
+    assert.ok(Math.abs(pauseLocation.x-resumeLocation.x)<2 && Math.abs(pauseLocation.y-resumeLocation.y)<2);
+    await click('#pause');
+    await until(run + '.state === "running"');
+    await click('#dodge');
+    await until(run + '.cooldown > 0');
+    await click('#abilitySlot');
+    await until(run + '.abilityCooldown > 0');
+    for (const [kind, multiplier, speed] of [['blue',1.5,25],['red',3,50]]) {
+      await evaluate(`${run}.door={kind:"${kind}",x:${run}.player.x}; ${run}.interact()`);
+      await until(`!netPop.hidden && netPop.classList.contains("${kind}") && netPopKhrome.textContent==="×${multiplier}" && netPopSpeed.textContent.includes("+${speed}%")`);
+      assert.ok(await evaluate('abilitySlot.disabled && dodge.disabled'));
+      await evaluate(`${run}.netRun.left=10; ${run}.abilityCooldown=.01`);
+      await until('netPop.hidden && !netRun.hidden');
+      await evaluate(run + '.endNetRun()');
+      await until('!abilitySlot.disabled && abilitySlot.classList.contains("recharged")');
+    }
+    console.log('PASS pause toggles in place, round ability controls and both net entry panels');
+
     // A returning player can afford Jade and one outfit. Purchases go through the real market.
     const prices = await evaluate('NeonCore.PRICES');
     const budget = prices.map.jade + prices.skin.security;

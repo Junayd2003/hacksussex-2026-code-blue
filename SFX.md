@@ -23,7 +23,7 @@ District music continues at the running volume through treatment instructions, p
 
 ## Effects
 
-All 44 effect files are original mono WAVs in `assets/audio/`. Each filename starts with `sfx-`. The following names are the playback keys as well as the filename suffixes.
+All 44 effect files are original mono WAVs in `assets/audio/`. Codex helped write the Python synthesizer in `tools/render_audio.py`. It builds each cue from oscillators, filtered noise and percussion envelopes. Each filename starts with `sfx-`. The following names are the playback keys as well as the filename suffixes.
 
 | Action | Cue keys |
 | --- | --- |
