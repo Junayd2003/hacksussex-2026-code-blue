@@ -1,6 +1,6 @@
-# CODE BLUE: Neon Run
+# CODE BLUE: Trauma Run
 
-**CODE BLUE: Neon Run** is a neon-themed automatic runner built with HTML, CSS, JavaScript and Canvas 2D. Players race through futuristic cities, collect Khrome, rescue injured people and complete medical mini-games along the way.
+**CODE BLUE: Trauma Run** is a neon-themed automatic runner built with HTML, CSS, JavaScript and Canvas 2D. Players race through futuristic cities, collect Khrome, rescue injured people and complete medical mini-games along the way.
 
 The game features four unique cities, four playable characters, six outfits, equipment upgrades, collectible boosts, medical rescue challenges and a persistent personal wallet system.
 
