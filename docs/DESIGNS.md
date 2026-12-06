@@ -164,7 +164,10 @@ The references were captured from the Google Doc in Chrome because the doc is to
 - **Every character ability checks `abilitiesLocked`.** That covers dash today and every future character-specific ability (for example ones tied to the new crew members).
 - **Basic movement is not an ability.** Jump, double jump, slide and ground pound stay available during world effects.
 - The HUD dash icon greys out and is struck through while abilities are locked.
-- **No power-ups during net trials (5 Dec).** While a red or blue net trial runs, no boost or any future power-up spawns, and one already waiting is removed. Every power-up spawn must check `powerupsAllowed` in `core.js`.
+- **No power-ups around net doors (5–6 Dec).** From the moment a red or blue door appears, through its timed event, no boost (or any future power-up) spawns, and any boost on the road is removed when the door appears. Every power-up spawn must check `powerupsAllowed` in `core.js`.
+- **Mistakes (6 Dec).** Only Neural Maze (wall bump) and Pulse Match (missed beat) react to mistakes: 1 s off the treatment timer, a "-1 s" pop, a shake, a red patient flinch and a buzz. Power Reroute, Vein Connect, Energy Balance and Blood Flow have no mistake effects or time damage at all.
+- **Net doors by distance (6 Dec).** Blue about every 600 m (each gap random, 500-700 m); red about every 1,000 m (each gap random, 850-1,150 m). Red goes first if both are due, and the other then waits at least 200 m; a door due during an event appears when it ends. During its slow-down a beige spacebar prompt (orange down arrow, pressing itself) sits above the runner; a miss crosses it out with a red X, greys it, and it fades as the slow-down ends.
+- **Maps are random every run (6 Dec).** The level generator uses the run's random source: pattern order, platform heights and widths, gaps, low cables and coin rows all vary. The tutorial and tests use fixed seeds, so they stay repeatable.
 - **Critical saves heal (5 Dec).** Saving a critical patient always gives 1 heart back (up to 5). Light saves keep the random chance.
 - **Treatment timers shortened (5 Dec):** Pulse Match 12 s, Power Reroute 15 s, Vein Connect 15 s (critical 6x6: 22 s), Neural Maze 8 s, Blood Flow 12 s, Energy Balance 18 s. The decoder upgrade still adds 1.5 s per level. These replace the times in the section 3 table.
 - **Patients never spawn on an obstacle (5 Dec).** A street patient's spawn shifts right until the ground is clear.
@@ -173,27 +176,29 @@ The references were captured from the Google Doc in Chrome because the doc is to
 
 Ported from the team's v2.4.0 zip: `runner.js` (jointed runner rig: run, dash and slide poses), `assets/responders.png`, `assets/response-armour.png` (white response armour, now the default outfit) and `assets/patient-care.png` (technician and courier: injured, looking up, rising, waving). The rest of v2.4.0 was not merged, because it reverts decisions made since (finish line, Space to jump, arrow-key pace, X dash, E interact).
 
-## 8. Market prices (agreed 5 Dec)
+## 8. Market prices (agreed 5 Dec; raised to 3x on 6 Dec)
+
+Raised on 6 Dec: after the speed-ups and net doors, runs earn far more (151 K average in the logged runs, and single runs of 900 K+ with net doors). Prices now assume about 300 K per run, keeping the same run counts as the original plan.
 
 Based on the team's playtest wallet: 102 runs, 11,138 Khrome, about 109 K per run on average (152 K for real runs of 25 K or more). New players are planned at about 100 K per run. Maps are the long grind (only four of them); outfits are the shorter one. Outfits are cosmetic and bought per crew member (Night Wraith for Rian does not unlock it for Kai), so the full wardrobe is 4,200 x 4 = 16,800. The Market has two tabs, Districts and Outfits, and Outfits has a tab per crew member.
 
 | Maps | Price | Runs at ~100 K |
 |---|---|---|
 | 01 Rainline 07 | Free | 0 |
-| 02 Kitsune Express | 1,500 | ~15 |
-| 03 Jade Spillway | 3,000 | ~30 |
-| 04 Solstice Arena | 5,000 | ~50 |
+| 02 Kitsune Express | 4,500 | ~15 |
+| 03 Jade Spillway | 9,000 | ~30 |
+| 04 Solstice Arena | 15,000 | ~50 |
 
 | Outfits | Price | Runs at ~100 K |
 |---|---|---|
 | Field issue (white armour, default) | Free | 0 |
-| Neon Street | 300 | ~3 |
-| Night Wraith | 600 | ~6 |
-| Corp Security | 900 | ~9 |
-| Replicant | 1,000 | ~10 |
-| Retro Pixel | 1,400 | ~14 |
+| Neon Street | 900 | ~3 |
+| Night Wraith | 1,800 | ~6 |
+| Corp Security | 2,700 | ~9 |
+| Replicant | 3,000 | ~10 |
+| Retro Pixel | 4,200 | ~14 |
 
-Totals: maps 9,500, outfits 4,200 per crew member. Replicant and Retro Pixel were cut about 30% (from 1,400 and 2,000). Jade and Solstice were lowered from 4,000 and 8,000 to leave room above them for future districts. Status: prices agreed; the Market screen is not built yet.
+Totals: maps 28,500, outfits 12,600 per crew member (50,400 for the whole crew).
 
 ## 9. Parked ideas (noted, not to build yet)
 

@@ -4,7 +4,7 @@ Run `node server.cjs`, open `http://127.0.0.1:4173`, and click Start to hear the
 
 ## Score
 
-We can use original music or existing tracks licensed for free use and distribution with the game. For each external track, record the title, artist, source link and licence, and include any required attribution in the game credits.
+Use team-made music or recordings licensed for free use and distribution inside the game. Check the jam organiser’s rules on pre-existing music before shipping a competition entry. For each external track, record the title, artist, source link and licence, and include any required attribution in the game credits.
 
 District music by Koichi Morita (魔王魂 / MaouDamashii). Each stage loops the supplied MP3 from `assets/audio/`.
 

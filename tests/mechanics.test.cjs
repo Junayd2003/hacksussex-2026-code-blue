@@ -26,7 +26,7 @@ test('boost coins form one line: no two coins within 30 px horizontally',()=>{
   const r=road();r.course.pickups=[{kind:'coin',x:C.W+25,y:C.FLOOR-29-68}];r.boost=5;r.boostCoinClock=0;tick(r,2);
   const coins=r.course.pickups.filter(p=>p.kind==='coin'&&!p.taken).sort((a,b)=>a.x-b.x);
   for(let k=1;k<coins.length;k++)assert.ok(coins[k].x-coins[k-1].x>=30,'coins too close: '+coins[k-1].x+' / '+coins[k].x);
-  assert.ok(coins.filter(c=>c.y===C.FLOOR-29).length>=5,'boost coins on the street line');
+  assert.ok(coins.filter(c=>c.y===C.FLOOR-44).length>=5,'boost coins on the street line, at the deadzone height');
 });
 test('R10 pace per stage',()=>{C.stages.forEach((s,i)=>{const r=road(i);r.move(1,true);tick(r,1);assert.equal(r.velocity,s.pace);});});
 test('R11 pound cap',()=>{const r=road();r.jump();tick(r,.15,true);r.down(true);r.update(1/120);assert.equal(r.player.vy,900);});
@@ -97,15 +97,6 @@ test('world effects lock character abilities: no dash during a boost or a net do
   n.jump();assert.ok(!n.player.grounded||n.player.vy<0,'jump still works during an effect');
   tick(n,15.1);n.dash();assert.ok(n.dashTime>0,'dash works after the event');
 });
-test('net doors: blue at least every minute, red at least every 2 minutes, red is rarer',()=>{
-  const r=road();const spawns={red:[],blue:[]};let had=null;
-  for(let i=0;i<120*300;i++){r.update(1/120);if(r.door&&r.door!==had){spawns[r.door.kind].push(r.time);had=r.door;}}
-  const gaps=t=>t.map((v,k)=>v-(k?t[k-1]:0));
-  assert.ok(spawns.blue.length>=4&&spawns.red.length>=2,'blue '+spawns.blue.length+', red '+spawns.red.length);
-  for(const g of gaps(spawns.blue))assert.ok(g<=66,'blue gap '+g.toFixed(1)+' s');
-  for(const g of gaps(spawns.red))assert.ok(g<=126,'red gap '+g.toFixed(1)+' s');
-  assert.ok(spawns.red.length<spawns.blue.length,'red rarer than blue');
-});
 test('patients are one of two people, and a saved patient stays on the road to get up and wave',()=>{
   const r=road();r.spawnPatient(r.player.x,false,'pulse');assert.ok([0,1].includes(r.patient.person));
   r.interact();r.success();assert.ok(r.recovered,'saved patient recovers in the world');assert.ok(r.recovered.elapsed>=.6,'already standing and waving in the world');
@@ -145,10 +136,18 @@ test('only six puzzles rotate: the five Mind Over Matter puzzles and Vein Connec
 test('patients spawn beyond the right edge of the screen',()=>{
   const r=road();r.nextPatientAt=r.course.scroll;r.dispatchPatient();assert.ok(r.patient.x>960,'off screen: '+r.patient.x);
 });
-test('net doors: the first blue door comes within 60 s of real play, puzzles included, and scrolls in from off screen',()=>{
-  const r=road();let door=null;
-  for(let i=0;i<60*61&&!door;i++){r.update(1/60);r.lives=3;if(r.state==='puzzle')r.puzzle.left=Math.max(r.puzzle.left,1);if(r.door)door={...r.door};}
-  assert.ok(door,'a door spawned');assert.ok(door.x>900,'spawned at the right edge: '+door.x);
+test('net doors by distance: blue about every 600 m (500-700), red about every 1,000 m (850-1,150), random gaps',()=>{
+  const gapsB=new Set();
+  for(const seed of [11,23,37]){const r=road();r.random=C.seeded(seed);r.nextBlueMark=r.doorGap('blue');r.nextRedMark=r.doorGap('red');
+    const doors=[];let last=null;
+    for(let i=0;i<60*900&&r.distance<4000;i++){r.update(1/60);r.lives=3;if(r.netRun)r.netRun.left=0;
+      if(r.door&&r.door!==last){last=r.door;doors.push(r.door);assert.ok(r.door.x>900,'spawned off screen');}}
+    const blue=doors.filter(d=>d.kind==='blue').map(d=>d.mark),red=doors.filter(d=>d.kind==='red').map(d=>d.mark);
+    assert.ok(blue.length>=4&&red.length>=3,'doors spawned: '+blue.length+' blue, '+red.length+' red');
+    assert.ok(red[0]>=850&&red[0]<=1150,'first red '+red[0]);
+    for(let k=1;k<red.length;k++)assert.ok(red[k]-red[k-1]>=850&&red[k]-red[k-1]<=1150+200,'red gap '+(red[k]-red[k-1]));
+    for(let k=1;k<blue.length;k++){const g=blue[k]-blue[k-1];assert.ok(g>=500,'blue gap '+g);gapsB.add(Math.round(g));}}
+  assert.ok(gapsB.size>=4,'gaps vary');
 });
 test('vein connect: random boards; light 5x5 with 3 vessels, critical 6x6 with 4; every board is solvable',()=>{
   const seen=new Set();
@@ -179,12 +178,12 @@ test('pulse critical: three in a row with only 1 miss allowed, full-width zone',
   at(.1);r.input(0);assert.equal(r.state,'running','second miss ends treatment');
 });
 test('market: agreed prices; buying deducts once, needs enough Khrome, and saves',()=>{
-  assert.deepEqual(C.PRICES.map,{rainline:0,kitsune:1500,jade:3000,solstice:5000});
-  assert.deepEqual(C.PRICES.skin,{base:0,street:300,night:600,security:900,replicant:1000,retro:1400});
-  const p=C.freshProfile();p.wallet=1000;
+  assert.deepEqual(C.PRICES.map,{rainline:0,kitsune:4500,jade:9000,solstice:15000});
+  assert.deepEqual(C.PRICES.skin,{base:0,street:900,night:1800,security:2700,replicant:3000,retro:4200});
+  const p=C.freshProfile();p.wallet=2000;
   assert.ok(C.owns(p,'map','rainline')&&C.owns(p,'skin','base'),'free items are owned');
-  assert.equal(C.buy(p,'map','kitsune'),0,'cannot afford');assert.equal(p.wallet,1000);
-  assert.equal(C.buy(p,'skin','night','rian'),600);assert.equal(p.wallet,400);assert.equal(C.buy(p,'skin','night','rian'),0,'no double buy');
+  assert.equal(C.buy(p,'map','kitsune'),0,'cannot afford');assert.equal(p.wallet,2000);
+  assert.equal(C.buy(p,'skin','night','rian'),1800);assert.equal(p.wallet,200);assert.equal(C.buy(p,'skin','night','rian'),0,'no double buy');
   assert.ok(C.owns(p,'skin','night','rian'));assert.ok(!C.owns(p,'skin','night','kai'),'outfits are per crew member');
   assert.equal(C.buy(p,'skin','base','rian'),0,'free items are not sold');assert.equal(C.buy(p,'map','moon'),0);assert.equal(C.buy(p,'skin','street','nobody'),0);
   const q=C.sanitize(JSON.parse(JSON.stringify(p)));assert.ok(C.owns(q,'skin','night','rian'));assert.ok(!C.owns(q,'skin','night','el'));assert.ok(!C.owns(q,'map','kitsune'));
@@ -194,15 +193,15 @@ test('market on the local server: price from the game list, charged once, refuse
   const {deposit,purchase}=require('../wallet.cjs'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cb-market-')),key='a'.repeat(64);
   try{
-    deposit(dir,key,[{id:'opening',total:2000}]);
-    let r=purchase(dir,key,['map:kitsune']);assert.equal(r.balance,500);assert.deepEqual(r.bought,['map:kitsune']);
-    r=purchase(dir,key,['map:kitsune','skin:night']);assert.equal(r.balance,500,'repeat ignored; night needs 600');
-    r=purchase(dir,key,['skin:rian.street','skin:base','map:fake','skin:nobody.street']);assert.equal(r.balance,200);assert.deepEqual(r.bought.sort(),['map:kitsune','skin:rian.street']);
+    deposit(dir,key,[{id:'opening',total:6000}]);
+    let r=purchase(dir,key,['map:kitsune']);assert.equal(r.balance,1500);assert.deepEqual(r.bought,['map:kitsune']);
+    r=purchase(dir,key,['map:kitsune','skin:night']);assert.equal(r.balance,1500,'repeat ignored; night needs 1,800');
+    r=purchase(dir,key,['skin:rian.street','skin:base','map:fake','skin:nobody.street']);assert.equal(r.balance,600);assert.deepEqual(r.bought.sort(),['map:kitsune','skin:rian.street']);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
-test('healing a critical patient always gives 1 heart back (up to 5)',()=>{
+test('healing a critical patient gives 1 heart only below full health (3)',()=>{
   const r=road();r.lives=2;r.spawnPatient(r.player.x,true,'circuit');r.interact();r.success();assert.equal(r.lives,3);
-  r.lives=5;r.spawnPatient(r.player.x,true,'circuit');r.interact();r.success();assert.equal(r.lives,5,'capped at 5');
+  r.lives=3;r.spawnPatient(r.player.x,true,'circuit');r.interact();r.success();assert.equal(r.lives,3,'no heal at full health');
 });
 test('no power-ups spawn during red or blue net trials, and a waiting boost is removed',()=>{
   const r=road();r.course.pickups.push({kind:'boost',x:700,y:300});r.startNetRun('blue');
@@ -240,4 +239,70 @@ test('wrong puzzle inputs are signalled: maze wall, energy source too low, blood
   const seen=[];const r=road();r.notify=k=>seen.push(k);
   r.spawnPatient(r.player.x,false,'energy');r.interact();const e=r.puzzle.energy;e.cur=[0,40,40,40];e.src=-1;r.input(0);assert.ok(seen.includes('wrong'),'energy');
   seen.length=0;const b=road();b.notify=k=>seen.push(k);b.spawnPatient(b.player.x,false,'blood');b.interact();b.puzzle.blood.cur[0]=0;b.input(0);assert.ok(seen.includes('wrong'),'blood at 0%');
+});
+test('spawn intro: world frozen while the helicarrier flies in and the runner hops out, then the run starts',()=>{
+  const r=road();r.beginIntro();assert.equal(r.state,'intro');const scroll=r.course.scroll;
+  assert.ok(r.intro.heli.x<0,'helicarrier starts off the left edge');assert.equal(r.intro.visible,false,'runner hidden inside');
+  r.jump();r.update(.5);assert.equal(r.course.scroll,scroll,'world frozen');assert.ok(r.player.vy<=0||r.state==='intro');
+  for(let i=0;i<70&&r.state==='intro';i++)r.update(1/30);
+  assert.equal(r.state,'running');assert.equal(r.player.y,C.FLOOR);assert.ok(r.heliLeave,'helicarrier departs');
+  tick(r,1.5);assert.equal(r.heliLeave,null,'gone after about a second');assert.ok(r.course.scroll>scroll,'world moving');
+});
+test('time damage: a missed beat costs 1 s; other puzzles (energy) cost no time',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'pulse');r.interact();const q=r.puzzle,left=q.left;
+  q.elapsed=(Math.floor(q.elapsed/q.period)+1+.1)*q.period;r.input(0);near(q.left,left-1,1e-9,'missed beat');
+  const m=road();m.spawnPatient(m.player.x,false,'energy');m.interact();const e=m.puzzle.energy,l2=m.puzzle.left;e.cur=[0,40,40,40];e.src=-1;m.input(0);near(m.puzzle.left,l2,1e-9,'energy has no time damage');
+});
+test('net doors: no boost on screen while a door is out or its event runs',()=>{
+  const r=road();r.course.pickups.push({kind:'boost',x:800,y:300});r.nextBlueMark=r.distance+5;r.update(1/60);
+  assert.ok(r.door,'door spawned');assert.ok(!r.course.pickups.some(p=>p.kind==='boost'),'boost cleared when the door appears');assert.equal(r.powerupsAllowed,false);
+  r.nextBoostAt=r.time;tick(r,.5);assert.ok(!r.course.pickups.some(p=>p.kind==='boost'),'none spawn while the door is out');
+});
+test('maps are generated fresh every run (a fixed seed still repeats)',()=>{
+  const sig=r=>r.course.platforms.slice(0,6).map(p=>Math.round(p.x)+'/'+p.y+'/'+p.w).join(' ');
+  const seen=new Set();for(let s=1;s<=6;s++)seen.add(sig(new C.Run(C.freshProfile(),C.seeded(s*977),()=>{},0)));
+  assert.ok(seen.size>=5,'different openings: '+seen.size);
+  assert.equal(sig(new C.Run(C.freshProfile(),C.seeded(42),()=>{},1)),sig(new C.Run(C.freshProfile(),C.seeded(42),()=>{},1)));
+});
+test('vein connect: steering into another vessel is flagged as wrong but costs no time',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'vein');r.interact();const q=r.puzzle,b=q.veins,[a,c]=b.solution;
+  for(const cell of c)r.input(cell,cell!==c[0]);const left=q.left;
+  r.input(a[0]);const n=b.size,from=a[0],into=c.find(x=>Math.abs(x%n-from%n)+Math.abs(Math.floor(x/n)-Math.floor(from/n))===1);
+  if(into===undefined)return; // this board has no vessel next to the start; nothing to test
+  r.input(into,true);near(q.left,left,1e-9,'no time damage');
+});
+test('power reroute: a rotation that cuts power is flagged as wrong but costs no time',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'circuit');r.interact();const q=r.puzzle;
+  q.tiles=q.tiles.tiles?q.tiles:q.tiles;const sol=q.tiles.solution;for(let i=0;i<q.tiles.length;i++)q.tiles[i]=sol[i];
+  const lit=C.energized(q.tiles);const t=[...lit].find(i=>i>0&&!C.connected(q.tiles.map((m,j)=>j===i?C.rotate(m):m))&&C.energized(q.tiles.map((m,j)=>j===i?C.rotate(m):m)).size<lit.size);
+  if(t===undefined)return;const left=q.left;r.input(t);near(q.left,left,1e-9,'no time damage');
+});
+test('new highest score is detected only when this run beats the best distance from before it',()=>{
+  const p=C.freshProfile();p.best=300;const r=new C.Run(p,C.seeded(3),()=>{},0);assert.equal(r.startBest,300);
+  r.course.scroll=250/C.METRES_PER_PIXEL;r.distance=250;assert.equal(r.newBest,false);
+  r.distance=301;assert.equal(r.newBest,true);
+  r.startTutorial();assert.equal(r.newBest,false,'never in the tutorial');
+});
+test('coin deadzone: no coin closer than 44 px above the ground or inside an obstacle',()=>{
+  for(let seed=1;seed<=10;seed++){const r=new C.Run(C.freshProfile(),C.seeded(seed*313),()=>{},seed%4);
+    for(let i=0;i<60*20;i++){r.update(1/60);r.lives=3;if(r.state==='puzzle')r.puzzle.left=0;if(r.state==='paused')r.resume();}
+    for(const c of r.course.pickups.filter(p=>p.kind==='coin')){assert.ok(c.y<=C.FLOOR-44,'too low: '+c.y);}}
+  const r=road();r.course.hazards.push({type:'turret',x:500,y:C.FLOOR-37,w:38,h:37});assert.equal(r.course.addCoin(510,C.FLOOR-29),false,'inside an obstacle');assert.equal(r.course.addCoin(700,C.FLOOR-29),true);
+});
+test('spacebar prompt: shown during the door slow-down, marked missed when the door passes, gone after the slow-down',()=>{
+  const r=road();r.door={x:r.player.x+60,kind:'blue',mark:400};r.update(1/60);assert.ok(r.doorPrompt,'prompt shown');assert.equal(r.doorPrompt.missed,false);
+  for(let i=0;i<200&&r.doorPrompt&&!r.doorPrompt.missed;i++)r.update(1/60);assert.ok(!r.doorPrompt||r.doorPrompt.missed,'missed once the door passes');
+  for(let i=0;i<200&&r.doorPrompt;i++)r.update(1/60);assert.equal(r.doorPrompt,null,'fades away after the slow-down');
+  const e=road();e.door={x:e.player.x+40,kind:'blue',mark:400};e.update(1/60);assert.ok(e.doorPrompt);e.interact();assert.equal(e.doorPrompt,null,'entering clears it');
+});
+test('patient puzzles: each of the six is picked with equal odds',()=>{
+  const r=road();r.random=Math.random;const counts={};const n=6000;
+  for(let i=0;i<n;i++){r.patient=null;r.nextPatientAt=r.course.scroll;r.dispatchPatient();counts[r.patient.kind]=(counts[r.patient.kind]||0)+1;}
+  assert.deepEqual(Object.keys(counts).sort(),['blood','circuit','energy','maze','pulse','vein']);
+  for(const [k,c] of Object.entries(counts))assert.ok(Math.abs(c/n-1/6)<.025,k+' share '+(c/n).toFixed(3));
+});
+test('net doors wait while a x2 boost is active, then spawn once it ends',()=>{
+  const r=road();r.nextBlueMark=r.distance+5;r.nextRedMark=1e9;r.boost=1;r.update(1/60);assert.equal(r.door,null,'no door during boost');
+  tick(r,.5);assert.equal(r.door,null,'still none while boosted');
+  r.boost=0;r.update(1/60);assert.ok(r.door&&r.door.kind==='blue','door appears after the boost');
 });

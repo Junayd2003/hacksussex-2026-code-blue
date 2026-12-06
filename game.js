@@ -5,7 +5,19 @@
   try { storage=window.localStorage; } catch (_) {}
   const playtest = new URLSearchParams(location.search).get('playtest') === '1';
   const saveKey = playtest ? C.KEY + '.playtest' : C.KEY;
+  // A new boot of the local server means a fresh start: progress (Khrome, best distance, unlocks, tutorial) and the
+  // wallet identity are cleared; language, sound and reduce-motion are kept. The playtest save is never reset.
+  const bootId=document.querySelector('meta[name="codeblue-boot"]')?.content;
+  if(bootId&&bootId!=='keep'&&!playtest&&storage){try{
+    if(storage.getItem('codeblue.boot')!==bootId){
+      const old=C.load(storage,saveKey).profile,fresh=C.freshProfile();fresh.lang=old.lang;fresh.muted=old.muted;fresh.reduced=old.reduced;
+      fresh.musicVolume=old.musicVolume;fresh.effectsVolume=old.effectsVolume;
+      for(const k of Object.keys(storage))if(k.startsWith('codeblue.deposit.')||k.startsWith('codeblue.buy.')||k==='codeblue.player.key')storage.removeItem(k);
+      C.save(storage,fresh,saveKey);storage.setItem('codeblue.boot',bootId);
+    }}catch(_){}}
   const loaded=C.load(storage, saveKey), profile=loaded.profile;
+  // Highest score starts at 0 every time the game boots (except the playtest save).
+  if(!playtest){profile.best=0;C.save(storage,profile,saveKey);}
   if (playtest) {
     profile.owned.map = C.stages.filter(stage => C.PRICES.map[stage.id] > 0).map(stage => stage.id);
     const outfits = C.SKINS.filter(skin => C.PRICES.skin[skin.id] > 0);
@@ -19,7 +31,7 @@
   const costume=()=>profile.equipped[profile.selected]||'base';
   const name=c=>profile.lang==='ko'?c.ko:c.name;
   const modal=$('dialog'), panel=$('panel');
-  let livesShown=null, dashWasReady=null, marketTab='maps', marketCrew=null, veinHold=false, swallowSpace=false, openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
+  let heartGainDue=0, livesShown=null, dashWasReady=null, marketTab='maps', marketCrew=null, veinHold=false, swallowSpace=false, openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
   let storageIssue=loaded.warning?'readFail':'', nextFootstep=0;
   const held=new Set(), walking=new Set(), sprintButtons=new Set();
   let stick=0, selectedStage=profile.stage, chapterTime=0, leg=0;
@@ -168,6 +180,7 @@
     $('channel').classList.toggle('storage',Boolean(storageIssue));
     scene.portrait($('crewIcon'),character());$('crewIconName').textContent=name(character());
     $('controlsCard').innerHTML=controlsCard();
+    $('bestDist').textContent=fmtDist(profile.best||0);
     $('tutorialBtn')?.classList.toggle('attention',!profile.tutorialDone&&!profile.runs);
   }
   function open(pageName){
@@ -184,6 +197,7 @@
     open(pageName);
   }
   function close(){
+    if(page==='tutDone'){resume();return;}
     if(page==='failed'){clearRecovery();resume();toast('retry');return;}
     if(page==='intro'){resume();return;}
     if(page==='recovery'){clearRecovery();resume();return;}
@@ -212,7 +226,7 @@
     setTimeout(()=>{if(!tut)return;tut.busy=false;tut.i++;showTut();
       tut.spawn=0;const next=TUT_STEPS[tut.i]?.[0];
       if(next==='healed')run?.tutorialPatient();else if(next)run?.tutorialSpawn(next);
-      if(tut.i>=TUT_STEPS.length){profile.tutorialDone=true;save();tut.phase='congrats';tut.t=0;}},900);
+      if(tut.i>=TUT_STEPS.length){profile.tutorialDone=true;save();tut.phase='wait';tut.t=0;$('tutorial').hidden=true;}},900);
   }
   const TUTORIAL_SEED=20261205;
   // Runs from the frame loop on game time, so pausing also pauses it.
@@ -221,11 +235,15 @@
     tut.t+=dt;
     if(tut.phase==='steps'){const id=TUT_STEPS[tut.i]?.[0];tut.spawn+=dt;
       if(id&&id!=='healed'&&!tut.busy&&tut.spawn>5){tut.spawn=0;run.tutorialSpawn(id);}}
-    else if(tut.phase==='congrats'&&tut.t>3.2){tut.phase='count';tut.t=0;$('tutorial').hidden=true;}
+    // A couple of seconds after the save: pause with the "you're ready" window; its button starts the countdown.
+    else if(tut.phase==='wait'&&tut.t>2){tut.phase='menu';run.pause();open('tutDone');}
+    else if(tut.phase==='menu'){tut.phase='count';tut.t=0;}
     else if(tut.phase==='count'){
       const n=3-Math.floor(tut.t/.8),label=n>0?String(n):t('tGo'),box=$('countdown');
       if(box.dataset.v!==label){box.dataset.v=label;box.textContent=label;box.hidden=false;box.classList.toggle('go',n<=0);box.classList.remove('tick');void box.offsetWidth;box.classList.add('tick');sound.effect(n>0?'tick':'go');}
-      if(tut.t>=3.1){box.hidden=true;delete box.dataset.v;start();}
+      // End of the tutorial: fade to black, swap to the real run underneath, fade back in.
+      if(tut.t>=3.1&&!tut.swapping){tut.swapping=true;const play=$('play');play.classList.remove('fade-in');play.classList.add('fade-out');
+        setTimeout(()=>{box.hidden=true;delete box.dataset.v;start();play.classList.remove('fade-out');void play.offsetWidth;play.classList.add('fade-in');setTimeout(()=>play.classList.remove('fade-in'),700);},420);}
     }
   }
   function startTutorial(){
@@ -233,9 +251,16 @@
     receipt=null;run.startTutorial();tut={i:0,busy:false,phase:'steps',t:0,spawn:0};showTut();run.tutorialSpawn(TUT_STEPS[0][0]);
   }
   function start(seed){
+    $('record').hidden=true;
     tut=null;$('tutorial').hidden=true;$('countdown').hidden=true;
-    hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;dashWasReady=null;livesShown=null;previous=performance.now();nextFootstep=75;sound.unlock();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
-    $('poster').hidden=true;$('play').hidden=false;resize();document.activeElement?.blur?.();navLock(true);
+    hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;dashWasReady=null;livesShown=null;heartGainDue=0;previous=performance.now();nextFootstep=75;sound.unlock();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
+    // From the menu: UI fades out, the game view fades in over the district art, then the HUD fades in.
+    const fromMenu=!$('poster').hidden&&!profile.reduced,poster=$('poster'),play=$('play');
+    if(fromMenu){poster.classList.add('leaving');play.hidden=false;play.classList.add('entering');
+      clearTimeout(start.fade);start.fade=setTimeout(()=>{poster.hidden=true;poster.classList.remove('leaving');play.classList.remove('entering');},1300);}
+    else{poster.hidden=true;poster.classList.remove('leaving');play.hidden=false;}
+    if(!profile.reduced)run.beginIntro();
+    resize();document.activeElement?.blur?.();navLock(true);
     hud();lobby();sound.effect('dispatch');$('pause').focus({preventScroll:true});
   }
   function home(){
@@ -274,19 +299,23 @@
     switch(key){
       case 'save': save();lobby();return;
       case 'puzzle':openPuzzle();return;
-      case 'won':case 'lost':navLock(false);if(key==='lost')showDeath();else open('result');return;
+      case 'won':case 'lost':navLock(false);if(key==='lost'){if(run.newBest&&!profile.reduced)showRecord(showDeath);else showDeath();}else open('result');return;
       case 'healed':case 'lifeUp':case 'vaultClear':
         recordKhrome();if(key==='vaultClear'){dismiss();toast(key);}else showRecovery(key==='lifeUp');break;
       case 'retry':if(page==='puzzle'){showFailed();break;}
       case 'vaultLost':case 'criticalLost':case 'lightLost':case 'patientLost':
         dismiss();toast(key);break;
       case 'incident':case 'stagger':case 'shotHit':toast(key);break;
-      case 'bump':wrongFeedback();break;
+      case 'netRun':{
+        // Khrome multiplier pop-up at the top middle for about 1.5 s.
+        const pop=$('netPop'),n=run.netRun;pop.className='net-pop '+n.kind;pop.innerHTML='<i class="coin-glyph" aria-hidden="true"></i><span>Khrome</span><b>×'+n.khrome+'</b>';
+        pop.hidden=false;void pop.offsetWidth;pop.classList.add('show');clearTimeout(pop.timer);pop.timer=setTimeout(()=>{pop.hidden=true;},1600);break;}
+      case 'bump':wrongFeedback(true);break;
       case 'coin':
         recordKhrome();
         if(!profile.reduced)$('runCoins').animate([{transform:'scale(1.3)',color:'#fff'},{transform:'scale(1)',color:'#ffe3a1'}],{duration:170});
         break;
-      case 'miss':case 'wrong':wrongFeedback();break;
+      case 'miss':wrongFeedback(true);break;
       case 'boost':toast('boost');break;
     }
   }
@@ -486,8 +515,9 @@
     icon.parentElement.append(pop);setTimeout(()=>pop.remove(),800);
   }
   // Wrong input in a puzzle: the puzzle area shakes with a red edge; the patient flinches and flashes red.
-  function wrongFeedback(){
+  function wrongFeedback(timeLost){
     if(page!=='puzzle')return;
+    const secs=$('seconds');if(timeLost&&secs&&!profile.reduced){const pop=document.createElement('span');pop.className='time-pop';pop.textContent='−1 s';secs.parentElement.style.position='relative';secs.parentElement.append(pop);setTimeout(()=>pop.remove(),900);}
     for(const el of [panel.querySelector('.instruments'),panel.querySelector('.bedside')]){if(!el)continue;el.classList.remove('wrong');void el.offsetWidth;el.classList.add('wrong');}
     clearTimeout(wrongFeedback.timer);wrongFeedback.timer=setTimeout(()=>panel.querySelectorAll('.wrong').forEach(el=>el.classList.remove('wrong')),520);
   }
@@ -502,12 +532,44 @@
     recoveryTimers.push(setTimeout(()=>{if(page==='failed'){resume();toast('retry');}},profile.reduced?800:1300));
   }
   // A heart lost (obstacle, shot, patient death): a red -1 heart pops out of the HUD hearts, which shake red.
+  // Heart gained: a purple heart with +1 pops up beside the runner with a quick purple flash, then floats up and fades.
+  function heartGain(n){
+    const can=$('world'),p=run.player,pop=document.createElement('span');pop.className='heart-gain';pop.setAttribute('aria-hidden','true');
+    pop.innerHTML='<i></i><b>♥</b> +'+n;pop.style.left=((p.x+34)/can.width*100)+'%';pop.style.top=((p.y-70)/can.height*100)+'%';
+    $('play').append(pop);setTimeout(()=>pop.remove(),1300);
+  }
   function heartLoss(n){
     const hearts=$('hearts');hearts.classList.remove('lost');void hearts.offsetWidth;hearts.classList.add('lost');
     if(profile.reduced)return;
     const pop=document.createElement('span');pop.className='heart-pop';pop.textContent='−'+n+' ♥';pop.setAttribute('aria-hidden','true');
     pop.style.left=(hearts.offsetLeft+hearts.offsetWidth/2)+'px';pop.style.top=(hearts.offsetTop+hearts.offsetHeight)+'px';
     hearts.closest('.hud').append(pop);setTimeout(()=>pop.remove(),1100);
+  }
+  // Distances: metres under 1 km, then kilometres with two decimals.
+  function fmtDist(m){m=Math.max(0,Math.floor(m||0));return m<1000?m+' m':(m/1000).toFixed(2)+' km';}
+  // New best distance on death: a counter races from 0 to the distance, slams down with a screen-wide
+  // blue/red/purple glitch burst, shows NEW HIGHEST SCORE, then hands over to the FLATLINED screen.
+  function showRecord(done){
+    const box=$('record'),num=$('recordNum'),tag=$('recordTag'),target=Math.floor(run.distance),t0=performance.now(),dur=1400;
+    box.hidden=false;box.className='record';tag.hidden=true;num.textContent=fmtDist(0);
+    const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3),j=k*5;
+      num.textContent=fmtDist(Math.round(target*e));num.style.transform='translate('+((Math.random()-.5)*j)+'px,'+((Math.random()-.5)*j)+'px)';
+      if(k<1)requestAnimationFrame(step);else slam();};
+    requestAnimationFrame(step);
+    function slam(){
+      num.style.transform='';num.textContent=fmtDist(target);box.classList.add('slam');$('play').classList.add('slam');
+      sound.effect('fracture');
+      // Impact frame: the number inverts for a split second under a very short, dim full-screen white flash,
+      // and glitch streaks shoot out sideways from the number to the left and right edges.
+      box.classList.add('impact');setTimeout(()=>box.classList.remove('impact'),90);
+      const flash=document.createElement('i');flash.className='impact-flash';$('play').append(flash);setTimeout(()=>flash.remove(),260);
+      const streaks=document.createElement('div');streaks.className='streaks';
+      const cols=['#6f8cff','#ff5a6e','#a86bff'];
+      streaks.innerHTML=Array.from({length:12},(_,i)=>'<i style="--y:'+((Math.random()-.5)*110).toFixed(0)+'px;--h:'+(1+Math.random()*Math.random()*7).toFixed(1)+'px;--c:'+cols[i%3]+';--d:'+(Math.random()*.08).toFixed(2)+'s;--x:'+((Math.random()-.5)*40).toFixed(0)+'px"></i>').join('');
+      box.append(streaks);setTimeout(()=>streaks.remove(),900);
+      setTimeout(()=>{tag.hidden=false;},160);
+      setTimeout(()=>{$('play').classList.remove('slam');box.classList.add('out');setTimeout(()=>{box.hidden=true;done();},320);},1800);
+    }
   }
   function paintMaze(m){
     const stamp=m.pos+':'+m.moves;if(panel.dataset.maze===stamp)return;panel.dataset.maze=stamp;
@@ -571,6 +633,10 @@
       const breakdown='<details class="sound-levels"'+(expanded?' open':'')+'><summary>'+t('mixBreakdown')+'</summary><p>'+t('mixHint')+'</p><h3>'+t('musicLevel')+'</h3><dl>'+musicRows+'</dl><h3>'+t('effectsLevel')+'</h3><dl>'+effectRows+'</dl></details>';
       panel.innerHTML=heading('settings','standby')+'<dl class="guide settings"><dt>'+t('language')+'</dt><dd><div class="actions">'+langBtn('en','English')+langBtn('ko','한국어')+'</div></dd><dt>'+t('soundLabel')+'</dt><dd><div class="actions"><button class="secondary" data-act="sound" aria-pressed="'+(!profile.muted)+'">'+t(profile.muted?'soundOn':'soundOff')+'</button></div></dd>'+volumeRow('musicVolume','musicLevel')+volumeRow('effectsVolume','effectsLevel')+'</dl>'+breakdown; refreshMixReadouts();return;
     }
+    if(page==='tutDone'){
+      modal.classList.add('bedside-care');
+      panel.innerHTML='<div class="bedside-layout tut-finish">'+bedside(0,'stable')+'<div class="instruments"><p class="kicker">'+t('tutorial')+'</p><h2 id="panelTitle">'+t('tReadyTitle')+'</h2><p>'+t('tReadyBody')+'</p><div class="actions"><button class="primary" data-act="tutGo">'+t('tStartShift')+'</button></div></div></div>';
+      paintBedside(0,3);return;}
     if(page==='market'){
       const coin='<i class="coin-glyph" aria-hidden="true"></i>';
       const crew=marketCrew||profile.selected;
@@ -617,8 +683,10 @@
     if(dashReady&&dashWasReady===false&&run.state==='running')dashFlash();
     dashWasReady=dashReady;
     $('dodge').classList.toggle('ready',run.cooldown<=0&&!run.abilitiesLocked);$('dodge').classList.toggle('locked',run.abilitiesLocked);$('dodgeFill').style.transform='scaleY('+Math.min(1,run.cooldown/2)+')';
-    if(livesShown!==null&&run.lives<livesShown&&!run.tutorial)heartLoss(livesShown-run.lives);livesShown=run.lives;
-    $('hearts').textContent='♥'.repeat(run.lives);$('score').textContent=run.heals;$('dist').textContent=Math.floor(run.distance)+' m';
+    if(livesShown!==null&&run.lives<livesShown&&!run.tutorial)heartLoss(livesShown-run.lives);
+    if(livesShown!==null&&run.lives>livesShown)heartGainDue+=run.lives-livesShown;livesShown=run.lives;
+    if(heartGainDue&&run.state==='running'&&!page){heartGain(heartGainDue);heartGainDue=0;}
+    $('hearts').textContent='♥'.repeat(run.lives);$('score').textContent=run.heals;$('dist').textContent=fmtDist(run.distance);$('distBest').textContent=fmtDist(run.startBest);$('distBox').classList.toggle('beating',run.newBest);
     const p=run.patient;
     const call=p?(p.retry>0?t('retryCall'):p.x<run.player.x-48?t('passed'):t(p.heavy?'heavy':'light')+' · '+Math.max(0,Math.round((p.x-run.player.x)*C.METRES_PER_PIXEL))+' m  ·  '+t('approach')):'';
     $('callout').textContent=run.nearDoor&&!run.nearPatient?t('door'):call;
@@ -659,6 +727,7 @@
     }
     if(act==='mapToggle'){mapMenu(!pickerOpen());return;}
     if(act==='tutorial'&&!run){startTutorial();return;}
+    if(act==='tutGo'&&page==='tutDone'){resume();return;}
     if(act==='market'&&!run){marketCrew=marketCrew||profile.selected;open('market');return;}
     if(act==='mtab'&&page==='market'){marketTab=id==='skins'?'skins':'maps';render();panel.querySelector('.m-tabs [aria-selected="true"]')?.focus({preventScroll:true});return;}
     if(act==='mcrew'&&page==='market'&&C.CHARACTERS.some(c=>c.id===id)){marketCrew=id;render();panel.querySelector('.m-crew [aria-selected="true"]')?.focus({preventScroll:true});return;}
@@ -803,6 +872,8 @@
     const ground=h*.93,scale=Math.max(1.1,h*.0026),spacing=46*scale,lead=w*.84;
     if(!still){g.save();const line=g.createLinearGradient(w*.35,0,w,0);line.addColorStop(0,'#7fe6ff00');line.addColorStop(1,'#7fe6ffaa');
       g.strokeStyle=line;g.lineWidth=2;g.shadowColor='#7fe6ff';g.shadowBlur=10;g.beginPath();g.moveTo(w*.35,ground+3);g.lineTo(w,ground+3);g.stroke();g.restore();}
+    // The helicarrier hovers above the pack, thrusters flickering down at them.
+    const ht=performance.now()/1000;scene.menuHeli(g,lead-spacing*1.5+(still?0:Math.sin(ht*.6)*spacing*.35),ground-(61+40)*scale-72*scale,scale,ht,still);
     for(const m of [...crewPack].sort((a,b)=>a.lane-b.lane)){
       if(!still){m.phase+=dt*m.rate;m.drift+=dt*(.35+m.i*.07);}
       const x=lead-m.i*spacing+Math.sin(m.drift)*spacing*.55,y=ground-m.lane*3*scale;
@@ -811,6 +882,21 @@
       scene.menuRunner(g,m.i,x,y,still?0:m.phase,scale,C.SKINS.find(s=>s.id===costume())||C.SKINS[0]);
     }
   }
+  // Main-menu title: now and then BLUE fails like a dying neon tube, flickering off and on 2 or 3 times.
+  function neonFailure(){
+    const blue=$('neonBlue'),later=(ms,fn)=>setTimeout(fn,ms);
+    const next=()=>later(5000+Math.random()*7000,neonFailure);
+    if(!blue||$('poster').hidden||document.hidden||profile.reduced){next();return;}
+    const flickers=2+(Math.random()<.5?1:0),slice=Math.floor(Math.random()*flickers);let at=0;
+    for(let i=0;i<flickers;i++){
+      const off=40+Math.random()*90,on=60+Math.random()*140;
+      later(at,()=>{blue.classList.add('off');if(i===slice)blue.classList.add('slice');});
+      later(at+off,()=>blue.classList.remove('off','slice'));
+      at+=off+on;
+    }
+    later(at,next);
+  }
+  setTimeout(neonFailure,3000+Math.random()*3000);
   function posterFx(dt){
     const can=$('posterFx'),poster=$('poster');
     if(poster.hidden||document.hidden)return;
@@ -843,7 +929,7 @@
     const elapsedFrame=Math.max(0,(now-(previous||now))/1000);
     const dt=Math.min(.05,elapsedFrame);previous=now;pollPad();posterFx(dt);
     if(run){
-      if(['running','puzzle'].includes(run.state)){
+      if(['running','puzzle','intro'].includes(run.state)){
         run.move(0);
         if(run.state==='running'&&chapterTime>0){chapterTime-=dt;if(chapterTime<=0)$('chapter').hidden=true;}
         const travelling=run.state==='running';run.update(elapsedFrame,held.size>0);tutorialTick(Math.min(.05,elapsedFrame));if(travelling)elapsed+=dt;messageTime=Math.max(0,messageTime-dt);

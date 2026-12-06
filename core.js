@@ -96,8 +96,8 @@
   }
   // Equip an outfit on a named crew member (the crew screen's outfit wheel), without changing who is on duty.
   // Market (prices agreed 5 Dec, docs/DESIGNS.md section 8). Free items are always owned.
-  const PRICES = { skin: { base: 0, street: 300, night: 600, security: 900, replicant: 1000, retro: 1400 },
-    map: { rainline: 0, kitsune: 1500, jade: 3000, solstice: 5000 } };
+  const PRICES = { skin: { base: 0, street: 900, night: 1800, security: 2700, replicant: 3000, retro: 4200 },
+    map: { rainline: 0, kitsune: 4500, jade: 9000, solstice: 15000 } };
   const validOutfit = entry => { const [c, s] = String(entry).split('.'); return CHARACTERS.some(x => x.id === c) && PRICES.skin[s] > 0; };
   // Outfits are bought per crew member: pass the character for kind 'skin'.
   function owns(profile, kind, id, character) {
@@ -233,15 +233,18 @@
     if(!dragging){const k=board.paths.findIndex((p,i)=>p.length>1&&p.at(-1)===cell&&!board.pairs[i].includes(cell));if(k>=0){board.active=k;return false;}}
     const end=board.pairs.findIndex(pair=>pair.includes(cell));
     const active=board.active, path=board.paths[active];
+    board.blocked=null;
+    const next=path?.length&&Math.abs(cell%n-path.at(-1)%n)+Math.abs(Math.floor(cell/n)-Math.floor(path.at(-1)/n))===1;
     if(path && path.at(-1)===cell)return false;
     if(end!==-1 && (end!==active || !path?.length)){
       if(!dragging){board.paths[end]=[cell];board.active=end;}
+      else if(next&&end!==active)board.blocked=cell;
       return false;
     }
     if(!path?.length)return false;
     const previous=path.at(-1);
     if(Math.abs(cell%n-previous%n)+Math.abs(Math.floor(cell/n)-Math.floor(previous/n))!==1)return false;
-    if(board.paths.some((v,i)=>i!==active && v.includes(cell)))return false;
+    if(board.paths.some((v,i)=>i!==active && v.includes(cell))){board.blocked=cell;return false;}
     const seen=path.indexOf(cell);
     if(seen>=0)path.splice(seen+1);
     else path.push(cell);
@@ -253,12 +256,13 @@
   class Run {
     constructor(profile, random = Math.random, notify = () => {}, startStage = profile.stage) {
       this.profile = profile;
+      this.startBest = profile.best || 0; // best distance before this run, for the new-record sequence
       this.random = random;
       this.notify = notify;
       this.stats = stats(profile);
       this.state = 'running';
       this.stageIndex = int(startStage, stages.length - 1);
-      this.course = new Course(this.stageIndex);
+      this.course = new Course(this.stageIndex, this.random);
       this.player = {x:180,y:FLOOR,vy:0,grounded:true,support:null};
       this.sight = 485;
       this.time = 0;
@@ -286,8 +290,9 @@
       this.hurtFlash = 0;
       this.netRun = null;
       this.recovered = null;
-      this.nextBlueDoorAt = 45 + this.random()*15;
-      this.nextRedDoorAt = 90 + this.random()*30;
+      // Net doors by distance, each type on its own randomly varied gap: blue about every 600 m (500-700),
+      // red about every 1,000 m (850-1,150).
+      this.nextBlueMark = this.doorGap('blue'); this.nextRedMark = this.doorGap('red');
       this.netCarry = 0;
       this.heartBreak = 0;
       this.sliding = 0;
@@ -419,7 +424,8 @@
       const ahead=this.nextPatientAt-this.course.scroll;
       if(this.patient || this.boost>0 || ahead>W+60)return;
       const stage=stages[this.stageIndex], order=this.calls;
-      const kind=order===0?stage.triage:['pulse','circuit','vein','maze','blood','energy'][(order+this.stageIndex)%6];
+      // Every patient's puzzle is picked at random, each of the six with equal odds (the first patient too).
+      const kinds=['pulse','circuit','vein','maze','blood','energy'],kind=kinds[Math.floor(this.random()*kinds.length)];
       const heavy=(kind==='vein'&&this.random()<.5)||(kind==='circuit'&&order%2===0);
       const platform=order%4===3?this.course.platforms.find(p=>!p.high&&p.x>W+20&&p.x<W+360):null;
       this.spawnPatient(platform?platform.x+platform.w*.5:W+60,heavy,kind,platform);
@@ -455,19 +461,23 @@
         const beat=Math.floor(q.elapsed/q.period);
         if (q.lastBeat===beat) return;
         q.lastBeat=beat;
-        if (Math.abs(this.pulsePhase()-.62)>this.pulseWindow()) {if(this.patient?.heavy)q.hits=0;if(++q.misses>=this.pulseTries())this.fail();else this.notify('miss');return;}
+        if (Math.abs(this.pulsePhase()-.62)>this.pulseWindow()) {if(this.patient?.heavy)q.hits=0;if(++q.misses>=this.pulseTries())this.fail();else this.penalty('miss');return;}
         q.hits++; if(q.hits===3) this.success(); else this.notify('beat');
       } else if (q.kind==='circuit') {
         if (!Number.isInteger(n)||n<0||n>=q.tiles.length) return;
-        q.tiles[n]=rotate(q.tiles[n]);
-        if (connected(q.tiles)) this.success(); else this.notify('turn');
+        const lit=energized(q.tiles).size;q.tiles[n]=rotate(q.tiles[n]);
+        if (connected(q.tiles)) this.success(); else if(energized(q.tiles).size<lit) this.notify('wrong'); else this.notify('turn');
       } else if(q.kind==='vein') {
         const board=q.veins, strand=board.paths[board.active], tail=strand?.at(-1);
         if(traceVein(board,n,dragging))this.success();
-        else if(tail!==n){
-          if(strand && board.active===-1 && strand.at(-1)===n)this.notify('veinLinked');
-          else if(board.paths[board.active]?.at(-1)===n)this.notify('step');
-          else if(dragging && strand && board.paths.some((path,i)=>i!==board.active&&path.includes(n)))this.notify('wrong');
+        else if(board.blocked!=null){
+          if(board.blocked!==board.lastBlocked){board.lastBlocked=board.blocked;this.notify('wrong');}
+        }else{
+          board.lastBlocked=null;
+          if(tail!==n){
+            if(strand && board.active===-1 && strand.at(-1)===n)this.notify('veinLinked');
+            else if(board.paths[board.active]?.at(-1)===n)this.notify('step');
+          }
         }
       } else if(q.kind==='blood') {
         // n = valve*2 + (1 open, 0 close), 5% per press. Win when every organ matches its required flow.
@@ -492,7 +502,7 @@
         // n: 0 up, 1 right, 2 down, 3 left. Damaged cells block the signal.
         const step=[[0,-1],[1,0],[0,1],[-1,0]][n]; if(!step) return;
         const m=q.maze, x=m.pos%m.size+step[0], y=Math.floor(m.pos/m.size)+step[1];
-        if(x<0||y<0||x>=m.size||y>=m.size||m.walls[y*m.size+x]){this.notify('bump');return;}
+        if(x<0||y<0||x>=m.size||y>=m.size||m.walls[y*m.size+x]){this.penalty('bump');return;}
         m.pos=y*m.size+x; m.moves++;
         if(m.pos===m.exit) this.success(); else this.notify('step');
       } else if(q.elapsed>=q.sequence.length*.72+.3 && Number.isInteger(n) && n>=0 && n<4) {
@@ -505,13 +515,13 @@
     // Blue: 15% faster, 1.5x Khrome, hearts unchanged.
     // Tutorial run: no damage, no Khrome, no doors, boosts or random patients; the patient comes when asked for.
     startTutorial() {
-      this.tutorial=true;this.nextPatientAt=Infinity;this.nextBlueDoorAt=this.nextRedDoorAt=this.nextBoostAt=Infinity;
+      this.tutorial=true;this.nextPatientAt=Infinity;this.nextBlueMark=this.nextRedMark=this.nextBoostAt=Infinity;
       const c=this.course;c.manual=true;c.platforms=[];c.hazards=[];c.pickups=[];c.shots=[];
     }
     // Tutorial content: only the one thing each step teaches, placed just off the right edge.
     tutorialSpawn(step) {
       const c=this.course,x=W+60;
-      const hz=(type,o)=>c.hazards.push(Object.assign({type,x,y:FLOOR-30,w:33,h:30,hit:false,mode:'',clock:0,aimY:FLOOR-24,civilian:false,phase:0},o));
+      const hz=(type,o)=>c.hazards.push(Object.assign({type,x,y:FLOOR-30,w:33,h:30,hit:false,mode:'',clock:0,aimY:FLOOR-24,phase:0},o));
       const deck=(dx,y,w,high)=>c.platforms.push({x:x+dx,y,w,high,restY:y,phase:0});
       if(step==='jump')hz('cable',{});
       else if(step==='doubleJump')deck(0,FLOOR-170,240,true);
@@ -519,13 +529,32 @@
       else if(step==='pound')deck(0,FLOOR-110,320,true);
       else if(step==='streetDrop'){deck(0,FLOOR-85,360,false);deck(0,FLOOR-175,360,true);}
       else if(step==='dash')hz('cable',{x:x+60});
-      for(let k=0;k<3;k++)c.pickups.push({kind:'coin',x:x+40+k*40,y:FLOOR-29});
+      for(let k=0;k<3;k++)c.addCoin(x+40+k*40,FLOOR-29);
     }
     tutorialPatient() { if(!this.patient)this.nextPatientAt=this.course.scroll; }
+    // Spawn intro: the world is frozen while the helicarrier flies in from the left, descends, and the runner hops out.
+    // Heli positions are the top-centre of its hull, in world pixels (hull is about 72 px tall at the in-game scale).
+    beginIntro() { this.state='intro';this.spawnX=this.player.x;this.intro={t:0,visible:false,heli:null};this.introStep(0); }
+    introStep(dt) {
+      const I=this.intro,t=(I.t+=dt),px=this.spawnX,p=this.player,ease=k=>1-Math.pow(1-k,3),smooth=k=>k*k*(3-2*k);
+      const high=FLOOR-230,low=FLOOR-150,hx=px+24;
+      // Body stays steady; only its position changes. vx drives the speed lines and flame lean, thrust the flame size.
+      if(t<.9){const k=t/.9;I.heli={x:-260+(hx+260)*ease(k),y:high,vx:(hx+260)*3*Math.pow(1-k,2)/.9,thrust:.55};}
+      else if(t<1.4)I.heli={x:hx,y:high+(low-high)*smooth((t-.9)/.5),vx:0,thrust:1};
+      else I.heli={x:hx,y:low,vx:0,thrust:.85,dust:true};
+      if(t>=1.5){const k=Math.min(1,(t-1.5)/.45);I.visible=true;p.x=hx+(px-hx)*k;p.y=(low+66)+(FLOOR-(low+66))*k-Math.sin(k*Math.PI)*34;p.grounded=k>=1;}
+      if(t>=1.95){p.x=px;p.y=FLOOR;p.grounded=true;p.vy=0;this.state='running';this.heliLeave={t:0,x0:hx,y0:low,heli:{x:hx,y:low,vx:0,thrust:.85,dust:true}};this.intro=null;this.notify('spawned');}
+    }
+    doorGap(kind) { return kind==='red' ? 850+this.random()*300 : 500+this.random()*200; }
+    get newBest() { return !this.tutorial && Math.floor(this.distance)>this.startBest && this.distance>=1; }
     // Power-ups (boost now, any future ones) never spawn during a red or blue net trial.
-    get powerupsAllowed() { return !this.netRun; }
+    // Time damage (1 s of treatment time) applies only to Neural Maze wall bumps and Pulse Match missed beats.
+    penalty(key) { if(this.puzzle)this.puzzle.left=Math.max(0,this.puzzle.left-1); this.notify(key); }
+    // No boost while a net door is on screen or its timed event is running.
+    get powerupsAllowed() { return !this.netRun && !this.door; }
+    clearBoosts() { this.course.pickups=this.course.pickups.filter(p=>p.kind!=='boost'); }
     startNetRun(kind) {
-      const red=kind==='red';
+      const red=kind==='red';this.doorPrompt=null;
       this.course.pickups=this.course.pickups.filter(p=>p.kind==='coin');
       this.netRun={kind:red?'red':'blue', left:15, speed:red?1.25:1.15, khrome:red?3:1.5, savedLives:red?this.lives:null};
       if(red)this.lives=1;
@@ -550,7 +579,8 @@
         this.heals++; this.profile.rescued++;
         const pt=this.patient;this.recovered={person:pt.person||0,x:pt.x,y:pt.y,platform:pt.platform,offset:pt.offset,elapsed:.6};
         this.patient=null;
-        const extra=this.lives<5 && (pt.heavy || this.random()<this.stats.drop);
+        // A critical save heals 1 heart only below full health (3); light saves keep their random chance.
+        const extra=pt.heavy ? this.lives<3 : (this.lives<5 && this.random()<this.stats.drop);
         if(extra) this.lives++;
         this.notify(extra?'lifeUp':'healed');
 
@@ -604,7 +634,7 @@
       if(this.deadPatient){this.deadPatient.elapsed+=dt;if(this.deadPatient.elapsed>1.4)this.deadPatient=null;}
     }
     update(elapsed, jumpHeld=false) {
-      if (this.state !== 'running' && this.state !== 'puzzle') return;
+      if (this.state !== 'running' && this.state !== 'puzzle' && this.state !== 'intro') return;
       elapsed = Math.max(0, elapsed);
       this.elapsed+=elapsed;
       const realDt = Math.min(elapsed, .05);
@@ -615,6 +645,8 @@
         this.patient.time-=elapsed;
         if(this.patient.time<=0){this.expire();return;}
       }
+      if(this.state==='intro'){this.introStep(realDt);return;}
+      if(this.heliLeave&&this.state==='running'){const L=this.heliLeave,t=(L.t+=realDt);L.heli={x:L.x0+140*t+1100*t*t,y:L.y0-150*t-60*t*t,vx:140+2200*t,thrust:1,dust:t<.25};if(t>1.2)this.heliLeave=null;}
       if(this.state==='puzzle'||this.state==='running')this.playClock=(this.playClock||0)+realDt;
       if(this.state==='puzzle') {
         this.puzzle.elapsed+=elapsed; this.puzzle.left-=elapsed;
@@ -628,7 +660,7 @@
       this.time+=dt;
       this.boost=Math.max(0,this.boost-dt);
       // While boosted: extra coins in one street-level line; skip any spot that already has a coin nearby (never stacked).
-      if(this.boost>0){this.boostCoinClock-=dt;if(this.boostCoinClock<=0){this.boostCoinClock=.12;const cx=W+20;if(!this.course.pickups.some(c=>c.kind==='coin'&&!c.taken&&Math.abs(c.x-cx)<30))this.course.pickups.push({kind:'coin',x:cx,y:FLOOR-29});}}
+      if(this.boost>0){this.boostCoinClock-=dt;if(this.boostCoinClock<=0){this.boostCoinClock=.12;const cx=W+20;if(!this.course.pickups.some(c=>c.kind==='coin'&&!c.taken&&Math.abs(c.x-cx)<30))this.course.addCoin(cx,FLOOR-29);}}
       // One boost every 15-20 s of running, on the street ahead; skipped while boosted or if one is already waiting.
       if(this.time>=this.nextBoostAt){if(this.powerupsAllowed&&this.boost<=0&&!this.course.pickups.some(b=>b.kind==='boost'&&!b.taken))this.course.pickups.push({kind:'boost',x:W+40,y:FLOOR-33});this.nextBoostAt=this.time+15+this.random()*5;}
       this.protection=Math.max(0,this.protection-dt);
@@ -700,13 +732,20 @@
       if(this.recovered){const s=this.recovered;s.elapsed+=dt;s.x=s.platform?s.platform.x+s.offset:s.x-travel;if(s.platform)s.y=s.platform.y;if(s.x<-85||s.elapsed>8)this.recovered=null;}
       this.dispatchPatient();
       if(this.door) { this.door.x-=travel; if(this.door.x<-45) this.door=null; }
-      if(this.door&&!this.door.slowed&&this.door.x-this.player.x<70&&this.door.x-this.player.x>-20&&this.player.y>FLOOR-80){this.door.slowed=true;this.slowmo=1;this.notify('doorSlow');}
-      // Net doors on a running-time schedule: red at least every 2 minutes, blue at least every minute.
-      // One door at a time and none during an event; a due door waits for the slot (red first).
-      if(!this.door&&!this.netRun){
-        const now=this.playClock||0;
-        if(now>=this.nextRedDoorAt){this.door={x:W+60,kind:'red'};this.nextRedDoorAt=now+90+this.random()*30;}
-        else if(now>=this.nextBlueDoorAt){this.door={x:W+60,kind:'blue'};this.nextBlueDoorAt=now+45+this.random()*15;}
+      if(this.door&&!this.door.slowed&&this.door.x-this.player.x<70&&this.door.x-this.player.x>-20&&this.player.y>FLOOR-80){this.door.slowed=true;this.slowmo=1;this.doorPrompt={missed:false,after:0};this.notify('doorSlow');}
+      // Spacebar prompt above the runner during the door slow-down: marked missed once the door passes, then fades as the slow-down ends.
+      if(this.doorPrompt){const dp=this.doorPrompt;if(!dp.missed&&(!this.door||this.door.x-this.player.x<-24))dp.missed=true;
+        if(this.slowmo<=0){dp.after+=realDt;if(dp.after>.35)this.doorPrompt=null;}}
+      // Net doors: spawned just off screen so the runner reaches the door at its mark. One door at a time and none
+      // during an event: a due door waits for the slot. Red goes first if both are due; the other type then waits 200 m.
+      // ...and none during a x2 boost: a door that comes due waits until the boost ends.
+      if(!this.door&&!this.netRun&&this.boost<=0){
+        const reach=this.distance+(W+60-this.player.x)*METRES_PER_PIXEL;
+        const kind=reach>=this.nextRedMark?'red':reach>=this.nextBlueMark?'blue':null;
+        if(kind){const mark=kind==='red'?this.nextRedMark:this.nextBlueMark;
+          this.door={x:W+60,kind,mark};this.clearBoosts();
+          if(kind==='red'){this.nextRedMark=mark+this.doorGap('red');this.nextBlueMark=Math.max(this.nextBlueMark,reach+200);}
+          else{this.nextBlueMark=mark+this.doorGap('blue');this.nextRedMark=Math.max(this.nextRedMark,reach+200);}}
       }
       this.course.threats(this,dt,false);
 
