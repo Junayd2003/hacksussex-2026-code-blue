@@ -34,7 +34,7 @@
   const costume=()=>profile.equipped[profile.selected]||'base';
   const name=c=>profile.lang==='ko'?c.ko:c.name;
   const modal=$('dialog'), panel=$('panel');
-  let heartGainDue=0, livesShown=null, specialRechargePending=false, dashWasReady=null, marketTab='maps', marketCrew=null, veinHold=false, swallowSpace=false, openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
+  let heartGainDue=0, livesShown=null, specialRechargePending=false, dashRechargePending=false, marketTab='maps', marketCrew=null, veinHold=false, swallowSpace=false, openOutfit=null, run=null, page='', tab='crew', message='', messageTime=0, elapsed=0, previous=0;
   let storageIssue=loaded.warning?'readFail':'', nextFootstep=0;
   const held=new Set(), walking=new Set(), sprintButtons=new Set();
   let stick=0, selectedStage=profile.stage, chapterTime=0, leg=0;
@@ -280,7 +280,7 @@
   function start(seed){
     $('record').hidden=true;
     tut=null;$('tutorial').hidden=true;$('countdown').hidden=true;
-    hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;specialRechargePending=false;dashWasReady=null;livesShown=null;heartGainDue=0;previous=performance.now();nextFootstep=75;sound.unlock();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
+    hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;specialRechargePending=false;dashRechargePending=false;livesShown=null;heartGainDue=0;previous=performance.now();nextFootstep=75;sound.unlock();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
     // From the menu: UI fades out, the game view fades in over the district art, then the HUD fades in.
     const fromMenu=!$('poster').hidden&&!profile.reduced,poster=$('poster'),play=$('play');
     if(fromMenu){poster.classList.add('leaving');play.hidden=false;play.classList.add('entering');
@@ -534,6 +534,7 @@
     return '<h3>'+t('controls')+'</h3>'+keyRows(RUN_KEYS)+'<div class="card-sub">'+t('cPuzzles')+'</div>'+keyRows([['WASD / ARROWS','cPuzzleMove'],['Space','cPuzzleOk']])+'<p class="card-note">'+t('cPuzzleNote')+'</p>';
   }
   function showRecharge(control,label){
+    control.querySelector('.charge-label')?.remove();
     control.classList.remove('recharged');
     void control.offsetWidth;
     control.classList.add('recharged');
@@ -542,7 +543,9 @@
     pop.textContent=label;
     pop.setAttribute('aria-hidden','true');
     control.append(pop);
-    setTimeout(()=>pop.remove(),900);
+    setTimeout(()=>{
+      if(pop.parentNode===control){pop.remove();control.classList.remove('recharged');}
+    },900);
   }
   // Wrong input in a puzzle: the puzzle area shakes with a red edge; the patient flinches and flashes red.
   function wrongFeedback(timeLost){
@@ -733,9 +736,11 @@
       $('netPopSpeed').textContent=t('netSpeed')+' +'+Math.round((net.speed-1)*100)+'%';
     }
     entry.hidden=!entering;
-    const dash=$('dodge'), dashReady=run.cooldown<=0&&!run.abilitiesLocked;
-    if(dashReady&&dashWasReady===false&&run.state==='running')showRecharge(dash,t('dashReady'));
-    dashWasReady=dashReady;
+    const dash=$('dodge'), dashReady=run.cooldown<=0&&run.stun<=0&&!run.abilitiesLocked;
+    if(run.cooldown>0)dashRechargePending=true;
+    if(dashRechargePending&&dashReady&&run.state==='running'){
+      showRecharge(dash,t('dashReady'));dashRechargePending=false;
+    }
     dash.classList.toggle('ready',dashReady);
     dash.classList.toggle('locked',run.abilitiesLocked);
     dash.disabled=!dashReady||run.state!=='running';

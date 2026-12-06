@@ -164,6 +164,9 @@ async function main() {
     assert.ok(Math.abs(pauseLocation.x-resumeLocation.x)<2 && Math.abs(pauseLocation.y-resumeLocation.y)<2);
     await click('#pause');
     await until(run + '.state === "running"');
+    const dashColour = 'rgb(255, 218, 84)', rechargeColour = 'rgb(53, 186, 255)';
+    const dashGlyphColour = 'getComputedStyle(dodge.querySelector(".dash-glyph")).color';
+    assert.equal(await evaluate(dashGlyphColour), dashColour);
     await click('#dodge');
     await until(run + '.cooldown > 0');
     await click('#abilitySlot');
@@ -175,7 +178,19 @@ async function main() {
     })`);
     assert.ok(pace.seconds>0 && pace.metres>=pace.cruiseMps*pace.seconds*.95,'full running distance while the world slows');
     assert.ok(Math.abs(pace.world/pace.seconds-.35)<.01,'slowed world clock');
+    await evaluate(run + '.cooldown = .04');
+    await until('dodge.classList.contains("recharged") && dodge.querySelector(".charge-label")', 2, 16);
+    assert.equal(await evaluate('getComputedStyle(dodge, "::before").borderTopColor'), rechargeColour);
+    assert.equal(await evaluate('getComputedStyle(dodge.querySelector(".charge-label")).color'), rechargeColour);
+    assert.equal(await evaluate(dashGlyphColour), dashColour);
+    // Keep incidental traffic from ending the one-heart trial while checking its HUD.
+    await evaluate(`${run}.protection = 20; ${run}.patient = null; ${run}.nextPatientAt = 1e8`);
+    await until('!dodge.classList.contains("recharged")', 2);
     for (const [kind, multiplier, speed] of [['blue',1.5,25],['red',3,50]]) {
+      if (kind === 'red') {
+        await click('#abilitySlot');
+        await until(run + '.abilityCooldown > 0');
+      }
       await evaluate(`${run}.door={kind:"${kind}",x:${run}.player.x+68}`);
       await until(`${run}.doorPrompt && ${run}.nearDoor`,2,16);
       await evaluate(`${run}.door.x=${run}.player.x-62`);
@@ -204,6 +219,7 @@ async function main() {
       await evaluate(`${run}.abilityCooldown=.01`);
       await evaluate(run + '.endNetRun()');
       await until('!abilitySlot.disabled && abilitySlot.classList.contains("recharged")');
+      assert.equal(await evaluate('dodge.classList.contains("recharged")'), false, 'unlocking an unused dash does not replay its flash');
     }
     console.log('PASS pause toggles in place, round ability controls, missed door lockouts and both net entry panels');
 

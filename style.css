@@ -137,7 +137,7 @@ nav button:disabled{opacity:.35}
 .organ{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border:1px solid #3b4560;border-radius:6px;background:#1a2133}
 .organ.sel{border-color:var(--blue)}
 .organ.ok{border-color:var(--signal);background:#162239}
-.organ strong{font:700 22px var(--mono);color:#ff9fb0}.organ.ok strong{color:var(--signal)}
+.organ strong{font:700 22px var(--mono);color:#ff9fb0}.organ.ok strong{color:var(--success-green)}
 .organ small{color:var(--dim)}
 .organ span{display:flex;gap:6px}
 .organ button{width:34px;height:30px;border:1px solid var(--line);border-radius:50%;background:#252b3c;color:#e7ebf7}
@@ -149,7 +149,7 @@ nav button:disabled{opacity:.35}
 .module .cell{position:relative;width:26px;height:46px;border:2px solid #8a93ab;border-radius:3px;display:block}
 .module .cell i{position:absolute;left:0;right:0;bottom:0;background:#ffb35c}
 .module.ok .cell i{background:var(--signal)}.module.low .cell i{background:#ff7f95}
-.module strong{font:700 16px var(--mono)}.module small{color:var(--dim)}
+.module strong{font:700 16px var(--mono)}.module small{color:var(--success-green)}
 /* Neural Signal Repair */
 #waveScope{display:block;width:100%;max-width:480px;margin:10px auto;background:#0e1422;border:1px solid var(--line);border-radius:4px}
 .wave-sliders{display:grid;gap:8px;margin:8px 0}
@@ -208,7 +208,8 @@ h3{font-family:var(--display);letter-spacing:.05em;text-transform:uppercase}
 .hud strong,.hud #timeLeft,.mission-clock b,.careTop #seconds,.beat-count b,.organ strong,#speedBonus,.dodge,.death-stats b{font-family:var(--display);letter-spacing:.04em}
 .hud strong,.mission-clock b,.careTop #seconds,.beat-count b{text-shadow:0 0 8px currentColor}
 .hud small,.card small,.mission-clock,.careTop,.beat-count,.tag,.calltag{text-transform:uppercase;letter-spacing:.14em}
-dialog{box-shadow:0 0 0 1px #a5b9ff33,0 0 40px #a5b9ff22,0 30px 80px #000c}
+dialog{background:var(--panel-wash),#151927;box-shadow:0 0 0 1px #a5b9ff33,0 0 40px #a5b9ff22,0 30px 80px #000c}
+dialog:not(.bedside-care)::before{content:'';position:absolute;inset:0 12px auto;height:2px;background:var(--panel-reflection);pointer-events:none}
 dialog::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,#ffffff06 0 1px,transparent 1px 3px);mix-blend-mode:screen}
 @keyframes neonFlicker{0%,91%,93%,96%,100%{opacity:1}92%,95%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.hero-copy h1 em{animation:none}}
@@ -229,12 +230,12 @@ dialog::after{content:'';position:absolute;inset:0;pointer-events:none;backgroun
 .pipe{border-radius:7px;background:#1a2230;border:1px solid #3a4658;box-shadow:inset 0 0 0 1px #ffffff08;transition:box-shadow .15s}
 .pipe.on{border-color:#89e8aa66}
 .pipe:first-child{background:radial-gradient(circle,#7fe6ff44,#1a2a36 70%);border-color:#7fe6ff;box-shadow:0 0 14px #7fe6ff55}
-.pipe:last-child{border-color:#83bfff88}
-.pipe:last-child.on{background:#173629;border-color:var(--success-green);box-shadow:0 0 12px #89e8aa55}
+.pipe:last-child{border:2px dashed var(--success-green)}
+.pipe:last-child.on{border-style:solid;background:#173629;border-color:var(--success-green);box-shadow:0 0 12px #89e8aa55}
 .endpoint{display:flex}.endpoint.end{justify-content:flex-end}
 .chip{font:700 10px var(--display);letter-spacing:.14em;text-transform:uppercase;padding:4px 8px;border-radius:4px}
 .chip.in{color:#7fe6ff;border:1px solid #7fe6ff66;text-shadow:0 0 8px #7fe6ff}
-.chip.out{color:#83bfff;border:1px solid #83bfff66;text-shadow:0 0 8px #83bfff}
+.chip.out{color:var(--success-green);border:1px dashed currentColor;background:#12241c}
 /* Blood flow control */
 .bloodflow{margin:14px 0 6px}
 .pump{display:grid;justify-items:center;gap:2px;padding:9px 22px;border:1px solid #ff8fa3;border-radius:7px;background:#4a1e2c;color:#ffb3c1;font:700 12px var(--display);letter-spacing:.1em;margin:0 auto}
@@ -271,7 +272,7 @@ dialog::after{content:'';position:absolute;inset:0;pointer-events:none;backgroun
 .module .cell{width:40px;height:62px;margin-top:4px;border:2px solid #8a93ab;border-radius:5px;background:#0d131d;overflow:visible}
 .module .cell::before{content:'';position:absolute;left:12px;right:12px;top:-6px;height:4px;border-radius:2px 2px 0 0;background:#8a93ab}
 .module .cell i{border-radius:2px}
-.module .cell u{position:absolute;left:-3px;right:-3px;height:0;border-top:2px dashed #f4f6ff;transform:translateY(1px)}
+.module .cell u{position:absolute;left:-3px;right:-3px;height:0;border-top:2px dashed var(--success-green);filter:drop-shadow(0 1px 0 #10221a);transform:translateY(1px)}
 .module .cell strong{position:absolute;inset:0;display:grid;place-items:center;font:800 14px var(--display);color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}
 .module em{font:700 10px var(--display);font-style:normal;letter-spacing:.14em;text-transform:uppercase}
 .module.over em{color:#ffb35c}.module.low em{color:#ff7f95}.module.ok em{color:var(--signal);text-shadow:0 0 8px #83bfff}
@@ -458,7 +459,7 @@ button:focus-visible{outline:2px solid var(--focus-blue);outline-offset:2px;box-
 .controls-toggle span{font-size:1.25em}.controls-toggle i{font-style:normal;transition:transform .15s}
 .controls-toggle[aria-expanded="true"] i{transform:rotate(180deg)}
 .controls-toggle:hover{background:#3d0f37;box-shadow:0 0 0 1px #ff4fd8,0 0 30px #ff4fd8aa}
-.controls-pop .controls-card{top:calc(100% + 10px)!important;right:0!important;max-width:min(600px,calc(100vw - 80px))!important;background:#0d1220ee!important;border-color:#ff4fd877!important;box-shadow:0 18px 40px #000c,0 0 24px #ff4fd833!important}
+.controls-pop .controls-card{top:calc(100% + 10px)!important;right:0!important;max-width:min(600px,calc(100vw - 80px))!important;background:var(--panel-reflection) center top/92% 2px no-repeat,var(--panel-wash),#0d1220f5!important;border-color:#ff4fd877!important;box-shadow:0 18px 40px #000c,0 0 24px #ff4fd833!important}
 .controls-pop .controls-card[hidden]{display:none!important}
 .controls-pop .controls-card:not([hidden]){display:grid!important}
 @media(max-width:1100px){.controls-pop{right:250px}.controls-pop .controls-card:not([hidden]){grid-template-columns:auto!important}
@@ -649,26 +650,31 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 /* Running controls sit beside the stats, with space reserved for the pause toggle in both states. */
 :root{--run-control-size:46px}
 .run-toolbar{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:12px}
-.run-toolbar .hud{position:relative;inset:auto;min-width:0;margin:0}
+.run-toolbar .hud{position:relative;inset:auto;min-width:0;margin:0;
+  background:var(--panel-reflection) center bottom/96% 2px no-repeat,var(--panel-wash),#101624ec}
 #pauseAnchor,.run-control{width:var(--run-control-size);height:var(--run-control-size);flex:none}
 .run-abilities{display:flex;align-items:center;gap:12px}
-.run-control{--charge:#83bfff;position:relative;display:grid;place-items:center;margin:0;padding:0;border:2px solid var(--charge);border-radius:50%;
+.run-control{--charge:#83bfff;--recharge:var(--charge);position:relative;display:grid;place-items:center;margin:0;padding:0;border:2px solid var(--charge);border-radius:50%;
   background:#121b29 center/cover no-repeat;color:var(--charge);font:900 25px/1 var(--display);box-shadow:0 0 0 2px #0d1220,0 0 12px color-mix(in srgb,var(--charge) 50%,transparent)}
 .run-control:focus-visible{outline:2px solid white;outline-offset:3px}
 .run-control:enabled:hover{border-color:white}
+.dodge{--charge:#ffda54;--recharge:#35baff;background:radial-gradient(ellipse at 36% 22%,#41371e,#211d17 52%,#12151c 88%)}
+.dash-glyph{display:flex;gap:1px;color:var(--charge);filter:drop-shadow(0 0 3px #ffc53580)}
+.dash-glyph::before,.dash-glyph::after{content:'';width:9px;height:14px;background:currentColor;clip-path:polygon(0 0,44% 0,100% 50%,44% 100%,0 100%,54% 50%)}
+.dodge.recharged::before{background:radial-gradient(circle,#a4f1ffb3 0%,#249aff77 48%,#158bff22 72%,transparent)}
 .pause-control{--charge:#ff4fd8;background:radial-gradient(circle at 50% 40%,#3d0f37,#160716);color:#ffe3fa}
 .pause-control span{width:13px;height:17px;border-inline:4px solid currentColor}
 .pause-control.resume-control{position:fixed;z-index:1}
 .resume-control span{width:0;height:0;margin-left:3px;border:0;border-block:9px solid transparent;border-left:14px solid currentColor}
 .run-control i{position:absolute;inset:0;border-radius:50%;background:#09111ae3;transform-origin:top;pointer-events:none}
-.run-control kbd{position:absolute;right:-2px;bottom:-4px;padding:2px 4px;background:#111728;color:#fff;border:1px solid var(--charge);border-radius:4px;font:700 10px/1 var(--mono)}
+.run-control kbd{position:absolute;right:-2px;bottom:-4px;min-width:16px;height:16px;padding:0 3px;background:#111728;color:#fff;border:1px solid var(--charge);border-radius:4px;font:700 10px/1 var(--mono)}
 .run-control:disabled{cursor:default}
 .run-control.locked{filter:grayscale(.8);opacity:.65}
 .run-control.ready{box-shadow:0 0 0 2px #0d1220,0 0 16px color-mix(in srgb,var(--charge) 60%,transparent)}
-.run-control.recharged::before{content:'';position:absolute;inset:-3px;border:3px solid var(--charge);border-radius:50%;pointer-events:none;animation:chargeRing .75s ease-out both}
-.charge-label{position:absolute;top:calc(100% + 8px);right:-4px;z-index:3;pointer-events:none;white-space:nowrap;padding:4px 7px;border:1px solid var(--charge);border-radius:4px;
-  background:#0a101bef;color:var(--charge);font:800 11px/1.2 var(--display);text-transform:uppercase;animation:chargeLabel .9s ease-out both}
-@keyframes chargeRing{0%{opacity:1;transform:scale(.85);box-shadow:0 0 18px 6px var(--charge),inset 0 0 12px var(--charge)}100%{opacity:0;transform:scale(1.85)}}
+.run-control.recharged::before{content:'';position:absolute;inset:-3px;border:3px solid var(--recharge);border-radius:50%;pointer-events:none;animation:chargeRing .75s ease-out both}
+.charge-label{position:absolute;top:calc(100% + 8px);right:-4px;z-index:3;pointer-events:none;white-space:nowrap;padding:4px 7px;border:1px solid var(--recharge);border-radius:4px;
+  background:#0a101bef;color:var(--recharge);font:800 11px/1.2 var(--display);text-transform:uppercase;animation:chargeLabel .9s ease-out both}
+@keyframes chargeRing{0%{opacity:1;transform:scale(.85);box-shadow:0 0 18px 6px var(--recharge),inset 0 0 12px var(--recharge)}100%{opacity:0;transform:scale(1.85)}}
 @keyframes chargeLabel{0%{opacity:0;translate:0 -4px}16%,80%{opacity:1;translate:0 0}100%{opacity:0;translate:0 4px}}
 .reduced-motion .run-control::before{display:none}
 .reduced-motion .charge-label{animation:none}
@@ -936,10 +942,10 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 .valve-row.sel{border:2px solid var(--signal)!important;background:#83bfff18!important;box-shadow:0 0 14px #83bfff55;position:relative;padding-left:22px}
 .valve-row.sel::before{content:'▶';position:absolute;left:6px;top:50%;transform:translateY(-50%);color:var(--signal);font-size:12px;text-shadow:0 0 8px #83bfff}
 .valve-row.sel b{color:#fff}
-.valve-row small{font:800 13px var(--display)!important;letter-spacing:.04em;color:#ffe7a8!important}
+.valve-row small{font:800 13px var(--display);letter-spacing:.04em;color:var(--success-green)}
 .organ.sel{outline:3px solid var(--signal);outline-offset:2px;box-shadow:0 0 18px #83bfff66}
-.organ-target{display:block;margin-top:4px;padding:2px 8px;border-radius:4px;background:#0b111c;font:900 14px var(--display);font-style:normal;letter-spacing:.06em;color:#ffe7a8;text-shadow:0 0 8px #ffda8388}
-.organ.ok .organ-target{color:var(--signal);text-shadow:0 0 8px #83bfff}
+.organ-target{display:block;margin-top:4px;padding:2px 8px;border:1px dashed #89e8aa80;border-radius:4px;background:#11221c;font:900 14px var(--display);font-style:normal;letter-spacing:.06em;color:var(--success-green)}
+.organ.ok .organ-target{border-style:solid}
 .flow-pipes .drop.sel{box-shadow:0 0 0 3px #83bfffaa,0 0 14px #83bfff!important}
 
 /* Ability icons (team art) */
@@ -964,6 +970,8 @@ dialog[data-page=abilities] .ability-row{margin-top:12px}
 /* The lobby sign and the controls share a narrow highlight and a darker lower edge. */
 :root{
   --focus-blue:#83c5ff;
+  --panel-reflection:linear-gradient(90deg,transparent 0%,#6bc8ffa6 15%,#a6a9ff36 47%,#f189c99c 82%,transparent 100%);
+  --panel-wash:radial-gradient(ellipse at 0 0,#368df61a,transparent 50%),radial-gradient(ellipse at 100% 0,#c24c9919,transparent 46%);
   --glass-face:linear-gradient(170deg,#202c40 0%,#182234 13%,#101827 44%,#0c1421 100%);
   --glass-edge:#46546b;
   --glass-idle:inset 0 1px 0 #e0edff38,inset 1px 0 0 #b7daff13,inset 0 -2px 0 #060b15,0 1px 3px #05091488;
@@ -998,7 +1006,14 @@ dialog[data-page=abilities] .ability-row{margin-top:12px}
 #poster .map-track button:hover:not(:focus){border-color:var(--focus-blue);box-shadow:var(--glass-lit)}
 #poster .controls-card{border-color:var(--glass-edge)!important;box-shadow:var(--glass-idle),0 16px 38px #0009!important}
 #poster .crew-tag,.crew-card .duty{background:#182337;color:#d9e6fa}
-#poster .crew-tag{box-shadow:inset 0 -1px 0 #879ab633}
+#poster .crew-icon{--tag-light:#ff8ac8}
+#poster .ability-icon{--tag-light:#73caff}
+#poster .crew-tag{
+  color:color-mix(in srgb,var(--tag-light) 50%,white);
+  background:linear-gradient(105deg,color-mix(in srgb,var(--tag-light) 20%,#111826),#172033 80%);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tag-light) 65%,transparent),inset 0 -1px 0 #070c16;
+}
+#poster .controls-toggle span{color:#ffa9d5;text-shadow:0 0 7px #ee72bd66}
 #poster .crew-change,.crew-card small,.crew-outfits h3{color:#b7cbe8;text-shadow:none}
 #poster .market-icon svg{stroke:#c5d7f1}
 #poster #start,.instruments .beat-row .primary{font-weight:900;color:#f3f8ff;background:linear-gradient(175deg,#344a68,#21324c 30%,#132035)}
@@ -1013,9 +1028,10 @@ dialog[data-page=abilities] .ability-row{margin-top:12px}
 #dialog .module.ok,#dialog .organ.ok{border-color:var(--glass-edge);box-shadow:var(--glass-idle)}
 #dialog .module.src,#dialog .organ.sel{border-color:var(--focus-blue);box-shadow:var(--glass-lit)}
 #dialog .module.ok .cell i,.wave-row.ok .meter i{background:var(--success-green);box-shadow:none}
-#dialog .module.ok em,.valve-row.ok em,.organ.ok .organ-target{color:#d8e6f9;text-shadow:none}
+#dialog .module.ok em{color:#d8e6f9;text-shadow:none}
+.valve-row.ok em{color:var(--success-green);text-shadow:none}
 .valve-row.sel{background:#162943!important}
-#dialog .maze i.exit{border-color:var(--success-green);background:#19382c;box-shadow:inset 0 1px 0 #c4ffdd44}
+#dialog .maze i.exit{border-color:var(--success-green);background:#19382c;box-shadow:inset 0 1px 0 #c4ffdd44,0 0 8px #89e8aa55}
 #dialog .maze i.exit::after{content:'✓';color:#dcffe8}
 .instruments.solved::after{background:#978aff}
 .m-owned::before,.crew-card .duty::before,.current-district::before,
