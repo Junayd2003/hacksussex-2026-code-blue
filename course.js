@@ -58,7 +58,7 @@
         const arched=R()<.34,lineCoins=4+Math.floor(R()*3);
         for(let k=0;k<lineCoins;k++){
           const arc=arched?Math.sin(k*Math.PI/4)*(68+leg*9):0;
-          this.pickups.push({kind:'coin',x:x+k*37,y:FLOOR-29-arc});
+          this.addCoin(x+k*37,FLOOR-29-arc);
         }
         for(let k=0;k<3;k++)this.pickups.push({kind:'coin',x:topX+20+k*38,y:FLOOR-high-25});
         this.nextX+=lw+hw+100+Math.floor(R()*56);
@@ -75,6 +75,12 @@
       const n=this.dustIndex++;
       const life=.30+(n*7%13)*.013;
       this.effects.push({kind:'dust',x,y,ttl:life,life,variant:n%3,vx:-26-speed*.12-(n*17%36),vy:-26-(n*13%51)});
+    }
+    // Coin deadzone: never closer than 44 px above the ground, and never inside an obstacle (12 px margin).
+    addCoin(x,y) {
+      y=Math.min(y,FLOOR-44);
+      if(this.hazards.some(h=>x>h.x-12&&x<h.x+h.w+12&&y>h.y-12&&y<h.y+h.h+12))return false;
+      this.pickups.push({kind:'coin',x,y});return true;
     }
     railTravel(p,time,dt) {return 34*(Math.sin((time+dt)*1.55+p.phase)-Math.sin(time*1.55+p.phase));}
     move(travel,dt) {

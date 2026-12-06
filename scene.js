@@ -317,7 +317,8 @@ window.BlueScene = (() => {
       g.fillStyle=edge;g.font='bold 24px Orbitron, monospace';g.fillText('◇',x-8,C.FLOOR-44);
     }
     if(run.netRun){
-      g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=run.netRun.kind==='red'?'rgba(255,30,60,.16)':'rgba(70,150,255,.10)';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
+      g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=run.netRun.kind==='red'?'rgba(255,30,60,.24)':'rgba(40,130,255,.26)';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
+      netGlitch(g,run,profile.reduced);
     }
     if(run.slowmo>0){
       g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='rgba(115,255,239,'+(.12*run.slowmo).toFixed(3)+')';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
@@ -403,6 +404,7 @@ window.BlueScene = (() => {
     g.restore();
     }
     if(run.heartBreak>0)heartBreak(g,p.x+26,p.y-74,1-run.heartBreak/.8);
+    if(run.doorPrompt)spacePrompt(g,p.x,p.y-92,run.doorPrompt,run.elapsed||0,run.slowmo);
     if(run.deadPatient){const d=run.deadPatient,k=Math.min(1,d.elapsed/1.4);
       g.save();g.globalAlpha=Math.max(0,1-k*1.4);drawPatient(g,d.person,0,d.x,d.y);g.restore();skull(g,d.x,d.y-58-k*22,k);}
     if(!profile.reduced){
@@ -470,6 +472,45 @@ window.BlueScene = (() => {
     g.save();g.translate(x,y);g.scale(scale,scale);
     g.fillStyle='#00000066';g.beginPath();g.ellipse(0,1,17,3,0,0,Math.PI*2);g.fill();
     drawRig(g,r,0,0,BlueRunner.frameAt(phase/(Math.PI*2)));g.restore();return true;
+  }
+  // Net door prompt: a retro beige spacebar with a short orange down arrow, pressing itself, above the runner's head.
+  // Missed: a red X crosses it out, it turns grey and stops, then fades as the slow-down ends.
+  function spacePrompt(g,x,y,dp,t,slowmo){
+    const alpha=slowmo>0?1:Math.max(0,1-dp.after/.35);if(alpha<=0)return;
+    const w=64,h=20,lip=5,cycle=(t%.7)/.7,press=dp.missed?0:(cycle<.38?Math.sin(cycle/.38*Math.PI):0),dy=press*(lip-1);
+    const grey=dp.missed,top=grey?'#9a9a9a':'#e9dcc0',side=grey?'#777':'#c9b994',edge=grey?'#555':'#a3916c',ink=grey?'#666':'#ff8a1f';
+    g.save();g.globalAlpha*=alpha;g.translate(x-w/2,y-h/2);
+    const box=(bx,by,bw,bh,r,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(bx+r,by);g.arcTo(bx+bw,by,bx+bw,by+bh,r);g.arcTo(bx+bw,by+bh,bx,by+bh,r);g.arcTo(bx,by+bh,bx,by,r);g.arcTo(bx,by,bx+bw,by,r);g.closePath();g.fill();};
+    g.fillStyle='#00000055';g.beginPath();g.ellipse(w/2,h+lip+3,w*.48,3,0,0,Math.PI*2);g.fill();
+    box(0,lip,w,h,5,edge);                       // the key's lip (its 3D depth), shrinks as it is pressed
+    box(0,dy,w,h+lip-dy,5,side);
+    box(3,dy+1,w-6,h-4,4,top);                   // the key top
+    g.fillStyle=ink;g.beginPath();const ax=w/2,ay=dy+3;                // short orange arrow pointing down
+    g.fillRect(ax-2,ay,4,6);g.moveTo(ax-6,ay+6);g.lineTo(ax+6,ay+6);g.lineTo(ax,ay+12);g.closePath();g.fill();
+    if(dp.missed){g.strokeStyle='#ff2b3a';g.lineWidth=4;g.lineCap='round';g.shadowColor='#ff2b3a';g.shadowBlur=6;
+      g.beginPath();g.moveTo(-4,-6);g.lineTo(w+4,h+lip+4);g.moveTo(w+4,-6);g.lineTo(-4,h+lip+4);g.stroke();}
+    g.restore();
+  }
+  // Inside a net dimension: a faint digital net over everything, thin glitch slices that tear sideways now and then,
+  // and small pulses of the dimension's colour rippling out.
+  const hash=n=>{n=Math.imul(n^61,0x45d9f3b);n=Math.imul(n^(n>>>15),0x2c1b3c6d);return ((n^(n>>>13))>>>0)/4294967296;};
+  function netGlitch(g,run,calm){
+    const w=g.canvas.width,h=g.canvas.height,t=run.elapsed||0,red=run.netRun.kind==='red',rgb=red?'255,70,95':'90,170,255';
+    g.save();g.setTransform(1,0,0,1,0,0);
+    // the net
+    const shift=(t*18)%32;g.strokeStyle='rgba('+rgb+','+(.06+.03*Math.sin(t*3))+')';g.lineWidth=1;g.beginPath();
+    for(let x=-shift;x<w;x+=32){g.moveTo(x,0);g.lineTo(x,h);}for(let y=shift;y<h;y+=32){g.moveTo(0,y);g.lineTo(w,y);}g.stroke();
+    if(calm){g.restore();return;}
+    // colour pulses
+    g.globalCompositeOperation='lighter';
+    for(let k=0;k<3;k++){const slot=Math.floor(t*1.4+k/3),age=(t*1.4+k/3)-slot,px=hash(slot*7+k)*w,py=40+hash(slot*13+k)*(h-120),r=8+age*70;
+      g.strokeStyle='rgba('+rgb+','+(.5*(1-age))+')';g.lineWidth=2;g.beginPath();g.arc(px,py,r,0,Math.PI*2);g.stroke();}
+    g.globalCompositeOperation='source-over';
+    // glitch slices: a couple of short tears in each 0.7 s window
+    const win=Math.floor(t/.7),phase=t-win*.7;
+    for(let k=0;k<2;k++){const at=hash(win*31+k)*.6;if(phase>at&&phase<at+.09){const sy=hash(win*17+k*5)*h,sh=4+hash(win*11+k)*18,dx=(hash(win*3+k)-.5)*60;
+      g.drawImage(g.canvas,0,sy,w,sh,dx,sy,w,sh);g.fillStyle='rgba('+rgb+',.25)';g.fillRect(0,sy,w,sh);}}
+    g.restore();
   }
   // Patient lost: a red skull pops up over them, glows, then cracks and fades (matches the heart break).
   function skull(g,x,y,k){

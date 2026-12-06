@@ -856,3 +856,37 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 /* Softer, wider light pool behind the signs so their light runs together on the wall */
 .neon-title::before{left:-18%;right:-22%;top:-26%;bottom:-22%;filter:blur(28px);
   background:radial-gradient(ellipse 42% 30% at 34% 30%,#ffffff1f,transparent 75%),radial-gradient(ellipse 46% 34% at 38% 62%,#3fa9ff30,transparent 75%),radial-gradient(ellipse 40% 18% at 34% 92%,#cbf7901c,transparent 75%)}
+/* TV static draws normally (not screen-blended) so it reads as grey snow */
+.glitch-fx{mix-blend-mode:normal}
+
+/* +1 heart beside the runner: purple heart, quick purple flash, floats up and fades */
+.heart-gain{position:absolute;z-index:8;transform:translate(-50%,-50%);pointer-events:none;display:flex;align-items:center;gap:4px;white-space:nowrap;
+  font:900 clamp(16px,1.8vw,24px) var(--display);color:#f0d9ff;-webkit-text-stroke:2px #0009;paint-order:stroke fill;text-shadow:0 0 10px #b84dff,0 0 22px #9b30ffaa;animation:gainPop 1.25s ease-out forwards}
+.heart-gain b{color:#c46bff;font-size:1.35em}
+.heart-gain i{position:absolute;left:50%;top:50%;width:90px;height:90px;border-radius:50%;transform:translate(-50%,-50%) scale(.3);z-index:-1;
+  background:radial-gradient(circle,#d59bffcc,#9b30ff55 45%,transparent 70%);animation:gainFlash .5s ease-out forwards}
+@keyframes gainPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}14%{opacity:1;transform:translate(-50%,-55%) scale(1.15)}30%{transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+@keyframes gainFlash{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.heart-gain{animation-duration:.01s}}
+/* New-record slam: impact frame, very short dim white flash, sideways glitch streaks through the middle */
+.record.impact b{color:#000!important;-webkit-text-stroke:3px #fff;text-shadow:0 0 0 transparent!important;animation:none!important}
+.impact-flash{position:absolute;inset:0;z-index:24;pointer-events:none;background:#fff;opacity:0;animation:impactFlash .26s ease-out forwards}
+@keyframes impactFlash{0%{opacity:.38}35%{opacity:.18}100%{opacity:0}}
+.streaks{position:absolute;left:0;right:0;top:50%;height:0;pointer-events:none;z-index:1}
+.streaks i{position:absolute;left:0;right:0;top:var(--y);height:var(--h);transform-origin:center;transform:scaleX(0);opacity:0;mix-blend-mode:screen;
+  background:linear-gradient(90deg,transparent 0%,var(--c) 14%,#ffffffcc 47%,#ffffffcc 53%,var(--c) 86%,transparent 100%);
+  animation:streakOut .6s var(--d) cubic-bezier(.15,.9,.3,1) forwards}
+@keyframes streakOut{0%{transform:scaleX(.04);opacity:.95}22%{transform:scaleX(1);opacity:.85}60%{opacity:.4}100%{transform:scaleX(1.04) translateX(var(--x));opacity:0}}
+@media (prefers-reduced-motion:reduce){.impact-flash,.streaks i{animation-duration:.01s}}
+
+/* Net dimension Khrome multiplier pop-up */
+.net-pop{position:absolute;top:14%;left:50%;z-index:9;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:12px 26px;border:2px solid;border-radius:10px;
+  background:#070b14e6;pointer-events:none;font:900 clamp(22px,2.6vw,36px) var(--display);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.net-pop .coin-glyph{transform:scale(1.5)}
+.net-pop span{font-size:.65em;letter-spacing:.2em;color:#ffe7a8}
+.net-pop b{font-size:1.25em}
+.net-pop.blue{border-color:#5aaaff;box-shadow:0 0 30px #3c96ffaa;color:#cfe6ff}.net-pop.blue b{color:#8fc8ff;text-shadow:0 0 14px #3c96ff}
+.net-pop.red{border-color:#ff4b62;box-shadow:0 0 30px #ff2b4aaa;color:#ffd6dc}.net-pop.red b{color:#ff8a9a;text-shadow:0 0 14px #ff2b4a}
+.net-pop.show{animation:netPop 1.6s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes netPop{0%{opacity:0;transform:translateX(-50%) scale(.5)}12%{opacity:1;transform:translateX(-50%) scale(1.12)}22%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.net-pop.show{animation-duration:.01s;opacity:1}}
