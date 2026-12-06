@@ -59,17 +59,17 @@
     p.tutorialDone = data.tutorialDone === true;
     return p;
   }
-  function load(storage) {
+  function load(storage, key = KEY) {
     try {
-      const raw = storage.getItem(KEY);
+      const raw = storage.getItem(key);
       if (!raw) return { profile: freshProfile(), warning: '' };
       const parsed = JSON.parse(raw);
       if (!parsed || parsed.version !== 1) throw new Error('Unsupported save');
       return { profile: sanitize(parsed), warning: '' };
     } catch (_) { return { profile: freshProfile(), warning: '저장 기록을 읽지 못했습니다. 이번 세션은 새 기록으로 시작합니다.' }; }
   }
-  function save(storage, profile) {
-    try { storage.setItem(KEY, JSON.stringify(profile)); return true; } catch (_) { return false; }
+  function save(storage, profile, key = KEY) {
+    try { storage.setItem(key, JSON.stringify(profile)); return true; } catch (_) { return false; }
   }
   function stats(profile) {
     const u = profile.upgrades;

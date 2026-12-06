@@ -3,7 +3,16 @@
   const C=NeonCore, scene=BlueScene, $=id=>document.getElementById(id);
   let storage;
   try { storage=window.localStorage; } catch (_) {}
-  const loaded=C.load(storage), profile=loaded.profile;
+  const playtest = new URLSearchParams(location.search).get('playtest') === '1';
+  const saveKey = playtest ? C.KEY + '.playtest' : C.KEY;
+  const loaded=C.load(storage, saveKey), profile=loaded.profile;
+  if (playtest) {
+    profile.owned.map = C.stages.filter(stage => C.PRICES.map[stage.id] > 0).map(stage => stage.id);
+    const outfits = C.SKINS.filter(skin => C.PRICES.skin[skin.id] > 0);
+    profile.owned.skin = C.CHARACTERS.flatMap(crew => outfits.map(skin => crew.id + '.' + skin.id));
+    document.title += ' · Playtest';
+    document.querySelector('.brand').href = location.href;
+  }
   const t=key=>BlueText[key][profile.lang==='en'?1:0];
   const character=()=>C.CHARACTERS.find(c=>c.id===profile.selected);
   const costume=()=>profile.equipped[profile.selected]||'base';
@@ -15,7 +24,7 @@
   let stick=0, selectedStage=profile.stage, chapterTime=0, leg=0;
   const localName=pair=>pair[profile.lang==='en'?1:0];
   let receipt=null;
-  const wallet=playerWallet(storage,profile.wallet,(balance,bought=[])=>{
+  const wallet=playtest ? null : playerWallet(storage,profile.wallet,(balance,bought=[])=>{
     profile.wallet=balance;
     for(const item of bought){const [kind,id]=item.split(':');
       if(kind==='map'&&C.PRICES.map[id]>0&&!C.owns(profile,'map',id))profile.owned.map.push(id);
@@ -51,7 +60,7 @@
     $('chapterName').textContent=localName(leg===0?stage.title:stage.legs[leg]);
     $('chapter').hidden=true;
   }
-  function save() { storageIssue=C.save(storage,profile)?'':'badSave'; }
+  function save() { storageIssue=C.save(storage,profile,saveKey)?'':'badSave'; }
   function beep(freq,length=.11,shape='triangle',volume=.045) {
     if(profile.muted||!audio||audio.state!=='running') return;
     const oscillator=audio.createOscillator(), gain=audio.createGain(), time=audio.currentTime;

@@ -112,6 +112,38 @@ async function main() {
     assert.equal(await state(), 'lost');
   }
   try {
+    const playtest = new URL(url);
+    playtest.searchParams.set('playtest', '1');
+    await navigate(playtest.href);
+    assert.equal(await evaluate(profile + '.wallet'), 0);
+    assert.equal(await evaluate('document.querySelectorAll("#routeTabs .locked").length'), 0);
+    await click('.crew-icon');
+    const crewIds = await evaluate('NeonCore.CHARACTERS.map(c => c.id)');
+    const skinIds = await evaluate('NeonCore.SKINS.map(s => s.id)');
+    for (const crew of crewIds) {
+      await click(option('select', crew));
+      for (const skin of skinIds) {
+        const button = option('wear', crew + ':' + skin);
+        await click(button);
+        assert.equal(await evaluate(`document.querySelector(${JSON.stringify(button)}).getAttribute('aria-pressed')`), 'true');
+      }
+    }
+    await click('#close');
+    assert.equal(await evaluate(profile + '.wallet'), 0);
+    const districtCount = await evaluate('NeonCore.stages.length');
+    for (let index = 0; index < districtCount; index++) {
+      await chooseDistrict(index);
+      await click('#start');
+      await until(run + '.distance > 0');
+      assert.equal(await evaluate(run + '.stageIndex'), index);
+      await navigate(playtest.href);
+      assert.equal(await evaluate(profile + '.stage'), index);
+    }
+    assert.deepEqual(await evaluate(profile + '.equipped'), Object.fromEntries(crewIds.map(crew => [crew, skinIds.at(-1)])));
+    assert.equal(await evaluate('localStorage.getItem(NeonCore.KEY)'), null);
+    assert.equal(await evaluate('localStorage.getItem("codeblue.player.key")'), null);
+    console.log('PASS all-unlocked playtest: district dispatch, crew outfits, reload and isolated save/wallet');
+
     // A returning player can afford Jade and one outfit. Purchases go through the real market.
     const fixture = await send('Page.addScriptToEvaluateOnNewDocument', {
       source: `localStorage.setItem('neon-drift.save.v1', JSON.stringify({version:1, wallet:3900, lang:'en', upgrades:{magnet:1}}))`

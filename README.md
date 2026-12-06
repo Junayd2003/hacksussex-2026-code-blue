@@ -12,13 +12,15 @@ Run `node server.cjs` from the project folder and visit:
 
 [http://127.0.0.1:4173/](http://127.0.0.1:4173/)
 
+For the **all-unlocked playtest**, open [http://127.0.0.1:4173/?playtest=1](http://127.0.0.1:4173/?playtest=1). All four districts and all six outfits for each crew member are available immediately. Test selections, progress and Khrome are saved separately in this browser. For a static build, append `?playtest=1` to the game URL.
+
 No additional packages need to be installed.
 
 To play without a server, keep the assets and scripts in the same folder structure and open `index.html` directly in Chrome.
 
 ## Gameplay
 
-Players can freely select from four cities, four characters, six outfits and shared equipment upgrades from levels 0–3 right from the start.
+In regular play, all four crew members are available from the start. Rainline and the base outfit are free. Other districts and each crew member’s additional outfits can be unlocked with Khrome in the market.
 
 Once deployed, your character automatically runs to the right without requiring input. After crossing the finish line, you can retry the stage or proceed to the next city from the results screen.
 
