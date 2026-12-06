@@ -666,8 +666,9 @@
       const districtRows=C.stages.map(stage=>levelRow('mixDistrict',localName(stage.title))).join('');
       const musicRows=levelRow('mixLobby',t('mixLobby'))+districtRows+levelRow('mixDistrict',t('mixCare'));
       const effectRows=Object.keys(sound.effectGains).map(k=>levelRow(k,localName(BlueCueNames[k]))).join('');
+      const credits='<section aria-labelledby="musicCredits"><h3 id="musicCredits">'+t('musicCredits')+'</h3><p>'+t('districtCredit')+'</p><p>'+t('lobbyCredit')+'</p></section>';
       const breakdown='<details class="sound-levels"'+(expanded?' open':'')+'><summary>'+t('mixBreakdown')+'</summary><p>'+t('mixHint')+'</p><h3>'+t('musicLevel')+'</h3><dl>'+musicRows+'</dl><h3>'+t('effectsLevel')+'</h3><dl>'+effectRows+'</dl></details>';
-      panel.innerHTML=heading('settings','standby')+'<dl class="guide settings"><dt>'+t('language')+'</dt><dd><div class="actions">'+langBtn('en','English')+langBtn('ko','한국어')+'</div></dd><dt>'+t('soundLabel')+'</dt><dd><div class="actions"><button class="secondary" data-act="sound" aria-pressed="'+(!profile.muted)+'">'+t(profile.muted?'soundOn':'soundOff')+'</button></div></dd>'+volumeRow('musicVolume','musicLevel')+volumeRow('effectsVolume','effectsLevel')+'</dl>'+breakdown; refreshMixReadouts();return;
+      panel.innerHTML=heading('settings','standby')+'<dl class="guide settings"><dt>'+t('language')+'</dt><dd><div class="actions">'+langBtn('en','English')+langBtn('ko','한국어')+'</div></dd><dt>'+t('soundLabel')+'</dt><dd><div class="actions"><button class="secondary" data-act="sound" aria-pressed="'+(!profile.muted)+'">'+t(profile.muted?'soundOn':'soundOff')+'</button></div></dd>'+volumeRow('musicVolume','musicLevel')+volumeRow('effectsVolume','effectsLevel')+'</dl>'+breakdown+credits; refreshMixReadouts();return;
     }
     if(page==='tutDone'){
       modal.classList.add('bedside-care');

@@ -80,9 +80,9 @@ Four gear settings have levels 0–3. Field supplies raises the light-rescue hea
 
 ## Music, effects and settings
 
-The lobby loops *Carry the Dawn — Vigil*. The four district scores are MaouDamashii Fantasy 15, 11, 03 and 12, in district order. Treatment keeps the district track. Boost increases playback speed slightly. A regular pause holds the music, and returning to base restores the lobby theme. Click or press a key to enable browser audio.
+The lobby loops *Carry the Dawn — Vigil*. Settings credits the lobby’s VSCO 2 Community Edition recordings to Sam Gossner and Simon Dalzell. The four district scores by Koichi Morita (MaouDamashii) are Fantasy 15, 11, 03 and 12, in district order. Treatment keeps the district track. Boost increases playback speed slightly. A regular pause holds the music, and returning to base restores the lobby theme. Click or press a key to enable browser audio.
 
-The 44 gameplay effects are WAVs rendered by the project's Codex-assisted Python synthesizer. Effects cover movement, pickups, weapons and hazards, doors, triage instruments, patient outcomes and menu feedback. Settings provides separate music and effects sliders, initially 60/100 and 15/100, plus a breakdown of individual cue levels. The speaker control mutes both. The interface supports English and Korean, fullscreen, keyboard menu navigation and the system reduced-motion preference. See the [audio inventory and credits](../SFX.md).
+The game plays 44 bundled WAV effects. Effects cover movement, pickups, weapons and hazards, doors, triage instruments, patient outcomes and menu feedback. Settings provides separate music and effects sliders, initially 60/100 and 15/100, plus a breakdown of individual cue levels. The speaker control mutes both. The interface supports English and Korean, fullscreen, keyboard menu navigation and the system reduced-motion preference. See the [audio inventory and credits](../SFX.md).
 
 ## Saves and playtesting
 

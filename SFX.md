@@ -4,8 +4,6 @@ Run `node server.cjs`, open `http://127.0.0.1:4173`, and click Start to hear the
 
 ## Score
 
-Use team-made music or recordings licensed for free use and distribution inside the game. Check the jam organiser’s rules on pre-existing music before shipping a competition entry. For each external track, record the title, artist, source link and licence, and include any required attribution in the game credits.
-
 District music by Koichi Morita (魔王魂 / MaouDamashii). Each stage loops the supplied MP3 from `assets/audio/`.
 
 | Stage | Track | Game file |
@@ -23,7 +21,7 @@ District music continues at the running volume through treatment instructions, p
 
 ## Effects
 
-All 44 effect files are original mono WAVs in `assets/audio/`. Codex helped write the Python synthesizer in `tools/render_audio.py`. It builds each cue from oscillators, filtered noise and percussion envelopes. Each filename starts with `sfx-`. The following names are the playback keys as well as the filename suffixes.
+All 44 effect files are original mono WAVs in `assets/audio/`. Each filename starts with `sfx-`. The following names are the playback keys as well as the filename suffixes.
 
 | Action | Cue keys |
 | --- | --- |
@@ -40,5 +38,3 @@ All 44 effect files are original mono WAVs in `assets/audio/`. Codex helped writ
 - `game.js` maps game events and menu actions to cues. `syncScore()` selects the track and mix for the current scene. `core.js` emits the gameplay events.
 - `audio.js` controls playback, levels and repeat limits. On the local server it caches decoded effects and plays each hit independently through Web Audio. The direct-file build uses local media elements.
 - `server.cjs` serves MP3 and WAV files under `assets/audio/` and handles byte ranges for music playback.
-- To render the lobby music, run `python tools/orchestra.py /path/to/VSCO-2-CE menu` with NumPy and FFmpeg installed. Use the library revision in `tools/orchestra-bank.json`. The four licensed district recordings play directly from their MP3s.
-- `tools/render_audio.py` regenerates the original effects independently of the score. The game plays the rendered files directly.

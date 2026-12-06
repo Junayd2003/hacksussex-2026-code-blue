@@ -1,5 +1,8 @@
 // Each player-facing line is paired with its English edition.
 window.BlueText = {
+  musicCredits:['음악 크레딧','Music credits'],
+  districtCredit:['구역 음악 · 모리타 코이치 (마왕혼 / 魔王魂)','District music by Koichi Morita (MaouDamashii / 魔王魂)'],
+  lobbyCredit:['로비 음악 · Carry the Dawn — Vigil. VSCO 2 Community Edition 연주 녹음 · Sam Gossner, Simon Dalzell.','Lobby theme · Carry the Dawn — Vigil. VSCO 2 Community Edition recordings by Sam Gossner and Simon Dalzell.'],
   abilityReady:['능력 준비 완료','Ability ready'], netSpeed:['속도','Speed'],
   mixBreakdown:['소리별 음량','Individual sound levels'],
   mixHint:['현재 설정을 적용한 음량입니다. 0은 무음입니다.','Levels include your volume settings. Zero is silent.'],

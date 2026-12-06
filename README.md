@@ -35,4 +35,4 @@ Reach a patient at their height to start treatment. The road stops while you sol
 
 ![Pulse Match showing a patient, ECG trace, timing zone and Match Beat button](docs/images/triage.jpg)
 
-See the [game feature guide](docs/FEATURES.md) for the full rules, unlocks, save options and test commands. Music and sound credits are in the [audio guide](SFX.md).
+See the [game feature guide](docs/FEATURES.md) for the full rules, unlocks, save options and test commands. District music by **Koichi Morita (MaouDamashii / 魔王魂)**. The lobby theme, *Carry the Dawn — Vigil*, uses VSCO 2 Community Edition recordings by Sam Gossner and Simon Dalzell. [Track list and music credits](SFX.md#score)
