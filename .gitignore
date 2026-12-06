@@ -3,3 +3,9 @@ node_modules/
 tests/screenshots/
 .players/
 .playtest-key
+# AI assistant notes (kept local, not published)
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.codex/
