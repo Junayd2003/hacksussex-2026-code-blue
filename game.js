@@ -672,7 +672,7 @@
       const musicRows=levelRow('mixLobby',t('mixLobby'))+districtRows+levelRow('mixDistrict',t('mixCare'));
       const effectRows=Object.keys(sound.effectGains).map(k=>levelRow(k,localName(BlueCueNames[k]))).join('');
       const creatorRows=[
-        ['Junayd','roleJunayd'],
+        ['Junayd Ismail','roleJunayd'],
         ['Chaerim Kwak','roleChaerim'],
         ['Rhea','roleRhea'],
         ['Giles Aguguesi','roleGiles'],

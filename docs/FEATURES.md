@@ -97,7 +97,7 @@ Four gear settings have levels 0–3. Field supplies raises the light-rescue hea
 
 ## Music, effects and settings
 
-Open **Settings → Creators** from the lobby or pause menu to see the four teammates and their roles. The names appear in the same order in English and Korean, with each role described in the selected language. The [README](../README.md#creators) carries the same credits. The music credits appear directly below the team.
+Open **Settings → Creators** from the lobby or pause menu to see the roles of Junayd Ismail, Chaerim Kwak, Rhea and Giles Aguguesi. The names appear in the same order in English and Korean, with each role described in the selected language. The [README](../README.md#creators) carries the same credits. The music credits appear directly below the team.
 
 The lobby and four districts loop five instrumental dark techno tracks from DavidKBD’s *Code Injection*. The lobby plays *Ghost Steps*. Rainline 07 uses *Underbeat*, Kitsune Express uses *Behind the Darkness*, Jade Spillway uses *Into the Code Abyss*, and Solstice Arena uses *Electric Inferno*. The English and Korean music credits name DavidKBD as the composer and Naitsel for the track titles. They link to the original pack and its CC BY 4.0 licence. Treatment keeps the district track. Boost increases playback speed slightly. A regular pause holds the music, and returning to base restores the lobby theme. Click or press a key to enable browser audio.
 

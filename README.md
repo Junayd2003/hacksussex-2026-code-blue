@@ -42,7 +42,7 @@ See the [game feature guide](docs/FEATURES.md) for the full rules, unlocks, save
 
 ## Creators
 
-- **Junayd** — Led the team, shaped the game concept and mechanics, and managed the codebase and GitHub repository.
+- **Junayd Ismail** — Led the team, shaped the game concept and mechanics, and managed the codebase and GitHub repository.
 - **Chaerim Kwak** — Developed the business concept, designed the pages and sound, and managed the product.
 - **Rhea** — Developed the treatment minigames.
 - **Giles Aguguesi** — Designed characters, the user interface and puzzles.
