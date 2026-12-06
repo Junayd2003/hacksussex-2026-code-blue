@@ -476,7 +476,7 @@
     const tools=panel.querySelector('.instruments');
     if(tools&&$('patientFigure')){
       tools.classList.add('solved');tools.querySelectorAll('button').forEach(b=>b.disabled=true);
-      tools.insertAdjacentHTML('beforeend','<div class="solve-stamp" role="status"><b>'+t('pzStabilised')+'</b><span>+'+(run.lastReward||0)+' Khrome'+(lifeUp?' · '+t('pzLife'):'')+'</span></div>');
+      tools.insertAdjacentHTML('beforeend','<div class="solve-stamp" role="status"><b>'+t('pzStabilised')+' ✓</b><span>+'+(run.lastReward||0)+' Khrome'+(lifeUp?' · '+t('pzLife'):'')+'</span></div>');
       const cap=panel.querySelector('.bedside .sev');if(cap){cap.className='sev stable';cap.textContent='∿ '+t('pzStable');}
       const frames=profile.reduced?[3]:[1,2,3];
       frames.forEach((f,i)=>recoveryTimers.push(setTimeout(()=>paintBedside(s.person,f),120+i*380)));

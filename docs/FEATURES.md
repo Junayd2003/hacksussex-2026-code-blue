@@ -89,6 +89,8 @@ Street, rooftop and incident patients share seven treatments. In each round, the
 | Neural Signal Repair | Adjust amplitude, frequency and phase with W/S and A/D, the arrow keys or the on-screen controls. Align the dashed pink waveform with the solid blue reference. | 15 s |
 | Implant Energy Balance | Select a source and destination to transfer 10 EU at a time. Match all four targets while conserving the 120 EU total. | 18 s |
 
+Completing a patient puzzle displays a small dark-green badge over the solved board. Its lime outline and glowing “Stabilised ✓” label sit above the Khrome reward and any heart gained.
+
 Each coin pays one Khrome before multipliers. A light rescue awards five, a critical rescue awards 15, and a rooftop rescue adds five. Success grants one second of impact protection. A critical rescue restores one heart when below three. A light rescue can grant a bonus heart up to a maximum of five. A failed treatment reduces the patient's remaining time to 70% and allows a manual Space retry while eligible. An expired or missed patient costs one life.
 
 Four gear settings have levels 0–3. Field supplies raises the light-rescue heart chance from 12% by seven percentage points per level. Pulse stabiliser widens the beat window. Overdrive cell adds 0.55 seconds of boost per level. Triage timer adds 1.5 seconds to each treatment per level.

@@ -291,9 +291,9 @@ dialog::after{content:'';position:absolute;inset:0;pointer-events:none;backgroun
 .instruments.solved{position:relative}
 .instruments.solved::after{content:'';position:absolute;inset:-6px;border-radius:8px;pointer-events:none;background:#83bfff;opacity:0;animation:solveFlash .7s ease-out}
 .instruments.solved .monitor,.instruments.solved .pipes,.instruments.solved .maze,.instruments.solved .veins,.instruments.solved .organs,.instruments.solved .modules{box-shadow:0 0 0 2px #83bfff,0 0 24px #83bfff88;transition:box-shadow .2s}
-.solve-stamp{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-4deg);display:grid;justify-items:center;gap:2px;padding:10px 22px;border:2px solid #83bfff;border-radius:6px;background:#101729e6;box-shadow:0 0 24px #83bfff88;animation:stampIn .32s cubic-bezier(.2,1.6,.4,1) both;pointer-events:none}
-.solve-stamp b{font:900 20px var(--display);letter-spacing:.14em;color:#edf4ff;text-shadow:0 0 10px #83bfff,0 0 22px #83bfff}
-.solve-stamp span{font:700 12px var(--mono);color:#83bfff}
+.solve-stamp{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-4deg);display:grid;justify-items:center;gap:2px;padding:10px 22px;border:2px solid #cbf790;border-radius:6px;background:#0d1a10e6;box-shadow:0 0 24px #cbf79088;animation:stampIn .32s cubic-bezier(.2,1.6,.4,1) both;pointer-events:none}
+.solve-stamp b{font:900 20px var(--display);letter-spacing:.14em;color:#eaffd6;text-shadow:0 0 10px #cbf790,0 0 22px #cbf790}
+.solve-stamp span{font:700 12px var(--mono);color:#cbf790}
 @keyframes solveFlash{0%{opacity:.55}100%{opacity:0}}
 @keyframes stampIn{0%{opacity:0;transform:translate(-50%,-50%) rotate(-4deg) scale(1.6)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-4deg) scale(1)}}
 @media (prefers-reduced-motion:reduce){.instruments.solved::after,.solve-stamp{animation:none}}
@@ -1018,12 +1018,10 @@ dialog[data-page=abilities] .ability-row{margin-top:12px}
 #dialog .maze i.exit{border-color:var(--success-green);background:#19382c;box-shadow:inset 0 1px 0 #c4ffdd44}
 #dialog .maze i.exit::after{content:'✓';color:#dcffe8}
 .instruments.solved::after{background:#978aff}
-.solve-stamp{background:#141b30ed;border-color:#9abfff;box-shadow:0 0 18px #6093e955}
-.solve-stamp b{color:#eff5ff;text-shadow:none}
 .m-owned::before,.crew-card .duty::before,.current-district::before,
 .ability-card[aria-pressed=true] em::before,.outfit-wheel button[aria-pressed=true]::after,
 .module.ok em::before,.organ.ok .organ-target::before,.wave-row.ok b::before,
-.solve-stamp b::before,.tut-done::before,.tut-nice::before{
+.tut-done::before,.tut-nice::before{
   content:'';display:inline-block;width:12px;height:10px;margin-inline-end:5px;vertical-align:baseline;
   background:var(--success-green);
   clip-path:polygon(0 40%,16.67% 40%,16.67% 60%,33.33% 60%,33.33% 40%,50% 40%,50% 20%,66.67% 20%,66.67% 0,100% 0,100% 40%,83.33% 40%,83.33% 60%,66.67% 60%,66.67% 80%,50% 80%,50% 100%,16.67% 100%,16.67% 80%,0 80%);
