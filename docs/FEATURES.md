@@ -37,7 +37,9 @@ A shift starts with three hearts. An unprotected collision costs one heart, slow
 
 ## Blue and Red Net
 
-Approaching a door briefly slows the action and displays a Space prompt. Entering starts a 15-second trial. Each colour uses the same entry panel, which shows the dimension name, Khrome multiplier and speed increase for the first 2.5 seconds of trial time. It then gives way to the multiplier and a seconds-remaining counter. Pausing freezes the trial clock.
+Approaching a door at entry height opens a one-second slow-motion window. Press Space at any point while the animated key is lit, even if the runner jumps or the doorway scrolls behind them. A successful press clears the prompt immediately. If the window expires, the key shows a red X and fades.
+
+Entering either colour starts a 15-second trial. A single popup shows the dimension name, Khrome multiplier and speed increase for the first three seconds of trial time. It then clears for the rest of the trial. Pausing freezes both the door window and the trial clock.
 
 | Door | Usual spacing | Speed | Khrome | Hearts |
 |---|---|---:|---:|---|

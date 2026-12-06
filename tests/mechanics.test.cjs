@@ -11,7 +11,7 @@ test('R3 slide shot radius 12',()=>{for(const [dy,hit] of [[22,false],[19,true],
  const s=road();s.course.shots=[{x:s.player.x+2,y:C.FLOOR-24,vx:0,vy:0,ttl:1}];s.update(1/120);assert.equal(s.lives,2,'standing hit');});
 test('R4 bullet speed',()=>{const r=road();r.course.hazards=[{type:'turret',x:r.player.x+400,y:C.FLOOR-37,w:38,h:37,hit:false,mode:'idle',clock:0,aimY:0,phase:0}];tick(r,1);assert.equal(r.course.shots.length,1);const s=r.course.shots[0];near(Math.hypot(s.vx,s.vy),360,.01,'speed');});
 test('R5 slide jump/dash end',()=>{const r=road();r.down(true);r.jump();r.update(1/120);assert.equal(r.sliding,0);const d=road();d.down(true);d.dash();assert.equal(d.sliding,0);d.update(1/120);assert.equal(d.velocity,520);});
-test('R6 door range and timing',()=>{const r=road();r.door={x:r.player.x+61};assert.ok(r.nearDoor);r.door={x:r.player.x+63};assert.ok(!r.nearDoor);
+test('R6 door range and timing',()=>{const r=road();r.door={x:r.player.x+69};assert.ok(r.nearDoor);r.door={x:r.player.x+70};assert.ok(!r.nearDoor);
  const s=road();s.door={x:s.player.x+60};s.update(1/120);assert.equal(s.slowmo,1);const d0=s.distance;tick(s,.2);const slow=s.distance-d0;tick(s,.7);assert.ok(s.slowmo>0,'still slow at ~0.9s '+s.slowmo);tick(s,.15);assert.equal(s.slowmo,0);const d1=s.distance;tick(s,.2);near(slow/(s.distance-d1),.35,.02,'ratio');});
 test('R7 incident blocked by boost',()=>{const r=road();r.random=()=>0;r.course.scroll=0;r.distance=300;r.boost=5;r.incident(400);assert.equal(r.patient,null);r.boost=0;r.incident(400);assert.ok(r.patient);});
 test('R8 boost coin rate',()=>{const r=road();r.boost=5;r.boostCoinClock=0;tick(r,1);const n=r.course.pickups.filter(p=>p.kind==='coin').length;assert.ok(n>=8&&n<=10,'n='+n);const q=road();tick(q,1);assert.equal(q.course.pickups.length,0);});
@@ -289,11 +289,36 @@ test('coin deadzone: no coin closer than 44 px above the ground or inside an obs
     for(const c of r.course.pickups.filter(p=>p.kind==='coin')){assert.ok(c.y<=C.FLOOR-44,'too low: '+c.y);}}
   const r=road();r.course.hazards.push({type:'turret',x:500,y:C.FLOOR-37,w:38,h:37});assert.equal(r.course.addCoin(510,C.FLOOR-29),false,'inside an obstacle');assert.equal(r.course.addCoin(700,C.FLOOR-29),true);
 });
-test('spacebar prompt: shown during the door slow-down, marked missed when the door passes, gone after the slow-down',()=>{
-  const r=road();r.door={x:r.player.x+60,kind:'blue',mark:400};r.update(1/60);assert.ok(r.doorPrompt,'prompt shown');assert.equal(r.doorPrompt.missed,false);
-  for(let i=0;i<200&&r.doorPrompt&&!r.doorPrompt.missed;i++)r.update(1/60);assert.ok(!r.doorPrompt||r.doorPrompt.missed,'missed once the door passes');
-  for(let i=0;i<200&&r.doorPrompt;i++)r.update(1/60);assert.equal(r.doorPrompt,null,'fades away after the slow-down');
-  const e=road();e.door={x:e.player.x+40,kind:'blue',mark:400};e.update(1/60);assert.ok(e.doorPrompt);e.interact();assert.equal(e.doorPrompt,null,'entering clears it');
+test('both net doors accept the first and last frames of the lit Space prompt',()=>{
+  for(const kind of ['blue','red']){
+    for(const delay of [0,.99]){
+      const r=road();r.cruise=500;r.door={x:r.player.x+69,kind};
+      r.update(0);
+      assert.ok(r.doorPrompt && r.nearDoor);
+      tick(r,delay);
+      if(delay){
+        assert.ok(r.door.x<r.player.x-62,'the old position hitbox has passed');
+        r.player.y=C.FLOOR-95;
+      }
+      assert.ok(r.interact(),kind+' at '+delay+' s');
+      assert.equal(r.netRun.kind,kind);assert.equal(r.doorPrompt,null);
+      tick(r,.5);assert.equal(r.doorPrompt,null,'no delayed miss after entry');
+    }
+  }
+});
+test('a door times out even if it is still within reach, and cannot be re-entered during its miss animation',()=>{
+  const r=road();r.cruise=40;r.door={x:r.player.x+69,kind:'blue'};
+  r.update(0);tick(r,.55);r.pause();const remaining=r.slowmo;
+  tick(r,2);assert.equal(r.slowmo,remaining);r.resume();tick(r,.47);
+  assert.ok(Math.abs(r.door.x-r.player.x)<62);
+  assert.ok(r.doorPrompt && r.doorPrompt.after>0);
+  assert.equal(r.nearDoor,false);assert.equal(r.interact(),false);
+  tick(r,.36);assert.equal(r.doorPrompt,null);
+});
+test('a patient retry cannot consume Space during an open door prompt',()=>{
+  const r=road();r.door={x:r.player.x+65,kind:'red'};r.update(0);
+  r.spawnPatient(r.player.x+250,false,'pulse');r.patient.retry=1;
+  assert.ok(r.interact());assert.equal(r.netRun.kind,'red');assert.equal(r.puzzle,null);
 });
 test('patient puzzles: each of the six is picked with equal odds',()=>{
   const r=road();r.random=Math.random;const counts={};const n=6000;

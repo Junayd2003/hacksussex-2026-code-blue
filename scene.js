@@ -307,7 +307,7 @@ window.BlueScene = (() => {
     for(const item of run.course.pickups)if(!item.taken && item.x>camera-42 && item.x<width+camera+42)pickup(g,item,t,profile.reduced);
     run.course.hazards.forEach(h=>hazard(g,h,run));
     if(run.door) {
-      const x=run.door.x,pulse=.6+.4*Math.sin(run.time*5),near=Math.abs(x-run.player.x)<62;
+      const x=run.door.x,pulse=.6+.4*Math.sin(run.time*5),near=run.nearDoor;
       const red=run.door.kind==='red',edge=red?'#ff3b4f':'#87e6db',glow=red?'#ff2b3a':'#73ffef',fill=red?'#2a0810':'#081e27';
       g.save();g.shadowColor=glow;g.shadowBlur=(near?26:14)*pulse;g.fillStyle=fill;g.fillRect(x-25,C.FLOOR-80,50,80);g.strokeStyle=edge;g.lineWidth=3;g.strokeRect(x-25,C.FLOOR-80,50,80);g.restore();
       // Digital net pattern inside the door.
@@ -406,7 +406,7 @@ window.BlueScene = (() => {
     }
     if(run.heartBreak>0)heartBreak(g,p.x+26,p.y-74,1-run.heartBreak/.8);
     if(run.netRun&&!profile.reduced)runnerGlitch(g,run,p);
-    if(run.doorPrompt)spacePrompt(g,p.x,p.y-92,run.doorPrompt,run.elapsed||0,run.slowmo);
+    if(run.doorPrompt && run.state==='running')spacePrompt(g,p.x,p.y-92,run);
     if(run.deadPatient){const d=run.deadPatient,k=Math.min(1,d.elapsed/1.4);
       g.save();g.globalAlpha=Math.max(0,1-k*1.4);drawPatient(g,d.person,0,d.x,d.y);g.restore();skull(g,d.x,d.y-58-k*22,k);}
     if(!profile.reduced){
@@ -479,10 +479,14 @@ window.BlueScene = (() => {
   }
   // Net door prompt: a retro beige spacebar with a short orange down arrow, pressing itself, above the runner's head.
   // Missed: a red X crosses it out, it turns grey and stops, then fades as the slow-down ends.
-  function spacePrompt(g,x,y,dp,t,slowmo){
-    const alpha=slowmo>0?1:Math.max(0,1-dp.after/.35);if(alpha<=0)return;
-    const w=64,h=20,lip=5,cycle=(t%.7)/.7,press=dp.missed?0:(cycle<.38?Math.sin(cycle/.38*Math.PI):0),dy=press*(lip-1);
-    const grey=dp.missed,top=grey?'#9a9a9a':'#e9dcc0',side=grey?'#777':'#c9b994',edge=grey?'#555':'#a3916c',ink=grey?'#666':'#ff8a1f';
+  function spacePrompt(g,x,y,run){
+    const active=run.nearDoor;
+    const alpha=active?1:Math.max(0,1-run.doorPrompt.after/.35);
+    if(alpha<=0)return;
+    const w=64,h=20,lip=5;
+    const progress=1-run.slowmo/C.DOOR_WINDOW_SECONDS;
+    const dy=active?Math.sin(Math.PI*progress)*(lip-1):0;
+    const top=active?'#e9dcc0':'#9a9a9a',side=active?'#c9b994':'#777',edge=active?'#a3916c':'#555',ink=active?'#ff8a1f':'#666';
     g.save();g.globalAlpha*=alpha;g.translate(x-w/2,y-h/2);
     const box=(bx,by,bw,bh,r,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(bx+r,by);g.arcTo(bx+bw,by,bx+bw,by+bh,r);g.arcTo(bx+bw,by+bh,bx,by+bh,r);g.arcTo(bx,by+bh,bx,by,r);g.arcTo(bx,by,bx+bw,by,r);g.closePath();g.fill();};
     g.fillStyle='#00000055';g.beginPath();g.ellipse(w/2,h+lip+3,w*.48,3,0,0,Math.PI*2);g.fill();
@@ -491,7 +495,7 @@ window.BlueScene = (() => {
     box(3,dy+1,w-6,h-4,4,top);                   // the key top
     g.fillStyle=ink;g.beginPath();const ax=w/2,ay=dy+3;                // short orange arrow pointing down
     g.fillRect(ax-2,ay,4,6);g.moveTo(ax-6,ay+6);g.lineTo(ax+6,ay+6);g.lineTo(ax,ay+12);g.closePath();g.fill();
-    if(dp.missed){g.strokeStyle='#ff2b3a';g.lineWidth=4;g.lineCap='round';g.shadowColor='#ff2b3a';g.shadowBlur=6;
+    if(!active){g.strokeStyle='#ff2b3a';g.lineWidth=4;g.lineCap='round';g.shadowColor='#ff2b3a';g.shadowBlur=6;
       g.beginPath();g.moveTo(-4,-6);g.lineTo(w+4,h+lip+4);g.moveTo(w+4,-6);g.lineTo(-4,h+lip+4);g.stroke();}
     g.restore();
   }

@@ -164,11 +164,20 @@ async function main() {
     await click('#abilitySlot');
     await until(run + '.abilityCooldown > 0');
     for (const [kind, multiplier, speed] of [['blue',1.5,25],['red',3,50]]) {
-      await evaluate(`${run}.door={kind:"${kind}",x:${run}.player.x}; ${run}.interact()`);
+      await evaluate(`${run}.door={kind:"${kind}",x:${run}.player.x+68}`);
+      await until(`${run}.doorPrompt && ${run}.nearDoor`,2,16);
+      await down('Space',' ');
       await until(`!netPop.hidden && netPop.classList.contains("${kind}") && netPopKhrome.textContent==="×${multiplier}" && netPopSpeed.textContent.includes("+${speed}%")`);
       assert.ok(await evaluate('abilitySlot.disabled && dodge.disabled'));
-      await evaluate(`${run}.netRun.left=10; ${run}.abilityCooldown=.01`);
-      await until('netPop.hidden && !netRun.hidden');
+      assert.equal(await evaluate(run+'.doorPrompt'),null);
+      await click('#pause');
+      await evaluate(`${run}.netRun.left=12.01`);
+      await until('!netPop.hidden');
+      await evaluate(`${run}.netRun.left=12`);
+      await until('netPop.hidden');
+      assert.equal(await evaluate('document.getElementById("netRun")'),null);
+      await click('#pause');
+      await evaluate(`${run}.abilityCooldown=.01`);
       await evaluate(run + '.endNetRun()');
       await until('!abilitySlot.disabled && abilitySlot.classList.contains("recharged")');
     }

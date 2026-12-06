@@ -722,24 +722,15 @@
     const bonus=run.netRun;$('speedBonus').hidden=!bonus;
     if(bonus){$('speedBonus').textContent='+'+Math.round((bonus.speed-1)*100)+'%';$('speedBonus').className=bonus.kind;}
     const net=run.netRun, entry=$('netPop');
-    const entering=net && net.left>12.5;
-    const updateEntry=entering && (entry.hidden || entry.lang!==profile.lang || !entry.classList.contains(net.kind));
-    entry.hidden=!entering;
-    $('netRun').hidden=!net||Boolean(entering);
-    if(net){
-      const label=t(net.kind==='red'?'netRed':'netBlue');
-      if(updateEntry){
-        entry.lang=profile.lang;
-        entry.className='net-pop '+net.kind;
-        $('netPopName').textContent=label;
-        $('netPopKhrome').textContent='×'+net.khrome;
-        $('netPopSpeed').textContent=t('netSpeed')+' +'+Math.round((net.speed-1)*100)+'%';
-      }else if(!entering){
-        $('netRun').className='net-run '+net.kind;
-        $('netRunLabel').textContent=label+' · ×'+net.khrome+' Khrome';
-        $('netRunTime').textContent=Math.ceil(net.left)+' s';
-      }
+    const entering=net && C.NET_TRIAL_SECONDS-net.left<3;
+    if(entering && (entry.hidden || entry.lang!==profile.lang || !entry.classList.contains(net.kind))){
+      entry.lang=profile.lang;
+      entry.className='net-pop '+net.kind;
+      $('netPopName').textContent=t(net.kind==='red'?'netRed':'netBlue');
+      $('netPopKhrome').textContent='×'+net.khrome;
+      $('netPopSpeed').textContent=t('netSpeed')+' +'+Math.round((net.speed-1)*100)+'%';
     }
+    entry.hidden=!entering;
     const dash=$('dodge'), dashReady=run.cooldown<=0&&!run.abilitiesLocked;
     if(dashReady&&dashWasReady===false&&run.state==='running')showRecharge(dash,t('dashReady'));
     dashWasReady=dashReady;
@@ -771,7 +762,7 @@
     $('hearts').textContent='♥'.repeat(run.lives);$('score').textContent=run.heals;$('dist').textContent=fmtDist(run.distance);$('distBest').textContent=fmtDist(run.startBest);$('distBox').classList.toggle('beating',run.newBest);
     const p=run.patient;
     const call=p?(p.retry>0?t('retryCall'):p.x<run.player.x-48?t('passed'):t(p.heavy?'heavy':'light')+' · '+Math.max(0,Math.round((p.x-run.player.x)*C.METRES_PER_PIXEL))+' m  ·  '+t('approach')):'';
-    $('callout').textContent=run.nearDoor&&!run.nearPatient?t('door'):call;
+    $('callout').textContent=run.nearDoor?t('door'):call;
     $('notice').textContent=messageTime>0?t(message):'';
     if(!storageIssue)$('channel').textContent=t('stage')+' 0'+(run.stageIndex+1)+' / 04 · '+localName(C.stages[run.stageIndex].title)+(run.boost>0?' · ⚡ '+run.boost.toFixed(1)+' s':'');
   }

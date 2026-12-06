@@ -118,11 +118,6 @@ nav button:disabled{opacity:.35}
 .maze-pad button{background:#252b3c;border:1px solid var(--line);border-radius:50%;height:38px;color:#e7ebf7}
 .maze-pad [data-id="0"]{grid-area:u}.maze-pad [data-id="3"]{grid-area:l}.maze-pad [data-id="2"]{grid-area:d}.maze-pad [data-id="1"]{grid-area:r}
 
-/* Net door event banner */
-.net-run{position:absolute;top:70px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:6px 14px;border:1px solid;border-radius:4px;background:#101321e6;font:700 13px var(--mono);pointer-events:none}
-.net-run.red{border-color:#ff3b4f;color:#ffb3bb;box-shadow:0 0 12px #ff2b3a66}
-.net-run.blue{border-color:#5aa9ff;color:#cfe4ff;box-shadow:0 0 12px #5aa9ff55}
-
 /* Dash icon while abilities are locked by a world effect */
 .dodge.locked{opacity:.3;border-color:#596176;color:#8a93ab;box-shadow:none}
 .dodge.locked:after{content:'';position:absolute;left:4px;right:4px;top:50%;height:2px;background:#8a93ab;transform:rotate(-35deg)}
@@ -210,10 +205,9 @@ h3{font-family:var(--display);letter-spacing:.05em;text-transform:uppercase}
 .primary,.secondary,.dialog-tools button,.menu-icon,.route-tabs button{font-family:var(--display);text-transform:uppercase;letter-spacing:.09em}
 .primary{font-weight:800;font-size:14px;box-shadow:0 0 0 1px #a5b9ff55,0 0 18px #a5b9ff55,inset 0 0 12px #ffffff22}
 .primary:not(:disabled):hover,.primary:focus-visible{box-shadow:0 0 0 1px #cbf790,0 0 24px #cbf79088,inset 0 0 14px #ffffff33}
-.hud strong,.hud #timeLeft,.mission-clock b,.careTop #seconds,.beat-count b,.organ strong,.net-run,#speedBonus,.dodge,.death-stats b{font-family:var(--display);letter-spacing:.04em}
+.hud strong,.hud #timeLeft,.mission-clock b,.careTop #seconds,.beat-count b,.organ strong,#speedBonus,.dodge,.death-stats b{font-family:var(--display);letter-spacing:.04em}
 .hud strong,.mission-clock b,.careTop #seconds,.beat-count b{text-shadow:0 0 8px currentColor}
 .hud small,.card small,.mission-clock,.careTop,.beat-count,.tag,.calltag{text-transform:uppercase;letter-spacing:.14em}
-.net-run{text-shadow:0 0 10px currentColor}
 dialog{box-shadow:0 0 0 1px #a5b9ff33,0 0 40px #a5b9ff22,0 30px 80px #000c}
 dialog::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,#ffffff06 0 1px,transparent 1px 3px);mix-blend-mode:screen}
 @keyframes neonFlicker{0%,91%,93%,96%,100%{opacity:1}92%,95%{opacity:.55}}
@@ -914,7 +908,7 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 @keyframes streakOut{0%{transform:scaleX(.04);opacity:.95}22%{transform:scaleX(1);opacity:.85}60%{opacity:.4}100%{transform:scaleX(1.04) translateX(var(--x));opacity:0}}
 @media (prefers-reduced-motion:reduce){.impact-flash,.streaks i{animation-duration:.01s}}
 
-/* Both doors use the same entry panel. The smaller countdown takes its place during the trial. */
+/* Both net doors use this three-second entry panel. */
 .net-pop{position:absolute;top:max(16%,76px);left:50%;z-index:9;transform:translateX(-50%);display:grid;justify-items:center;gap:4px;
   padding:9px 20px;border:2px solid var(--net);border-radius:10px;box-shadow:0 0 20px color-mix(in srgb,var(--net) 55%,transparent);
   background:#0b101ded;color:#fff;pointer-events:none;font:800 clamp(16px,2.1vw,28px)/1.1 var(--display);white-space:nowrap;animation:netAppear .22s ease-out}
@@ -924,7 +918,7 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 @keyframes netAppear{from{opacity:.4;transform:translateX(-50%) scale(.92)}}
 .reduced-motion .net-pop{animation:none}
 @media(prefers-reduced-motion:reduce){.net-pop{animation:none}}
-@media(max-width:450px){.net-pop,.net-run{top:110px}}
+@media(max-width:450px){.net-pop{top:110px}}
 .m-equip{padding:7px 14px;font-size:13px}
 
 /* Crew screen: equip a special ability (E) */
