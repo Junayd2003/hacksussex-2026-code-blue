@@ -906,3 +906,4 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 .net-pop.show{animation:netPop 1.6s cubic-bezier(.2,1.4,.4,1) forwards}
 @keyframes netPop{0%{opacity:0;transform:translateX(-50%) scale(.5)}12%{opacity:1;transform:translateX(-50%) scale(1.12)}22%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-12px)}}
 @media (prefers-reduced-motion:reduce){.net-pop.show{animation-duration:.01s;opacity:1}}
+.veins button > * { pointer-events: none; }
