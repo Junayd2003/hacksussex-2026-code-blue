@@ -930,3 +930,16 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 .ability-slot{width:40px;height:40px;background:center/cover no-repeat;border-width:2px}
 .ability-slot span{position:absolute;right:-2px;bottom:-3px;z-index:2;padding:0 3px;border-radius:3px;background:#0b0e18;font-size:10px;color:#e9c9ff}
 .ability-slot.locked{filter:grayscale(1)}
+
+/* Main menu ability button: same shape as Choose Crew, in purple, with the equipped ability's icon */
+.menu-icon.ability-icon{position:relative;padding:28px 14px 12px;min-width:118px;gap:4px;border:2px solid #c46bff!important;border-radius:8px;
+  background:radial-gradient(circle at 50% 40%,#2c1840,#0d1220 75%)!important;box-shadow:0 0 0 1px #c46bff55,0 0 22px #c46bff55;color:#f0dcff}
+.ability-icon .crew-tag{background:#c46bff;color:#170b22}
+.ability-icon img{width:64px;height:64px;border-radius:50%;box-shadow:0 0 14px #c46bff88}
+#menuAbName{font:800 clamp(11px,.9vw,14px) var(--display);letter-spacing:.06em;color:#fff;max-width:120px;text-align:center}
+.ability-icon .crew-change{color:#d9a8ff}
+.ability-icon.empty img{filter:grayscale(1) brightness(.45)}
+.ability-icon.empty #menuAbName{color:var(--dim)}
+.menu-icon.ability-icon:hover{transform:translateY(-2px);box-shadow:0 0 0 1px #c46bff,0 0 34px #c46bff99}
+dialog[data-page=abilities]{width:min(860px,calc(100vw - 28px))}
+dialog[data-page=abilities] .ability-row{margin-top:12px}

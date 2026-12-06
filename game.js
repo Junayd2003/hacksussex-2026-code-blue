@@ -180,6 +180,9 @@
     scene.portrait($('crewIcon'),character());$('crewIconName').textContent=name(character());
     $('controlsCard').innerHTML=controlsCard();
     $('bestDist').textContent=fmtDist(profile.best||0);
+    // Main menu ability button: the equipped ability's icon and name, or 'None equipped'.
+    const eqAb=C.ABILITIES.find(a=>a.id===profile.ability),abBtn=document.querySelector('.ability-icon');
+    if(abBtn){abBtn.classList.toggle('empty',!eqAb);$('menuAbIcon').src=eqAb?'assets/ab-icon-'+eqAb.id+'.png':'assets/ab-icon-rainline.png';$('menuAbName').textContent=eqAb?t('ab_'+eqAb.id):t('abNone');}
     $('tutorialBtn')?.classList.toggle('attention',!profile.tutorialDone&&!profile.runs);
   }
   function open(pageName){
@@ -326,12 +329,6 @@
       }).join('');
       content+='<section class="crew-outfits" style="--crew:'+on.color+'"><h3>'+name(on)+' · '+t('outfits')+'</h3><div class="outfit-wheel" aria-label="'+t('outfits')+'">'+C.SKINS.map(s=>{const own=C.owns(profile,'skin',s.id,on.id);
         return '<button data-act="wear" data-id="'+on.id+':'+s.id+'" aria-pressed="'+(worn===s.id)+'"'+(own?'':' class="locked"')+'><canvas data-wear="'+on.id+':'+s.id+'" width="110" height="110"></canvas>'+t(s.id)+(own?'':'<small class="lock">🔒 '+C.PRICES.skin[s.id].toLocaleString()+'</small>')+'</button>';}).join('')+'</div></section>';
-      // Ability (E): equip one owned ability here; locked ones say how to get them and open the Market.
-      content+='<section class="crew-abilities"><h3>'+t('cAbility')+' (E)</h3><div class="ability-row">'+C.ABILITIES.map((ab,i)=>{
-        const st=C.stages[i],own=C.owns(profile,'ability',ab.id),eq=profile.ability===ab.id,open=C.abilityUnlocked(profile,ab.id),runs=Math.min(C.UNLOCK_RUNS,profile.stageRuns?.[ab.id]||0);
-        const note=own?(eq?'✓ '+t('abEquipped'):t('abEquip')):open?t('abBuyHint'):'🔒 '+t('abPlay')+' '+localName(st.title)+' '+runs+' / '+C.UNLOCK_RUNS;
-        return '<button class="ability-card'+(own?'':' locked')+'" data-act="'+(own?'equipAbility':'abilityShop')+'" data-id="'+ab.id+'" aria-pressed="'+eq+'" style="--ab:'+st.accent+'">'
-          +'<img class="ab-icon" src="assets/ab-icon-'+ab.id+'.png" alt=""><b>'+t('ab_'+ab.id)+'</b><small>E · '+ab.cooldown+' s</small><em>'+note+'</em></button>';}).join('')+'</div></section>';
     }
     if(tab==='gear')content=C.UPGRADES.map(u=>{
       const lv=profile.upgrades[u.id];
@@ -573,6 +570,14 @@
       setTimeout(()=>{$('play').classList.remove('slam');box.classList.add('out');setTimeout(()=>{box.hidden=true;done();},320);},1800);
     }
   }
+  // Abilities screen (its own menu): equip one owned ability; locked ones say how to get them and open the Market.
+  function abilityCards(){
+    return '<div class="ability-row">'+C.ABILITIES.map((ab,i)=>{
+        const st=C.stages[i],own=C.owns(profile,'ability',ab.id),eq=profile.ability===ab.id,open=C.abilityUnlocked(profile,ab.id),runs=Math.min(C.UNLOCK_RUNS,profile.stageRuns?.[ab.id]||0);
+        const note=own?(eq?'✓ '+t('abEquipped'):t('abEquip')):open?t('abBuyHint'):'🔒 '+t('abPlay')+' '+localName(st.title)+' '+runs+' / '+C.UNLOCK_RUNS;
+        return '<button class="ability-card'+(own?'':' locked')+'" data-act="'+(own?'equipAbility':'abilityShop')+'" data-id="'+ab.id+'" aria-pressed="'+eq+'" style="--ab:'+st.accent+'">'
+          +'<img class="ab-icon" src="assets/ab-icon-'+ab.id+'.png" alt=""><b>'+t('ab_'+ab.id)+'</b><small>E · '+ab.cooldown+' s</small><em>'+note+'</em></button>';}).join('')+'</div>';
+  }
   function paintMaze(m){
     const stamp=m.pos+':'+m.moves;if(panel.dataset.maze===stamp)return;panel.dataset.maze=stamp;
     panel.querySelectorAll('.maze i').forEach((cell,i)=>{cell.className=m.walls[i]?'wall':i===m.pos?'signal':i===m.exit?'exit':'';});
@@ -629,6 +634,7 @@
       modal.classList.add('bedside-care');
       panel.innerHTML='<div class="bedside-layout tut-finish">'+bedside(0,'stable')+'<div class="instruments"><p class="kicker">'+t('tutorial')+'</p><h2 id="panelTitle">'+t('tReadyTitle')+'</h2><p>'+t('tReadyBody')+'</p><div class="actions"><button class="primary" data-act="tutGo">'+t('tStartShift')+'</button></div></div></div>';
       paintBedside(0,3);return;}
+    if(page==='abilities'){panel.innerHTML=heading('cAbility','standby')+'<p class="card-note">'+t('abScreenNote')+'</p>'+abilityCards();return;}
     if(page==='market'){
       const coin='<i class="coin-glyph" aria-hidden="true"></i>';
       const crew=marketCrew||profile.selected;
@@ -696,6 +702,7 @@
   function action(act,id,level){
     if(act==='lang'){profile.lang=profile.lang==='en'?'ko':'en';save();locale();return;}
     if(act==='sound'){profile.muted=!profile.muted;unlockAudio();beep(440);save();locale();return;}
+    if(act==='abilityMenu'&&!run){open('abilities');const card=panel.querySelector('.ability-card[aria-pressed="true"]')||panel.querySelector('.ability-card');card?.scrollIntoView({block:'center'});card?.focus({preventScroll:true});return;}
     if(act==='crew'||act==='gear'){if(run&&['running','puzzle','paused'].includes(run.state))return;tab=act;auxiliary('shop');return;}
     if(act==='flatline'){dismiss();run?.abandon();return;}
     if(act==='tab'){tab=id;shop();return;}
@@ -726,7 +733,7 @@
     if(act==='tutorial'&&!run){startTutorial();return;}
     if(act==='tutGo'&&page==='tutDone'){resume();return;}
     if(act==='market'&&!run){marketCrew=marketCrew||profile.selected;open('market');return;}
-    if(act==='equipAbility'&&!run){if(C.equipAbility(profile,id)){save();beep(520);render();panel.querySelector('[data-act="equipAbility"][data-id="'+id+'"]')?.focus({preventScroll:true});}return;}
+    if(act==='equipAbility'&&!run){if(C.equipAbility(profile,id)){save();beep(520);lobby();render();panel.querySelector('[data-act="equipAbility"][data-id="'+id+'"]')?.focus({preventScroll:true});}return;}
     if(act==='abilityShop'&&!run){marketTab='abilities';open('market');return;}
     if(act==='mtab'&&page==='market'){marketTab=['skins','abilities'].includes(id)?id:'maps';render();panel.querySelector('.m-tabs [aria-selected="true"]')?.focus({preventScroll:true});return;}
     if(act==='mcrew'&&page==='market'&&C.CHARACTERS.some(c=>c.id===id)){marketCrew=id;render();panel.querySelector('.m-crew [aria-selected="true"]')?.focus({preventScroll:true});return;}
