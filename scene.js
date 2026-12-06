@@ -301,6 +301,7 @@ window.BlueScene = (() => {
   function paint(can,run,profile,t,hold,label){
     const g=can.getContext('2d');const width=can.width;const theme=C.stages[run.stageIndex];
     g.imageSmoothingEnabled=false;panorama(g,width,run,profile,t);
+    if(run.netRun)netStreaks(g,run,profile.reduced);
     const camera=width<700?85:0;g.save();g.translate(-camera,0);
     for(const platform of run.course.platforms)deck(g,platform,theme,run.stageIndex);
     for(const item of run.course.pickups)if(!item.taken && item.x>camera-42 && item.x<width+camera+42)pickup(g,item,t,profile.reduced);
@@ -317,7 +318,7 @@ window.BlueScene = (() => {
       g.fillStyle=edge;g.font='bold 24px Orbitron, monospace';g.fillText('◇',x-8,C.FLOOR-44);
     }
     if(run.netRun){
-      g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=run.netRun.kind==='red'?'rgba(255,30,60,.24)':'rgba(40,130,255,.26)';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
+      g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=run.netRun.kind==='red'?'rgba(56,8,18,.30)':'rgba(8,22,58,.32)';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();
       netGlitch(g,run,profile.reduced);
     }
     if(run.slowmo>0){
@@ -404,6 +405,7 @@ window.BlueScene = (() => {
     g.restore();
     }
     if(run.heartBreak>0)heartBreak(g,p.x+26,p.y-74,1-run.heartBreak/.8);
+    if(run.netRun&&!profile.reduced)runnerGlitch(g,run,p);
     if(run.doorPrompt)spacePrompt(g,p.x,p.y-92,run.doorPrompt,run.elapsed||0,run.slowmo);
     if(run.deadPatient){const d=run.deadPatient,k=Math.min(1,d.elapsed/1.4);
       g.save();g.globalAlpha=Math.max(0,1-k*1.4);drawPatient(g,d.person,0,d.x,d.y);g.restore();skull(g,d.x,d.y-58-k*22,k);}
@@ -495,21 +497,53 @@ window.BlueScene = (() => {
   // and small pulses of the dimension's colour rippling out.
   const hash=n=>{n=Math.imul(n^61,0x45d9f3b);n=Math.imul(n^(n>>>15),0x2c1b3c6d);return ((n^(n>>>13))>>>0)/4294967296;};
   function netGlitch(g,run,calm){
-    const w=g.canvas.width,h=g.canvas.height,t=run.elapsed||0,red=run.netRun.kind==='red',rgb=red?'255,70,95':'90,170,255';
+    const w=g.canvas.width,h=g.canvas.height,t=run.elapsed||0,red=run.netRun.kind==='red',rgb=red?'150,40,60':'50,95,160';
     g.save();g.setTransform(1,0,0,1,0,0);
     // the net
     const shift=(t*18)%32;g.strokeStyle='rgba('+rgb+','+(.06+.03*Math.sin(t*3))+')';g.lineWidth=1;g.beginPath();
     for(let x=-shift;x<w;x+=32){g.moveTo(x,0);g.lineTo(x,h);}for(let y=shift;y<h;y+=32){g.moveTo(0,y);g.lineTo(w,y);}g.stroke();
     if(calm){g.restore();return;}
-    // colour pulses
-    g.globalCompositeOperation='lighter';
-    for(let k=0;k<3;k++){const slot=Math.floor(t*1.4+k/3),age=(t*1.4+k/3)-slot,px=hash(slot*7+k)*w,py=40+hash(slot*13+k)*(h-120),r=8+age*70;
-      g.strokeStyle='rgba('+rgb+','+(.5*(1-age))+')';g.lineWidth=2;g.beginPath();g.arc(px,py,r,0,Math.PI*2);g.stroke();}
-    g.globalCompositeOperation='source-over';
     // glitch slices: a couple of short tears in each 0.7 s window
     const win=Math.floor(t/.7),phase=t-win*.7;
     for(let k=0;k<2;k++){const at=hash(win*31+k)*.6;if(phase>at&&phase<at+.09){const sy=hash(win*17+k*5)*h,sh=4+hash(win*11+k)*18,dx=(hash(win*3+k)-.5)*60;
-      g.drawImage(g.canvas,0,sy,w,sh,dx,sy,w,sh);g.fillStyle='rgba('+rgb+',.25)';g.fillRect(0,sy,w,sh);}}
+      g.drawImage(g.canvas,0,sy,w,sh,dx,sy,w,sh);g.fillStyle='rgba('+rgb+',.14)';g.fillRect(0,sy,w,sh);}}
+    g.restore();
+  }
+  // Net dimension background: jagged, stepped digital streaks running down in columns at random places, with a faint
+  // split-colour ghost (like the title and FLATLINED glitches), small bright nodes, data packets sliding down, uneven
+  // flicker, and the odd sideways link between neighbouring streaks so they read a little like a web.
+  function netStreaks(g,run,calm){
+    const w=g.canvas.width,h=g.canvas.height,t=run.elapsed||0,red=run.netRun.kind==='red';
+    const main=red?'255,95,115':'110,180,255',ghost=red?'255,170,90':'175,125,255',cols=7,tops=[];
+    g.save();g.setTransform(1,0,0,1,0,0);g.lineCap='square';
+    for(let c=0;c<cols;c++){
+      const life=1.6+hash(c*31+3)*1.6,epoch=Math.floor((t+c*.37)/life),seed=c*1009+epoch*7919;
+      const end=h*(.45+hash(seed+1)*.6),flick=calm?1:(hash(Math.floor(t*12)*13+c)>.15?1:.3),a=(.16+.12*hash(seed+2))*flick;
+      let x=hash(seed)*w,y=-8;const pts=[[x,y]];
+      for(let k=0;y<end&&k<40;k++){y+=12+hash(seed+10+k)*40;pts.push([x,y]);x+=Math.round((hash(seed+60+k)-.5)*5)*2;pts.push([x,y]);}
+      tops.push({x:pts[0][0],pts,seed,a});
+      for(const [col,dx,alpha,lw] of [[ghost,2,a*.5,1],[main,0,a,1.5]]){g.strokeStyle='rgba('+col+','+alpha+')';g.lineWidth=lw;g.beginPath();
+        pts.forEach(([px,py],i)=>i?g.lineTo(px+dx,py):g.moveTo(px+dx,py));g.stroke();}
+      g.fillStyle='rgba('+main+','+Math.min(.7,a*2.4)+')';for(let i=2;i<pts.length;i+=3)if(hash(seed+200+i)>.55)g.fillRect(pts[i][0]-1.5,pts[i][1]-1.5,3,3);
+      if(!calm){const k=((t*(.35+hash(seed+5)*.4))+hash(seed+6))%1,pi=Math.min(pts.length-1,Math.floor(k*(pts.length-1)));
+        const [px,py]=pts[pi];g.fillStyle='rgba(235,245,255,'+Math.min(.85,a*3)+')';g.fillRect(px-1,py,2,7);}
+    }
+    // occasional sideways links between neighbouring streaks
+    tops.sort((p,q)=>p.x-q.x);for(let i=0;i<tops.length-1;i++){const A=tops[i],B=tops[i+1];if(B.x-A.x>170||hash(A.seed+B.seed)<.5)continue;
+      const ly=40+hash(A.seed*3+B.seed)*(h*.5);g.strokeStyle='rgba('+main+','+Math.min(A.a,B.a)*.8+')';g.lineWidth=1;g.setLineDash([4,3]);
+      g.beginPath();g.moveTo(A.x,ly);g.lineTo(B.x,ly+Math.round((hash(A.seed+9)-.5)*6)*2);g.stroke();g.setLineDash([]);}
+    g.restore();
+  }
+  // In a net dimension the runner glitches in grey now and then (rarely): their sprite splits into a few
+  // horizontal slices that jump sideways, drained of colour, for about a fifth of a second.
+  function runnerGlitch(g,run,p){
+    const t=run.elapsed||0,win=Math.floor(t/8),start=1+hash(win*97+5)*6,age=t-win*8-start;
+    if(age<0||age>.2)return;
+    const x0=Math.round(p.x-36),y0=Math.round(p.y-72),bw=72,bh=76,n=4;
+    g.save();g.setTransform(1,0,0,1,0,0);g.filter='grayscale(1) contrast(1.25) brightness(1.1)';
+    for(let k=0;k<n;k++){const sy=y0+Math.floor(bh*k/n),sh=Math.ceil(bh/n),dx=(hash(win*13+k*7+Math.floor(age*40))-.5)*18;
+      g.drawImage(g.canvas,x0,sy,bw,sh,x0+dx,sy,bw,sh);}
+    g.filter='none';g.fillStyle='rgba(200,200,205,.18)';g.fillRect(x0-10,y0+Math.floor(hash(win+Math.floor(age*30))*bh),bw+20,3);
     g.restore();
   }
   // Patient lost: a red skull pops up over them, glows, then cracks and fades (matches the heart break).

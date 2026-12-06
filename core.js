@@ -287,8 +287,9 @@
       this.hurtFlash = 0;
       this.netRun = null;
       this.recovered = null;
-      // Net doors by distance: a door at every 400 m mark; every 800 m it is red, otherwise blue.
-      this.nextDoorMark = 400;
+      // Net doors by distance, each type on its own randomly varied gap: blue about every 600 m (500-700),
+      // red about every 1,000 m (850-1,150).
+      this.nextBlueMark = this.doorGap('blue'); this.nextRedMark = this.doorGap('red');
       this.netCarry = 0;
       this.heartBreak = 0;
       this.sliding = 0;
@@ -502,7 +503,7 @@
     // Blue: 15% faster, 1.5x Khrome, hearts unchanged.
     // Tutorial run: no damage, no Khrome, no doors, boosts or random patients; the patient comes when asked for.
     startTutorial() {
-      this.tutorial=true;this.nextPatientAt=Infinity;this.nextDoorMark=this.nextBoostAt=Infinity;
+      this.tutorial=true;this.nextPatientAt=Infinity;this.nextBlueMark=this.nextRedMark=this.nextBoostAt=Infinity;
       const c=this.course;c.manual=true;c.platforms=[];c.hazards=[];c.pickups=[];c.shots=[];
     }
     // Tutorial content: only the one thing each step teaches, placed just off the right edge.
@@ -532,6 +533,7 @@
       if(t>=1.5){const k=Math.min(1,(t-1.5)/.45);I.visible=true;p.x=hx+(px-hx)*k;p.y=(low+66)+(FLOOR-(low+66))*k-Math.sin(k*Math.PI)*34;p.grounded=k>=1;}
       if(t>=1.95){p.x=px;p.y=FLOOR;p.grounded=true;p.vy=0;this.state='running';this.heliLeave={t:0,x0:hx,y0:low,heli:{x:hx,y:low,vx:0,thrust:.85,dust:true}};this.intro=null;this.notify('spawned');}
     }
+    doorGap(kind) { return kind==='red' ? 850+this.random()*300 : 500+this.random()*200; }
     get newBest() { return !this.tutorial && Math.floor(this.distance)>this.startBest && this.distance>=1; }
     // Power-ups (boost now, any future ones) never spawn during a red or blue net trial.
     // Time damage (1 s of treatment time) applies only to Neural Maze wall bumps and Pulse Match missed beats.
@@ -719,12 +721,16 @@
       // Spacebar prompt above the runner during the door slow-down: marked missed once the door passes, then fades as the slow-down ends.
       if(this.doorPrompt){const dp=this.doorPrompt;if(!dp.missed&&(!this.door||this.door.x-this.player.x<-24))dp.missed=true;
         if(this.slowmo<=0){dp.after+=realDt;if(dp.after>.35)this.doorPrompt=null;}}
-      // Net doors by distance: spawned just off screen so the runner reaches the door at its 400 m mark (red on 800 m marks).
-      // One door at a time and none during an event; a due door waits for the slot, and marks already passed are skipped.
-      if(!this.door&&!this.netRun){
-        const lead=(W+60-this.player.x)*METRES_PER_PIXEL;
-        while(this.nextDoorMark<this.distance)this.nextDoorMark+=400;
-        if(this.distance+lead>=this.nextDoorMark){const red=this.nextDoorMark%800===0;this.door={x:W+60,kind:red?'red':'blue',mark:this.nextDoorMark};this.clearBoosts();this.nextDoorMark+=400;}
+      // Net doors: spawned just off screen so the runner reaches the door at its mark. One door at a time and none
+      // during an event: a due door waits for the slot. Red goes first if both are due; the other type then waits 200 m.
+      // ...and none during a x2 boost: a door that comes due waits until the boost ends.
+      if(!this.door&&!this.netRun&&this.boost<=0){
+        const reach=this.distance+(W+60-this.player.x)*METRES_PER_PIXEL;
+        const kind=reach>=this.nextRedMark?'red':reach>=this.nextBlueMark?'blue':null;
+        if(kind){const mark=kind==='red'?this.nextRedMark:this.nextBlueMark;
+          this.door={x:W+60,kind,mark};this.clearBoosts();
+          if(kind==='red'){this.nextRedMark=mark+this.doorGap('red');this.nextBlueMark=Math.max(this.nextBlueMark,reach+200);}
+          else{this.nextBlueMark=mark+this.doorGap('blue');this.nextRedMark=Math.max(this.nextRedMark,reach+200);}}
       }
       this.course.threats(this,dt,false);
 

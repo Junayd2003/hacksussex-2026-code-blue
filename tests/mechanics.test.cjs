@@ -136,12 +136,18 @@ test('only six puzzles rotate: the five Mind Over Matter puzzles and Vein Connec
 test('patients spawn beyond the right edge of the screen',()=>{
   const r=road();r.nextPatientAt=r.course.scroll;r.dispatchPatient();assert.ok(r.patient.x>960,'off screen: '+r.patient.x);
 });
-test('net doors by distance: blue every 400 m, red every 800 m, reached at the mark',()=>{
-  const r=road();const kinds=[];let last=null;
-  for(let i=0;i<60*400&&r.distance<1700;i++){r.update(1/60);r.lives=3;if(r.netRun){r.netRun.left=0;}
-    if(r.door&&r.door!==last){last=r.door;kinds.push([r.door.mark,r.door.kind]);assert.ok(r.door.x>900,'spawned off screen');}
-    if(r.door&&Math.abs(r.door.x-r.player.x)<8)assert.ok(Math.abs(r.distance-r.door.mark)<25,'reached at about its mark: '+Math.round(r.distance));}
-  assert.deepEqual(kinds,[[400,'blue'],[800,'red'],[1200,'blue'],[1600,'red']]);
+test('net doors by distance: blue about every 600 m (500-700), red about every 1,000 m (850-1,150), random gaps',()=>{
+  const gapsB=new Set();
+  for(const seed of [11,23,37]){const r=road();r.random=C.seeded(seed);r.nextBlueMark=r.doorGap('blue');r.nextRedMark=r.doorGap('red');
+    const doors=[];let last=null;
+    for(let i=0;i<60*900&&r.distance<4000;i++){r.update(1/60);r.lives=3;if(r.netRun)r.netRun.left=0;
+      if(r.door&&r.door!==last){last=r.door;doors.push(r.door);assert.ok(r.door.x>900,'spawned off screen');}}
+    const blue=doors.filter(d=>d.kind==='blue').map(d=>d.mark),red=doors.filter(d=>d.kind==='red').map(d=>d.mark);
+    assert.ok(blue.length>=4&&red.length>=3,'doors spawned: '+blue.length+' blue, '+red.length+' red');
+    assert.ok(red[0]>=850&&red[0]<=1150,'first red '+red[0]);
+    for(let k=1;k<red.length;k++)assert.ok(red[k]-red[k-1]>=850&&red[k]-red[k-1]<=1150+200,'red gap '+(red[k]-red[k-1]));
+    for(let k=1;k<blue.length;k++){const g=blue[k]-blue[k-1];assert.ok(g>=500,'blue gap '+g);gapsB.add(Math.round(g));}}
+  assert.ok(gapsB.size>=4,'gaps vary');
 });
 test('vein connect: random boards; light 5x5 with 3 vessels, critical 6x6 with 4; every board is solvable',()=>{
   const seen=new Set();
@@ -248,7 +254,7 @@ test('time damage: a missed beat costs 1 s; other puzzles (energy) cost no time'
   const m=road();m.spawnPatient(m.player.x,false,'energy');m.interact();const e=m.puzzle.energy,l2=m.puzzle.left;e.cur=[0,40,40,40];e.src=-1;m.input(0);near(m.puzzle.left,l2,1e-9,'energy has no time damage');
 });
 test('net doors: no boost on screen while a door is out or its event runs',()=>{
-  const r=road();r.course.pickups.push({kind:'boost',x:800,y:300});r.distance=380;r.course.scroll=380/C.METRES_PER_PIXEL;r.update(1/60);
+  const r=road();r.course.pickups.push({kind:'boost',x:800,y:300});r.nextBlueMark=r.distance+5;r.update(1/60);
   assert.ok(r.door,'door spawned');assert.ok(!r.course.pickups.some(p=>p.kind==='boost'),'boost cleared when the door appears');assert.equal(r.powerupsAllowed,false);
   r.nextBoostAt=r.time;tick(r,.5);assert.ok(!r.course.pickups.some(p=>p.kind==='boost'),'none spawn while the door is out');
 });
@@ -294,4 +300,9 @@ test('patient puzzles: each of the six is picked with equal odds',()=>{
   for(let i=0;i<n;i++){r.patient=null;r.nextPatientAt=r.course.scroll;r.dispatchPatient();counts[r.patient.kind]=(counts[r.patient.kind]||0)+1;}
   assert.deepEqual(Object.keys(counts).sort(),['blood','circuit','energy','maze','pulse','vein']);
   for(const [k,c] of Object.entries(counts))assert.ok(Math.abs(c/n-1/6)<.025,k+' share '+(c/n).toFixed(3));
+});
+test('net doors wait while a x2 boost is active, then spawn once it ends',()=>{
+  const r=road();r.nextBlueMark=r.distance+5;r.nextRedMark=1e9;r.boost=1;r.update(1/60);assert.equal(r.door,null,'no door during boost');
+  tick(r,.5);assert.equal(r.door,null,'still none while boosted');
+  r.boost=0;r.update(1/60);assert.ok(r.door&&r.door.kind==='blue','door appears after the boost');
 });
