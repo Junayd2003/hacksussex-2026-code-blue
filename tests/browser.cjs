@@ -131,11 +131,14 @@ async function main() {
     await click('#close');
     assert.equal(await evaluate(profile + '.wallet'), 0);
     const districtCount = await evaluate('NeonCore.stages.length');
+    const districtMusic = ['maou-fantasy15.mp3', 'maou-fantasy11.mp3', 'maou-fantasy03.mp3', 'maou-fantasy12.mp3'];
+    assert.equal(districtCount, districtMusic.length);
     for (let index = 0; index < districtCount; index++) {
       await chooseDistrict(index);
       await click('#start');
       await until(run + '.distance > 0');
       assert.equal(await evaluate(run + '.stageIndex'), index);
+      await until(`scoreMusic.currentSrc.endsWith('/${districtMusic[index]}') && scoreMusic.loop && !scoreMusic.paused && scoreMusic.currentTime > 0`);
       await navigate(playtest.href);
       assert.equal(await evaluate(profile + '.stage'), index);
     }
@@ -155,7 +158,28 @@ async function main() {
     await click('.settings-gear');
     await click(option('setLang', 'ko'));
     assert.equal(await evaluate('document.documentElement.lang'), 'ko');
+    const volumeText = key => evaluate(`document.querySelector('output[for="${key}"]').value`);
+    assert.equal(await volumeText('musicVolume'),'60 / 100');
+    assert.equal(await volumeText('effectsVolume'),'15 / 100');
+    await click('.sound-levels summary');
+    assert.equal(await evaluate('document.querySelectorAll("[data-mix]").length'),50);
+    assert.equal(await evaluate(`document.querySelector('[data-mix="jump"]').textContent`),'5 / 100');
+    await evaluate('document.getElementById("effectsVolume").focus()');
+    await down('ArrowLeft','ArrowLeft');
+    assert.equal(await volumeText('effectsVolume'),'14 / 100');
+    await down('End','End');
+    assert.equal(await volumeText('effectsVolume'),'100 / 100');
+    assert.equal(await evaluate(`document.querySelector('[data-mix="jump"]').textContent`),'35 / 100');
+    await click('#panel [data-act=sound]');
+    assert.ok(await evaluate('Array.from(document.querySelectorAll("[data-mix]"),e=>e.textContent).every(v=>v==="0 / 100")'));
+    await click('#panel [data-act=sound]');
     await click('#close');
+    await until('scoreMusic.currentSrc.endsWith("/music-menu.mp3") && scoreMusic.currentTime > 0');
+    await click('#soundToggle');
+    assert.equal(await evaluate(profile + '.muted'), true);
+    await until('scoreMusic.paused');
+    await click('#soundToggle');
+    await until('!scoreMusic.paused');
     await shot('home-ko');
     await click('.settings-gear');
     await click(option('setLang', 'en'));
@@ -200,6 +224,7 @@ async function main() {
     await chooseDistrict(0);
     await click('#start');
     await until(run + '.distance > 0');
+    await until('scoreMusic.currentSrc.endsWith("/maou-fantasy15.mp3") && scoreMusic.currentTime > 0');
     assert.equal(await evaluate(run + '.moveAxis'), 0);
     await enterTriage('pulse');
     await shot('pulse-en');
@@ -239,6 +264,7 @@ async function main() {
     await navigate(url);
     assert.equal(await evaluate('document.documentElement.lang'), 'ko');
     await click('#start');
+    await until('scoreMusic.currentSrc.endsWith("/maou-fantasy03.mp3") && scoreMusic.currentTime > 0');
     await enterTriage('circuit');
     await shot('circuit-ko');
     const rotations = await evaluate(`(() => {
@@ -262,13 +288,17 @@ async function main() {
     await shot('vein-ko');
     const paths = await evaluate(run + '.puzzle.veins.solution');
     assert.equal(paths.length, 4);
-    for (const cells of paths) {
+    for (const [strand, cells] of paths.entries()) {
       const points = await evaluate(`${JSON.stringify(cells)}.map(i=>{
         const rect=document.querySelectorAll('.veins button')[i].getBoundingClientRect();
         return {x:rect.x+rect.width/2,y:rect.y+rect.height/2};
       })`);
       await send('Input.dispatchMouseEvent',{type:'mousePressed',...points[0],button:'left',clickCount:1});
-      for(const point of points.slice(1)) await send('Input.dispatchMouseEvent',{type:'mouseMoved',...point,buttons:1});
+      for(let i=1; i<points.length; i++) {
+        await send('Input.dispatchMouseEvent',{type:'mouseMoved',...points[i],buttons:1});
+        // Let the browser deliver this cell before sending another coalescible pointer move.
+        await until(`${run}.heals===2 || ${run}.puzzle?.veins.paths[${strand}].at(-1)===${cells[i]}`,1,16);
+      }
       await send('Input.dispatchMouseEvent',{type:'mouseReleased',...points.at(-1),button:'left',clickCount:1});
     }
     await checkRecovery(2);
@@ -312,6 +342,21 @@ async function main() {
     await navigate(offline.href);
     await click('#start');
     await until(run + '.distance > 0');
+    const runningVolume = await evaluate('scoreMusic.volume');
+    assert.ok(runningVolume > 0);
+    await evaluate(`${run}.spawnPatient(${run}.player.x+45,true,'pulse')`);
+    await until('Boolean(document.querySelector("[data-act=introGo]"))');
+    assert.equal(await evaluate('scoreMusic.volume'), runningVolume);
+    await click('[data-act=introGo]');
+    await until(run + '.state === "puzzle"');
+    const puzzleTime = await evaluate('scoreMusic.currentTime');
+    await until(`scoreMusic.currentTime > ${puzzleTime} + 0.1`);
+    assert.equal(await evaluate('scoreMusic.volume'), runningVolume);
+    await evaluate(run + '.success()');
+    await until('Boolean(document.querySelector(".solve-stamp"))');
+    assert.equal(await evaluate('scoreMusic.volume'), runningVolume);
+    await until(run + '.state === "running"');
+    assert.equal(await evaluate('scoreMusic.volume'), runningVolume);
     assert.deepEqual(errors,[]);
     console.log('PASS mobile touch, gamepad, offline launch and browser error checks');
   } finally {

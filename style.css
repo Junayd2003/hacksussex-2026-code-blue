@@ -733,3 +733,19 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
   -webkit-text-stroke:2px #0009;paint-order:stroke fill;text-shadow:0 0 12px #ff3b4f;animation:heartPop 1.05s ease-out forwards}
 @keyframes heartPop{0%{opacity:0;transform:translate(-50%,-6px) scale(1.6)}15%{opacity:1;transform:translate(-50%,2px) scale(1)}100%{opacity:0;transform:translate(-50%,30px) scale(.9)}}
 @media (prefers-reduced-motion:reduce){.instruments.failed,#hearts.lost{animation:none}}
+
+#soundToggle svg{vertical-align:middle}
+#soundToggle[aria-pressed=true] .sound-mute,#soundToggle[aria-pressed=false] .sound-wave{display:none}
+.settings input[type=range]{width:min(100%,220px);accent-color:var(--blue);vertical-align:middle;cursor:pointer}
+
+.volume-control{display:flex;align-items:center;gap:12px;min-width:0}
+.settings .volume-control input{flex:1 1 90px;min-width:32px}
+.volume-control output,.sound-levels dd{white-space:nowrap;font:600 12px var(--mono);font-variant-numeric:tabular-nums}
+.volume-control output{min-width:8ch;text-align:right}
+.sound-levels{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+.sound-levels summary{cursor:pointer;color:var(--blue);font-weight:600}
+.sound-levels p{font-size:12px}
+.sound-levels dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:5px 20px}
+.sound-levels dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}
+.sound-levels dt{font-size:12px}.sound-levels dd{margin:0}
+.sound-levels h3{font-size:13px;margin:14px 0 4px}.sound-levels dl{margin:0}
