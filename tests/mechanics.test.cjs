@@ -73,18 +73,18 @@ test('neural maze: 8 s, walls block the signal, reaching the exit heals the pati
 test('neural maze: running out of time fails the treatment',()=>{
   const r=road();r.spawnPatient(r.player.x,false,'maze');r.interact();tick(r,25.1);assert.equal(r.state,'running');assert.equal(r.heals,0);assert.ok(r.patient&&r.patient.retry>0||!r.patient);
 });
-test('red net door: 1 heart during the event, 25% faster, 3x Khrome, hearts restored after',()=>{
+test('red net door: 1 heart during the event, 50% faster, 3x Khrome, hearts restored after',()=>{
   const r=road();const pace=C.stages[0].pace;r.door={x:r.player.x,kind:'red'};r.interact();
-  assert.equal(r.lives,1,'drops to 1 heart');r.update(1/120);near(r.velocity,pace*1.25,.5,'25% faster');
+  assert.equal(r.lives,1,'drops to 1 heart');r.update(1/120);near(r.velocity,pace*1.5,.5,'50% faster');
   const before=r.credits;r.award(1);assert.equal(r.credits-before,3,'3x Khrome');
   tick(r,15.1);assert.equal(r.netRun,null);assert.equal(r.lives,3,'hearts restored');r.update(1/120);near(r.velocity,pace,.5,'speed back to normal');
 });
 test('red net door: a hit during the event is fatal',()=>{
   const r=road();r.door={x:r.player.x,kind:'red'};r.interact();r.impact(false);assert.equal(r.state,'lost');
 });
-test('blue net door: 15% faster, 1.5x Khrome, hearts unchanged',()=>{
+test('blue net door: 25% faster, 1.5x Khrome, hearts unchanged',()=>{
   const r=road();const pace=C.stages[0].pace;r.door={x:r.player.x,kind:'blue'};r.interact();
-  assert.equal(r.lives,3);r.update(1/120);near(r.velocity,pace*1.15,.5,'15% faster');
+  assert.equal(r.lives,3);r.update(1/120);near(r.velocity,pace*1.25,.5,'25% faster');
   const before=r.credits;for(let i=0;i<4;i++)r.award(1);assert.equal(r.credits-before,6,'1.5x over four coins');
 });
 test('puzzles have no exit button: the close button is hidden while a puzzle is open',()=>{
@@ -305,4 +305,49 @@ test('net doors wait while a x2 boost is active, then spawn once it ends',()=>{
   const r=road();r.nextBlueMark=r.distance+5;r.nextRedMark=1e9;r.boost=1;r.update(1/60);assert.equal(r.door,null,'no door during boost');
   tick(r,.5);assert.equal(r.door,null,'still none while boosted');
   r.boost=0;r.update(1/60);assert.ok(r.door&&r.door.kind==='blue','door appears after the boost');
+});
+test('after saving a patient the runner is invincible for 1 second',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'circuit');r.interact();r.success();const lives=r.lives;
+  r.impact(false);assert.equal(r.lives,lives,'no damage right after the save');
+  tick(r,1.05);r.impact(false);assert.equal(r.lives,lives-1,'damage again after 1 s');
+});
+test('spacing: doors clear obstacles in their buffer; patients, boosts and new obstacles keep clear of each other',()=>{
+  const r=road();r.course.hazards.push({type:'cable',x:1100,y:C.FLOOR-30,w:33,h:30,hit:false},{type:'cable',x:1500,y:C.FLOOR-30,w:33,h:30,hit:false});
+  r.nextBlueMark=r.distance+5;r.nextRedMark=1e9;r.update(1/60);assert.ok(r.door,'door spawned');
+  assert.ok(!r.course.hazards.some(h=>h.x+h.w>r.door.x-200&&h.x<r.door.x+200),'nothing inside the door buffer');
+  assert.ok(r.course.hazards.some(h=>h.x>=1400),'obstacles outside the buffer stay');
+  r.spawnPatient(r.door.x,false);assert.ok(Math.abs(r.patient.x-r.door.x)>=200,'patient kept out of the door buffer');
+  const b=road();b.course.hazards.push({type:'cable',x:C.W+30,y:C.FLOOR-30,w:33,h:30,hit:false});b.nextBoostAt=b.time;b.update(1/60);
+  assert.ok(!b.course.pickups.some(p=>p.kind==='boost'),'no boost on top of an obstacle');
+  b.course.hazards=[];b.update(1/60);assert.ok(b.course.pickups.some(p=>p.kind==='boost'),'boost appears once the spot is clear');
+  const g=new C.Run(C.freshProfile(),C.seeded(9),()=>{},0);g.course.zones=[[1000,1600]];g.course.hazards=[];g.course.nextX=g.course.scroll+1000;g.course.fill();
+  assert.ok(!g.course.hazards.some(h=>h.x+h.w>1000&&h.x<1600),'generator leaves clear zones empty');
+});
+test('special abilities: unlock after 5 runs in their district, buy, equip one, fire with a cooldown, locked during world effects',()=>{
+  const p=C.freshProfile();p.wallet=1e6;
+  assert.equal(C.buy(p,'ability','kitsune'),0,'locked before 5 Kitsune runs');
+  for(let i=0;i<5;i++)new C.Run(p,C.seeded(i+1),()=>{},1);assert.equal(p.stageRuns.kitsune,5);
+  const t=new C.Run(p,C.seeded(9),()=>{},1);t.startTutorial();assert.equal(p.stageRuns.kitsune,5,'tutorial runs do not count');
+  assert.ok(C.buy(p,'ability','kitsune')>0);assert.ok(C.equipAbility(p,'kitsune'));assert.equal(C.equipAbility(p,'jade'),false,'not owned');
+  const r=road();r.profile=p;assert.ok(r.useAbility(),'fires');assert.equal(r.useAbility(),false,'on cooldown');
+  tick(r,25.1);r.guard=0;r.boost=1;assert.equal(r.useAbility(),false,'locked during a boost');r.boost=0;assert.ok(r.useAbility(),'ready again');
+  const q=C.sanitize(JSON.parse(JSON.stringify(p)));assert.equal(q.ability,'kitsune');assert.ok(C.owns(q,'ability','kitsune'));assert.equal(q.stageRuns.kitsune,5,'run count saved');
+});
+test('ability effects: Overclock slows the world, Ronin Guard blocks, Singularity skips 350 m, Scrap Bomb clears and holds spawns',()=>{
+  const own=id=>{const p=C.freshProfile();p.owned.ability=[id];p.ability=id;return p;};
+  // Overclock
+  let r=road();r.profile=own('rainline');let s0=r.course.scroll;r.update(.05);const normal=r.course.scroll-s0;
+  r=road();r.profile=own('rainline');r.useAbility();s0=r.course.scroll;r.update(.05);near(r.course.scroll-s0,normal*.35,.5,'world at a third of the speed');
+  // Ronin Guard
+  r=road();r.profile=own('kitsune');r.useAbility();const lives=r.lives;r.impact(false);assert.equal(r.lives,lives,'blocked');assert.ok(r.parry>0,'slash shown');
+  // Singularity Jump
+  r=road();r.profile=own('jade');const d0=r.distance;r.useAbility();assert.equal(r.state,'warp');for(let i=0;i<200&&r.state==='warp';i++)r.update(1/60);
+  assert.equal(r.state,'running');assert.ok(r.distance-d0>=349,'skipped about 350 m: '+(r.distance-d0).toFixed(1));assert.ok(r.protection>0,'invincible on exit');
+  // Scrap Bomb
+  r=new C.Run(C.freshProfile(),C.seeded(4),()=>{},0);r.profile=own('solstice');r.nextPatientAt=1e9;for(let i=0;i<60;i++)r.update(1/60);
+  assert.ok(r.course.hazards.length+r.course.platforms.length>0);r.useAbility();assert.equal(r.state,'bomb');
+  for(let i=0;i<200&&r.state==='bomb';i++)r.update(1/60);assert.equal(r.state,'running');
+  assert.equal(r.course.hazards.length,0);assert.equal(r.course.platforms.length,0);assert.ok(r.debris.length>0,'debris falling');
+  tick(r,3);assert.equal(r.course.hazards.length,0,'no obstacles during the 5 s hold');
+  tick(r,4);assert.ok(r.course.hazards.length+r.course.platforms.length>0,'spawning resumes');
 });

@@ -41,26 +41,28 @@
         const low=Math.max(62,Math.min(90,base[0]+Math.round((R()-.5)*16))),lw=vary(base[1],.15),high=Math.max(138,Math.min(168,base[2]+Math.round((R()-.5)*20))),hw=vary(base[3],.15);
         const topX=x+lw+28;
         const platform={x:topX,y:FLOOR-high,w:hw,high:true,restY:FLOOR-high,phase:R()*6.28};
+        // Scrap Bomb aftermath: no platforms or obstacles spawn while the hold lasts (coins still do).
+        const held=this.hold>0;
         if(this.stage===1)platform.rail=true;
         if(this.stage===2)platform.lift=true;
         if(this.stage===3){platform.fragile=true;platform.fuse=null;platform.off=0;}
-        this.platforms.push({x,y:FLOOR-low,w:lw,high:false},platform);
+        if(!held)this.platforms.push({x,y:FLOOR-low,w:lw,high:false},platform);
         const sky=type==='drone', mounted=sky||type==='turret';
         const h={type,x:topX+65,y:sky?FLOOR-high-37:FLOOR-37,w:sky?56:type==='traffic'?86:38,h:sky?29:37,
           hit:false,mode:mounted?'idle':'',clock:0,aimY:FLOOR-24,phase:R()*6.28};
         if(type==='traffic') h.pending=true;
         if(type==='gate') {h.y=FLOOR-high-52;h.h=52;}
         if(type==='press') {h.y=FLOOR-107;h.h=90;}
-        this.hazards.push(h);
+        if(!held&&!this.inClearZone(h.x,h.x+h.w))this.hazards.push(h);
         // A low barrier under the upper route asks for a hop on the street.
-        if(type!=='cable' && R()<.5)this.hazards.push({type:'cable',x:x+lw-15,y:FLOOR-30,w:33,h:30,hit:false});
+        if(!held && type!=='cable' && R()<.5 && !this.inClearZone(x+lw-15,x+lw+18))this.hazards.push({type:'cable',x:x+lw-15,y:FLOOR-30,w:33,h:30,hit:false});
         // Street lines invite a steady run. Raised arcs lead onto the upper route.
         const arched=R()<.34,lineCoins=4+Math.floor(R()*3);
         for(let k=0;k<lineCoins;k++){
           const arc=arched?Math.sin(k*Math.PI/4)*(68+leg*9):0;
           this.addCoin(x+k*37,FLOOR-29-arc);
         }
-        for(let k=0;k<3;k++)this.pickups.push({kind:'coin',x:topX+20+k*38,y:FLOOR-high-25});
+        if(!held)for(let k=0;k<3;k++)this.pickups.push({kind:'coin',x:topX+20+k*38,y:FLOOR-high-25});
         this.nextX+=lw+hw+100+Math.floor(R()*56);
       }
     }
@@ -82,6 +84,8 @@
       if(this.hazards.some(h=>x>h.x-12&&x<h.x+h.w+12&&y>h.y-12&&y<h.y+h.h+12))return false;
       this.pickups.push({kind:'coin',x,y});return true;
     }
+    // Spaces kept free of new obstacles (door buffers, patients, boosts), set by the run every frame in screen x.
+    inClearZone(a,b) { return (this.zones||[]).some(([z0,z1])=>b>z0&&a<z1); }
     railTravel(p,time,dt) {return 34*(Math.sin((time+dt)*1.55+p.phase)-Math.sin(time*1.55+p.phase));}
     move(travel,dt) {
       const previous=this.clock;

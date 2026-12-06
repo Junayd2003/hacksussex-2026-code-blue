@@ -203,3 +203,11 @@ Totals: maps 28,500, outfits 12,600 per crew member (50,400 for the whole crew).
 ## 9. Parked ideas (noted, not to build yet)
 
 - **District-specific boosters and powers (5 Dec):** each map could have its own unique boosters or powers, so unlocking a district changes how a run plays, not just how it looks. Not designed yet. When designed, they must follow the world-effect rule in section 6 (anything that counts as a world effect goes in `worldEffectActive`, and character abilities check `abilitiesLocked`).
+
+## 10. Special abilities (framework built 6 Dec; effects and prices still to design)
+
+- One ability per district (Rainline, Kitsune, Jade, Solstice).
+- **Unlock:** run that district **5 times** (tutorial runs don't count); then it can be bought in the Market's **Abilities** tab.
+- **Use:** once bought it works **in every district**. **One equipped at a time** (Equip in the Market). Fired with **E**, then recharges on its own cooldown (shown by the round purple E icon next to dash on the HUD).
+- Follows the abilities rule in section 6: locked during boosts and net events (`abilitiesLocked`).
+- **Placeholders:** each ability currently does nothing besides its cooldown (12 s), and costs 3,000 Khrome. Names are "<District> ability". To design next: each ability's effect, cooldown and price.

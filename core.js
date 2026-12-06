@@ -32,7 +32,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function freshProfile() {
     return { version: 1, wallet: 0, earned: 0, best: 0, runs: 0, hacks: 0,
-      selected: 'rian', equipped: {}, stage: 0, owned: { skin: [], map: [] },
+      selected: 'rian', equipped: {}, stage: 0, owned: { skin: [], map: [], ability: [] }, stageRuns: {}, ability: null,
       upgrades: { shield: 0, magnet: 0, thruster: 0, decoder: 0 }, tutorialDone: false, muted: true, reduced: false, lang: 'en', rescued: 0, clears: 0 };
   }
   function sanitize(data) {
@@ -40,11 +40,15 @@
     if (!data || data.version !== 1) return p;
     for (const key of ['wallet', 'earned', 'best', 'runs', 'hacks', 'rescued', 'clears']) p[key] = int(data[key]);
     if (CHARACTERS.some(c => c.id === data.selected)) p.selected = data.selected;
-    for (const kind of ['skin', 'map']) {
+    for (const kind of ['skin', 'map', 'ability']) {
       const list = Array.isArray(data.owned?.[kind]) ? data.owned[kind] : [];
       // Outfits are owned per crew member ('rian.night'); an older shared entry ('night') counts for the whole crew.
       const entries = kind === 'skin' ? list.flatMap(e => typeof e !== 'string' ? [] : e.includes('.') ? [e] : CHARACTERS.map(c => c.id + '.' + e)) : list;
-      p.owned[kind] = [...new Set(entries.filter(e => kind === 'skin' ? validOutfit(e) : PRICES.map[e] > 0))];
+      p.owned[kind] = [...new Set(entries.filter(e => kind === 'skin' ? validOutfit(e) : PRICES[kind][e] > 0))];
+    }
+    for (const s of stages) { const n = int(data.stageRuns?.[s.id]); if (n > 0) p.stageRuns[s.id] = n; }
+    if (owns(p, 'ability', data.ability)) p.ability = data.ability;
+    {
     }
     for (const c of CHARACTERS) {
       const id = data.equipped?.[c.id];
@@ -94,7 +98,17 @@
   // Equip an outfit on a named crew member (the crew screen's outfit wheel), without changing who is on duty.
   // Market (prices agreed 5 Dec, docs/DESIGNS.md section 8). Free items are always owned.
   const PRICES = { skin: { base: 0, street: 900, night: 1800, security: 2700, replicant: 3000, retro: 4200 },
-    map: { rainline: 0, kitsune: 4500, jade: 9000, solstice: 15000 } };
+    map: { rainline: 0, kitsune: 4500, jade: 9000, solstice: 15000 },
+    // Special abilities: PLACEHOLDER prices until the abilities are designed.
+    ability: { rainline: 3000, kitsune: 3000, jade: 3000, solstice: 3000 } };
+  // Special abilities: one per district, usable in every map once bought; one equipped at a time, fired with E.
+  // Unlocked for purchase after UNLOCK_RUNS runs in that district. Effects and cooldowns are placeholders for now.
+  const UNLOCK_RUNS = 5;
+  // Rainline Overclock (5 s time slow), Kitsune Ronin Guard (5 s katana block), Jade Singularity Jump (skip 350 m),
+  // Solstice Scrap Bomb (clears every obstacle and platform, none spawn for 5 s).
+  const ABILITIES = [{ id: 'rainline', cooldown: 25 }, { id: 'kitsune', cooldown: 25 }, { id: 'jade', cooldown: 30 }, { id: 'solstice', cooldown: 45 }];
+  const abilityUnlocked = (profile, id) => (profile.stageRuns?.[id] || 0) >= UNLOCK_RUNS;
+  function equipAbility(profile, id) { if (!owns(profile, 'ability', id)) return false; profile.ability = id; return true; }
   const validOutfit = entry => { const [c, s] = String(entry).split('.'); return CHARACTERS.some(x => x.id === c) && PRICES.skin[s] > 0; };
   // Outfits are bought per crew member: pass the character for kind 'skin'.
   function owns(profile, kind, id, character) {
@@ -108,8 +122,9 @@
   function buy(profile, kind, id, character) {
     const price = PRICES[kind]?.[id];
     if (!(price > 0) || owns(profile, kind, id, character) || profile.wallet < price) return 0;
+    if (kind === 'ability' && !abilityUnlocked(profile, id)) return 0;
     if (kind === 'skin' && !CHARACTERS.some(c => c.id === character)) return 0;
-    profile.owned = profile.owned || { skin: [], map: [] };
+    profile.owned = profile.owned || { skin: [], map: [], ability: [] };
     profile.owned[kind] = [...(profile.owned[kind] || []), kind === 'skin' ? character + '.' + id : id];
     profile.wallet -= price;
     return price;
@@ -250,6 +265,7 @@
       board.paths.every((p,i)=>p.length>1 && board.pairs[i].includes(p.at(-1)));
   }
   const CARE_RANGE = 48;
+  const DOOR_BUFFER = 200; // invisible free space on each side of a net door (px)
   class Run {
     constructor(profile, random = Math.random, notify = () => {}, startStage = profile.stage) {
       this.profile = profile;
@@ -308,6 +324,9 @@
       this.puzzle = null;
 
       profile.runs++;
+      profile.stageRuns = profile.stageRuns || {};
+      const sid = stages[this.stageIndex].id; profile.stageRuns[sid] = (profile.stageRuns[sid] || 0) + 1;
+      this.abilityCooldown = 0;
       this.notify('save');
     }
     get district() { return this.stageIndex; }
@@ -382,6 +401,7 @@
     }
     touches(rect) {const s=this.sliding>0;return circleRect(this.player.x,this.player.y-(s?9:19),s?9:14,rect);}
     impact(projectile=false) {
+      if(this.guard>0&&this.state==='running'){this.parry=.25;this.notify('parry');return;}
       if(this.protection>0||this.boost>0||this.state!=='running')return;
       // Every obstacle or shot: -1 heart, half speed for 1 s, 2 s of invincibility (blinking), a red flash and a heart-break effect.
       this.stun=1;this.protection=2;this.hurtFlash=.12;
@@ -406,6 +426,54 @@
     // Add new world effects here; every character ability (dash now, character-specific ones later) must check abilitiesLocked.
     get worldEffectActive() { return this.boost>0 || Boolean(this.netRun); }
     get abilitiesLocked() { return this.worldEffectActive; }
+    // The equipped special ability (E): goes on its own cooldown; locked during world effects like dash.
+    useAbility() {
+      const def=ABILITIES.find(a=>a.id===this.profile.ability);
+      if(!def||this.state!=='running'||this.abilityCooldown>0||this.stun>0||this.abilitiesLocked)return false;
+      this.abilityCooldown=def.cooldown;this.notify('ability');
+      if(def.id==='rainline')this.timeSlow=5;
+      else if(def.id==='kitsune')this.guard=5;
+      else if(def.id==='jade'){this.state='warp';this.warp={t:0,skipped:false};if(this.sliding>0)this.endSlide();}
+      else if(def.id==='solstice'){this.state='bomb';this.bomb={t:0,blown:false};}
+      return true;
+    }
+    // Singularity Jump: portal opens (0-0.7 s), hyperspace while 350 m are skipped (0.7-1.9 s), exit portal (1.9-2.2 s),
+    // then 1 s of invincibility. The world is frozen throughout.
+    warpStep(dt) {
+      const W=this.warp;W.t+=dt;
+      if(W.t>=.7&&!W.skipped){W.skipped=true;
+        const px=350/METRES_PER_PIXEL;for(let moved=0;moved<px;){const s=Math.min(200,px-moved);this.course.move(s,.016);moved+=s;}
+        this.distance=Math.min(this.finish,this.course.scroll*METRES_PER_PIXEL);this.profile.best=Math.max(this.profile.best,Math.floor(this.distance));
+        this.patient=null;this.recovered=null;this.deadPatient=null;this.door=null;this.doorPrompt=null;this.course.shots=[];
+        this.nextPatientAt=Math.max(this.nextPatientAt,this.course.scroll+1200);
+        while(this.nextBlueMark<this.distance)this.nextBlueMark+=this.doorGap('blue');while(this.nextRedMark<this.distance)this.nextRedMark+=this.doorGap('red');
+        const p=this.player;this.course.hazards=this.course.hazards.filter(h=>h.x+h.w<p.x-60||h.x>p.x+360);
+        p.y=FLOOR;p.vy=0;p.grounded=true;p.support=null;this.notify('warped');}
+      if(W.t>=2.2){this.state='running';this.warp=null;this.protection=Math.max(this.protection,1);}
+    }
+    // Scrap Bomb: the game pauses; the bomb drops in and its fuse burns (0-1.45 s), then it blows: every obstacle and
+    // platform shatters into falling debris, shots vanish, and no obstacles or platforms spawn for 5 s.
+    bombStep(dt) {
+      const B=this.bomb;B.t+=dt;
+      if(B.t>=1.45&&!B.blown){B.blown=true;const c=this.course,acc=stages[this.stageIndex].accent;
+        for(const h of c.hazards)this.shatter(h.x,h.y,h.w,h.h,['#ff7a3d','#ffd35c','#3a3f55'],6);
+        for(const pl of c.platforms)if(pl.x<W+60&&pl.x+pl.w>-60)this.shatter(pl.x,pl.y,pl.w,10,[acc,'#2a3146','#8a93ab'],Math.max(4,Math.round(pl.w/18)));
+        c.hazards=[];c.platforms=[];c.shots=[];c.hold=5;
+        const p=this.player;if(p.support){p.support=null;p.grounded=false;}
+        if(this.patient?.platform){this.patient.platform=null;this.patient.y=FLOOR;}
+        this.notify('bomb');}
+      if(B.t>=2.1){this.state='running';this.bomb=null;}
+    }
+    shatter(x,y,w,h,colours,n) {
+      this.debris=this.debris||[];
+      for(let i=0;i<n;i++)this.debris.push({k:Math.floor(this.random()*5),x:x+this.random()*w,y:y+this.random()*h,vx:(this.random()-.5)*260,vy:-60-this.random()*260,
+        s:4+this.random()*8,rot:this.random()*6.28,vr:(this.random()-.5)*10,c:colours[i%colours.length],life:2.6});
+    }
+    stepDebris(dt,travel) {
+      if(!this.debris?.length)return;
+      for(const d of this.debris){d.vy+=900*dt;d.x+=d.vx*dt-travel;d.y+=d.vy*dt;d.rot+=d.vr*dt;d.life-=dt;}
+      this.debris=this.debris.filter(d=>d.life>0&&d.y<H+40);
+    }
     dash() {
       if (this.state!=='running' || this.cooldown>0 || this.stun>0 || this.abilitiesLocked) return;
       if(this.sliding>0)this.endSlide();this.dashTime=.36; this.cooldown=2;
@@ -413,7 +481,9 @@
     }
     spawnPatient(x, heavy, kind=heavy?'circuit':'pulse', platform=null) {
       this.calls++;
-      if(!platform)for(let tries=0;tries<40&&this.course.hazards.some(h=>h.y+h.h>FLOOR-45&&h.x<x+55&&h.x+h.w>x-55);tries++)x+=30;
+      const blocked=x=>this.course.hazards.some(h=>h.y+h.h>FLOOR-45&&h.x<x+55&&h.x+h.w>x-55)||(this.door&&x>this.door.x-DOOR_BUFFER-40&&x<this.door.x+DOOR_BUFFER+40)
+        ||this.course.pickups.some(b=>b.kind==='boost'&&!b.taken&&Math.abs(b.x-x)<70);
+      if(!platform)for(let tries=0;tries<60&&blocked(x);tries++)x+=30;
       this.patient={x, y:platform?.y??FLOOR, platform, offset:platform?x-platform.x:0,
         heavy, kind, time:heavy?20:30, attempted:false, retry:0, person:this.calls%2};
     }
@@ -503,6 +573,7 @@
     // Blue: 15% faster, 1.5x Khrome, hearts unchanged.
     // Tutorial run: no damage, no Khrome, no doors, boosts or random patients; the patient comes when asked for.
     startTutorial() {
+      const sid=stages[this.stageIndex].id;if(this.profile.stageRuns?.[sid])this.profile.stageRuns[sid]--; // the tutorial is not a district run
       this.tutorial=true;this.nextPatientAt=Infinity;this.nextBlueMark=this.nextRedMark=this.nextBoostAt=Infinity;
       const c=this.course;c.manual=true;c.platforms=[];c.hazards=[];c.pickups=[];c.shots=[];
     }
@@ -533,6 +604,13 @@
       if(t>=1.5){const k=Math.min(1,(t-1.5)/.45);I.visible=true;p.x=hx+(px-hx)*k;p.y=(low+66)+(FLOOR-(low+66))*k-Math.sin(k*Math.PI)*34;p.grounded=k>=1;}
       if(t>=1.95){p.x=px;p.y=FLOOR;p.grounded=true;p.vy=0;this.state='running';this.heliLeave={t:0,x0:hx,y0:low,heli:{x:hx,y:low,vx:0,thrust:.85,dust:true}};this.intro=null;this.notify('spawned');}
     }
+    // Free space around doors (large invisible buffer), patients and boosts, in screen x.
+    clearZones() {
+      const z=[];if(this.door)z.push([this.door.x-DOOR_BUFFER,this.door.x+DOOR_BUFFER]);
+      if(this.patient&&!this.patient.platform)z.push([this.patient.x-90,this.patient.x+90]);
+      for(const b of this.course.pickups)if(b.kind==='boost'&&!b.taken)z.push([b.x-80,b.x+80]);
+      return z;
+    }
     doorGap(kind) { return kind==='red' ? 850+this.random()*300 : 500+this.random()*200; }
     get newBest() { return !this.tutorial && Math.floor(this.distance)>this.startBest && this.distance>=1; }
     // Power-ups (boost now, any future ones) never spawn during a red or blue net trial.
@@ -544,7 +622,7 @@
     startNetRun(kind) {
       const red=kind==='red';this.doorPrompt=null;
       this.course.pickups=this.course.pickups.filter(p=>p.kind==='coin');
-      this.netRun={kind:red?'red':'blue', left:15, speed:red?1.25:1.15, khrome:red?3:1.5, savedLives:red?this.lives:null};
+      this.netRun={kind:red?'red':'blue', left:15, speed:red?1.5:1.25, khrome:red?3:1.5, savedLives:red?this.lives:null};
       if(red)this.lives=1;
       this.door=null;this.slowmo=0;this.notify('netRun');this.notify('save');
     }
@@ -565,6 +643,7 @@
       else {
         this.lastReward=this.award((this.patient.heavy?15:5)+(this.patient.platform?5:0));
         this.heals++; this.profile.rescued++;
+        this.protection=Math.max(this.protection||0,1); // 1 s of invincibility after a save
         const pt=this.patient;this.recovered={person:pt.person||0,x:pt.x,y:pt.y,platform:pt.platform,offset:pt.offset,elapsed:.6};
         this.patient=null;
         // A critical save heals 1 heart only below full health (3); light saves keep their random chance.
@@ -622,7 +701,7 @@
       if(this.deadPatient){this.deadPatient.elapsed+=dt;if(this.deadPatient.elapsed>1.4)this.deadPatient=null;}
     }
     update(elapsed, jumpHeld=false) {
-      if (this.state !== 'running' && this.state !== 'puzzle' && this.state !== 'intro') return;
+      if (!['running','puzzle','intro','warp','bomb'].includes(this.state)) return;
       elapsed = Math.max(0, elapsed);
       this.elapsed+=elapsed;
       const realDt = Math.min(elapsed, .05);
@@ -634,6 +713,8 @@
         if(this.patient.time<=0){this.expire();return;}
       }
       if(this.state==='intro'){this.introStep(realDt);return;}
+      if(this.state==='warp'){this.warpStep(realDt);return;}
+      if(this.state==='bomb'){this.bombStep(realDt);this.stepDebris(realDt,0);return;}
       if(this.heliLeave&&this.state==='running'){const L=this.heliLeave,t=(L.t+=realDt);L.heli={x:L.x0+140*t+1100*t*t,y:L.y0-150*t-60*t*t,vx:140+2200*t,thrust:1,dust:t<.25};if(t>1.2)this.heliLeave=null;}
       if(this.state==='puzzle'||this.state==='running')this.playClock=(this.playClock||0)+realDt;
       if(this.state==='puzzle') {
@@ -643,14 +724,21 @@
       }
       if(this.state!=='running') return;
       const p=this.player;
-      this.cooldown=Math.max(0,this.cooldown-realDt);if(this.netRun){this.netRun.left-=realDt;if(this.netRun.left<=0)this.endNetRun();}this.hurtFlash=Math.max(0,this.hurtFlash-realDt);this.heartBreak=Math.max(0,this.heartBreak-realDt); this.dashTime=Math.max(0,this.dashTime-dt);
+      this.cooldown=Math.max(0,this.cooldown-realDt);this.abilityCooldown=Math.max(0,(this.abilityCooldown||0)-realDt);
+      this.timeSlow=Math.max(0,(this.timeSlow||0)-realDt);this.guard=Math.max(0,(this.guard||0)-realDt);this.parry=Math.max(0,(this.parry||0)-realDt);
+      this.course.hold=Math.max(0,(this.course.hold||0)-realDt);if(this.netRun){this.netRun.left-=realDt;if(this.netRun.left<=0)this.endNetRun();}this.hurtFlash=Math.max(0,this.hurtFlash-realDt);this.heartBreak=Math.max(0,this.heartBreak-realDt); this.dashTime=Math.max(0,this.dashTime-dt);
       this.stun=Math.max(0,this.stun-dt);
       this.time+=dt;
       this.boost=Math.max(0,this.boost-dt);
       // While boosted: extra coins in one street-level line; skip any spot that already has a coin nearby (never stacked).
       if(this.boost>0){this.boostCoinClock-=dt;if(this.boostCoinClock<=0){this.boostCoinClock=.12;const cx=W+20;if(!this.course.pickups.some(c=>c.kind==='coin'&&!c.taken&&Math.abs(c.x-cx)<30))this.course.addCoin(cx,FLOOR-29);}}
       // One boost every 15-20 s of running, on the street ahead; skipped while boosted or if one is already waiting.
-      if(this.time>=this.nextBoostAt){if(this.powerupsAllowed&&this.boost<=0&&!this.course.pickups.some(b=>b.kind==='boost'&&!b.taken))this.course.pickups.push({kind:'boost',x:W+40,y:FLOOR-33});this.nextBoostAt=this.time+15+this.random()*5;}
+      if(this.time>=this.nextBoostAt){const bx=W+40,spot=!this.course.hazards.some(h=>h.x<bx+60&&h.x+h.w>bx-60)&&!(this.patient&&Math.abs(this.patient.x-bx)<90);
+        const can=this.powerupsAllowed&&this.boost<=0&&!this.course.pickups.some(b=>b.kind==='boost'&&!b.taken);
+        if(!can)this.nextBoostAt=this.time+15+this.random()*5;
+        else if(spot){this.course.pickups.push({kind:'boost',x:bx,y:FLOOR-33});this.nextBoostAt=this.time+15+this.random()*5;}
+        // allowed but the spot is blocked: try again next frame
+      }
       this.protection=Math.max(0,this.protection-dt);
       this.fallThrough=Math.max(0,this.fallThrough-dt);
       this.jumpBuffer=Math.max(0,this.jumpBuffer-dt);
@@ -661,12 +749,15 @@
       if(this.netRun)this.velocity*=this.netRun.speed;
       if(this.sliding>0){this.sliding+=dt;if(this.sliding>=3||!p.grounded)this.endSlide();else this.velocity*=1-.55*Math.min(1,this.sliding/1.2);}
       const ride=p.grounded&&p.support?.rail?this.course.railTravel(p.support,this.course.clock,dt):0;
-      const travel=Math.min(this.velocity*dt+ride,(this.finish-this.distance)/METRES_PER_PIXEL);
+      // Overclock: the world runs at a third of the speed while the runner keeps normal time.
+      const wdt=this.timeSlow>0?dt*.35:dt;
+      const travel=Math.min(this.velocity*wdt+ride,(this.finish-this.distance)/METRES_PER_PIXEL);
       this.stride+=travel;
       // Leg cadence: a quick base rhythm plus a speed-linked part, so feet look fast even at low speed (rad/s, capped).
       this.legPhase+=dt*Math.min(70,18+.06*this.velocity);
       const supportY=p.support?.y;
-      this.course.move(travel,dt);
+      this.course.zones=this.clearZones();
+      this.course.move(travel,wdt);this.stepDebris(realDt,travel);
       this.updateSlideAnim(travel,dt);
       if(p.grounded && p.support && !p.support.off){
         p.y+=p.support.y-supportY;
@@ -727,14 +818,16 @@
       if(!this.door&&!this.netRun&&this.boost<=0){
         const reach=this.distance+(W+60-this.player.x)*METRES_PER_PIXEL;
         const kind=reach>=this.nextRedMark?'red':reach>=this.nextBlueMark?'blue':null;
-        if(kind){const mark=kind==='red'?this.nextRedMark:this.nextBlueMark;
-          this.door={x:W+60,kind,mark};this.clearBoosts();
+        const dx=W+60,patientNear=this.patient&&Math.abs(this.patient.x-dx)<DOOR_BUFFER+60;
+        if(kind&&!patientNear){const mark=kind==='red'?this.nextRedMark:this.nextBlueMark;
+          this.door={x:dx,kind,mark};this.clearBoosts();
+          this.course.hazards=this.course.hazards.filter(h=>!(h.x+h.w>dx-DOOR_BUFFER&&h.x<dx+DOOR_BUFFER));
           if(kind==='red'){this.nextRedMark=mark+this.doorGap('red');this.nextBlueMark=Math.max(this.nextBlueMark,reach+200);}
           else{this.nextBlueMark=mark+this.doorGap('blue');this.nextRedMark=Math.max(this.nextRedMark,reach+200);}}
       }
-      this.course.threats(this,dt,false);
+      this.course.threats(this,wdt,false);
 
     }
   }
-  return { PRICES,owns,buy,stages,KEY,W,H,FLOOR,CHARACTERS,SKINS,UPGRADES,freshProfile,sanitize,load,save,stats,METRES_PER_PIXEL,veinBoard,mazeBoard,bloodBoard,energyBoard,waveBoard,traceVein,setLevel,selectCharacter,equipSkin,equipFor,seeded,circleRect,Run,rotate,energized,connected,circuit };
+  return { PRICES,owns,buy,ABILITIES,UNLOCK_RUNS,abilityUnlocked,equipAbility,stages,KEY,W,H,FLOOR,CHARACTERS,SKINS,UPGRADES,freshProfile,sanitize,load,save,stats,METRES_PER_PIXEL,veinBoard,mazeBoard,bloodBoard,energyBoard,waveBoard,traceVein,setLevel,selectCharacter,equipSkin,equipFor,seeded,circleRect,Run,rotate,energized,connected,circuit };
 });

@@ -21,6 +21,9 @@
     profile.owned.map = C.stages.filter(stage => C.PRICES.map[stage.id] > 0).map(stage => stage.id);
     const outfits = C.SKINS.filter(skin => C.PRICES.skin[skin.id] > 0);
     profile.owned.skin = C.CHARACTERS.flatMap(crew => outfits.map(skin => crew.id + '.' + skin.id));
+    profile.owned.ability = C.ABILITIES.map(a => a.id);
+    for (const st of C.stages) profile.stageRuns[st.id] = Math.max(profile.stageRuns[st.id] || 0, C.UNLOCK_RUNS);
+    if (!profile.ability) profile.ability = C.ABILITIES[0].id;
     document.title += ' · Playtest';
     document.querySelector('.brand').href = location.href;
   }
@@ -39,6 +42,7 @@
     profile.wallet=balance;
     for(const item of bought){const [kind,id]=item.split(':');
       if(kind==='map'&&C.PRICES.map[id]>0&&!C.owns(profile,'map',id))profile.owned.map.push(id);
+      if(kind==='ability'&&C.PRICES.ability[id]>0&&!C.owns(profile,'ability',id))(profile.owned.ability=profile.owned.ability||[]).push(id);
       if(kind==='skin')for(const key of id.includes('.')?[id]:C.CHARACTERS.map(c=>c.id+'.'+id)){const [c,s]=key.split('.');if(C.PRICES.skin[s]>0&&!C.owns(profile,'skin',s,c))profile.owned.skin.push(key);}}
     save();$('credits').textContent=balance.toLocaleString();if(page==='market')render();
   });
@@ -292,6 +296,10 @@
         const pop=$('netPop'),n=run.netRun;pop.className='net-pop '+n.kind;pop.innerHTML='<i class="coin-glyph" aria-hidden="true"></i><span>Khrome</span><b>×'+n.khrome+'</b>';
         pop.hidden=false;void pop.offsetWidth;pop.classList.add('show');clearTimeout(pop.timer);pop.timer=setTimeout(()=>{pop.hidden=true;},1600);break;}
       case 'netRunEnd':beep(300,.15);break;
+      case 'ability':beep(660,.12,'sawtooth',.03);break;
+      case 'parry':beep(1400,.07,'square',.025);beep(900,.12,'triangle',.03);break;
+      case 'warped':beep(220,.3,'sine',.05);break;
+      case 'bomb':beep(45,.7,'sawtooth',.1);beep(90,.4,'square',.05);break;
       case 'bump':beep(110,.06,'square',.02);wrongFeedback(true);break;
       case 'coin':
         recordKhrome();
@@ -318,6 +326,12 @@
       }).join('');
       content+='<section class="crew-outfits" style="--crew:'+on.color+'"><h3>'+name(on)+' · '+t('outfits')+'</h3><div class="outfit-wheel" aria-label="'+t('outfits')+'">'+C.SKINS.map(s=>{const own=C.owns(profile,'skin',s.id,on.id);
         return '<button data-act="wear" data-id="'+on.id+':'+s.id+'" aria-pressed="'+(worn===s.id)+'"'+(own?'':' class="locked"')+'><canvas data-wear="'+on.id+':'+s.id+'" width="110" height="110"></canvas>'+t(s.id)+(own?'':'<small class="lock">🔒 '+C.PRICES.skin[s.id].toLocaleString()+'</small>')+'</button>';}).join('')+'</div></section>';
+      // Ability (E): equip one owned ability here; locked ones say how to get them and open the Market.
+      content+='<section class="crew-abilities"><h3>'+t('cAbility')+' (E)</h3><div class="ability-row">'+C.ABILITIES.map((ab,i)=>{
+        const st=C.stages[i],own=C.owns(profile,'ability',ab.id),eq=profile.ability===ab.id,open=C.abilityUnlocked(profile,ab.id),runs=Math.min(C.UNLOCK_RUNS,profile.stageRuns?.[ab.id]||0);
+        const note=own?(eq?'✓ '+t('abEquipped'):t('abEquip')):open?t('abBuyHint'):'🔒 '+t('abPlay')+' '+localName(st.title)+' '+runs+' / '+C.UNLOCK_RUNS;
+        return '<button class="ability-card'+(own?'':' locked')+'" data-act="'+(own?'equipAbility':'abilityShop')+'" data-id="'+ab.id+'" aria-pressed="'+eq+'" style="--ab:'+st.accent+'">'
+          +'<img class="ab-icon" src="assets/ab-icon-'+ab.id+'.png" alt=""><b>'+t('ab_'+ab.id)+'</b><small>E · '+ab.cooldown+' s</small><em>'+note+'</em></button>';}).join('')+'</div></section>';
     }
     if(tab==='gear')content=C.UPGRADES.map(u=>{
       const lv=profile.upgrades[u.id];
@@ -343,7 +357,7 @@
     let game;
     if(q.kind==='pulse')game='<div class="bpm-tabs">'+['light','heavy'].map(k=>'<span class="'+((k==='heavy')===Boolean(run.patient?.heavy)?'on':'')+'">'+t(k)+((k==='heavy')===Boolean(run.patient?.heavy)?'<small>'+Math.round(60/(q.period||1))+' BPM</small>':'')+'</span>').join('')+'</div><div class="monitor"><canvas id="ecg" width="540" height="100"></canvas><i class="zone" id="pulseZone"></i><i class="needle" id="needle"><b></b></i></div>'+'<div class="beat-row">'+button('beat','tap','primary')+'<span class="beat-count">'+t('pzBeats')+' <b id="hits"></b><span class="tries">'+t('pzTries')+' <b id="tries"></b></span></span></div>';
     else if(q.kind==='circuit')game='<div class="endpoint"><span class="chip in">⚡ '+t('pzIn')+' →</span></div><div class="pipes">'+q.tiles.map((_,i)=>'<button class="pipe" data-act="tile" data-id="'+i+'" aria-label="'+t('tile')+' '+(i+1)+'"><canvas width="60" height="60"></canvas></button>').join('')+'</div><div class="endpoint end"><span class="chip out">→ '+t('pzOut')+' ✓</span></div>';
-    else if(q.kind==='blood')game='<div class="bloodflow"><div class="pump"><span>'+t('pzPump')+'</span><b>100%</b></div>'+'<div class="flow-pipes"><i class="trunk"></i><i class="bar"></i>'+[0,1,2].map(i=>'<i class="drop" data-p="'+i+'"><b class="valve-dot"></b></i>').join('')+'</div>'+'<div class="organs">'+['pzBrain','pzHeart','pzLungs'].map(o=>'<div class="organ"><b>'+t(o)+'</b><strong></strong></div>').join('')+'</div>'+'<div class="valves">'+['pzBrain','pzHeart','pzLungs'].map((o,i)=>'<div class="valve-row"><div><b>'+t(o)+' '+t('pzValve')+'</b><small></small></div><span><button data-act="valve" data-id="'+(i*2)+'" aria-label="−">−</button><em></em><button data-act="valve" data-id="'+(i*2+1)+'" aria-label="+">+</button></span></div>').join('')+'</div></div>';
+    else if(q.kind==='blood')game='<div class="bloodflow"><div class="pump"><span>'+t('pzPump')+'</span><b>100%</b></div>'+'<div class="flow-pipes"><i class="trunk"></i><i class="bar"></i>'+[0,1,2].map(i=>'<i class="drop" data-p="'+i+'"><b class="valve-dot"></b></i>').join('')+'</div>'+'<div class="organs">'+['pzBrain','pzHeart','pzLungs'].map(o=>'<div class="organ"><b>'+t(o)+'</b><strong></strong><em class="organ-target"></em></div>').join('')+'</div>'+'<div class="valves">'+['pzBrain','pzHeart','pzLungs'].map((o,i)=>'<div class="valve-row"><div><b>'+t(o)+' '+t('pzValve')+'</b><small></small></div><span><button data-act="valve" data-id="'+(i*2)+'" aria-label="−">−</button><em></em><button data-act="valve" data-id="'+(i*2+1)+'" aria-label="+">+</button></span></div>').join('')+'</div></div>';
     else if(q.kind==='energy')game='<div class="energy-top"><span>'+t('pzTotal')+'</span><b>'+q.energy.cur.reduce((a,b)=>a+b,0)+' EU</b></div><div class="modules">'+['pzNeural','pzHeartImplant','pzMotor','pzSensory'].map((m,i)=>'<button class="module" data-act="module" data-id="'+i+'">'+implantIcon[i]+'<b>'+t(m)+'</b><i class="cell"><i></i><u></u><strong></strong></i><small></small><em></em></button>').join('')+'</div>'+'<div class="energy-foot"><span>'+t('pzPer')+'</span><span id="energyMoves"></span></div><p class="energy-hint" id="energyHint"></p>';
     else if(q.kind==='wave')game='<canvas id="waveScope" width="480" height="150"></canvas><div class="wave-sliders">'+['pzAmplitude','pzFrequency','pzPhase'].map((k,i)=>'<div class="wave-row"><b>'+t(k)+'</b><button data-act="wave" data-id="'+(i*2)+'" aria-label="−">−</button><i class="meter"><i></i></i><button data-act="wave" data-id="'+(i*2+1)+'" aria-label="+">+</button></div>').join('')+'</div>';
     else if(q.kind==='maze')game='<div class="maze-top"><span class="tag" id="mazeMoves"></span></div><div class="maze" style="--n:'+q.maze.size+'">'+Array.from({length:q.maze.size**2},(_,i)=>'<i data-cell="'+i+'"></i>').join('')+'</div>'
@@ -398,8 +412,9 @@
     }
   }
   function paintBlood(b){
-    panel.querySelectorAll('.organ').forEach((el,i)=>{el.classList.toggle('ok',b.cur[i]===b.req[i]);el.querySelector('strong').textContent=b.cur[i]+'%';});
-    panel.querySelectorAll('.flow-pipes .drop').forEach((el,i)=>el.classList.toggle('ok',b.cur[i]===b.req[i]));
+    // The selected valve's organ card and pipe light up with its row, and every organ shows its target clearly.
+    panel.querySelectorAll('.organ').forEach((el,i)=>{el.classList.toggle('ok',b.cur[i]===b.req[i]);el.classList.toggle('sel',b.sel===i);el.querySelector('strong').textContent=b.cur[i]+'%';el.querySelector('.organ-target').textContent=t('pzTargetCap')+' '+b.req[i]+'%';});
+    panel.querySelectorAll('.flow-pipes .drop').forEach((el,i)=>{el.classList.toggle('ok',b.cur[i]===b.req[i]);el.classList.toggle('sel',b.sel===i);});
     panel.querySelector('.flow-pipes')?.classList.toggle('solved',b.cur.every((c,i)=>c===b.req[i]));
     panel.querySelectorAll('.valve-row').forEach((el,i)=>{el.classList.toggle('ok',b.cur[i]===b.req[i]);el.classList.toggle('sel',b.sel===i);el.querySelector('small').textContent=t('pzRequired')+' '+b.req[i]+'%';el.querySelector('em').textContent=b.cur[i]+'%';});
   }
@@ -485,7 +500,7 @@
   function caps(spec){
     return '<span class="caps">'+spec.split(' / ').map(alt=>alt==='WASD'?cluster(['W','A','S','D']):alt==='ARROWS'?cluster(['↑','←','↓','→']):alt.split(' ').map(cap).join('')).join('<i class="or">/</i>')+'</span>';
   }
-  const RUN_KEYS=[['W / ↑','cJump'],['S / ↓','cSlide'],['S S / ↓ ↓','cDrop'],['D / →','cDash'],['Space','cInteract']];
+  const RUN_KEYS=[['W / ↑','cJump'],['S / ↓','cSlide'],['S S / ↓ ↓','cDrop'],['D / →','cDash'],['E','cAbility'],['Space','cInteract']];
   const PUZZLE_KEYS={pulse:[['Space','pkBeat'],['MOUSE','pkClick']],circuit:[['WASD / ARROWS','pkChooseTile'],['Space','pkRotate'],['MOUSE','pkClick']],
     vein:[['WASD / ARROWS','pkMove'],['Space','pkHoldDraw'],['MOUSE','pkDrag']],maze:[['WASD / ARROWS','pkSignal']],
     blood:[['W S / ↑ ↓','pkValve'],['A D / ← →','pkFlow']],energy:[['WASD / ARROWS','pkModule'],['Space','pkTransfer']]};
@@ -621,8 +636,14 @@
         return '<article class="m-item '+(own?'owned':afford?'afford':'locked')+'">'+art+'<b>'+name+'</b>'+(own?'<span class="m-owned">✓ '+t(price?'mkOwned':'mkFree')+'</span>'
           :'<button class="primary m-buy" data-act="buy" data-id="'+kind+':'+(kind==='skin'?crew+'.'+id:id)+'"'+(afford?'':' aria-disabled="true"')+'>'+coin+price.toLocaleString()+'</button>'+(afford?'':'<small class="m-need">'+(price-profile.wallet).toLocaleString()+' '+t('mkNeed')+'</small>'))+'</article>';};
       panel.innerHTML=heading('market','standby')+'<div class="m-balance">'+coin+'<b>'+profile.wallet.toLocaleString()+'</b><small>Khrome</small></div>'
-        +'<div class="m-tabs" role="tablist">'+[['maps','mkMaps'],['skins','mkOutfits']].map(([k,l])=>'<button role="tab" data-act="mtab" data-id="'+k+'" aria-selected="'+(marketTab===k)+'">'+t(l)+'</button>').join('')+'</div>'
-        +(marketTab==='maps'?'<div class="m-grid maps">'+C.stages.map((st,i)=>item('map',st.id,localName(st.title),'<i class="m-art" style="--band:'+i*100/3+'%;--focus:'+['77%','24%','66%','53%'][i]+';--accent:'+st.accent+'"></i>')).join('')+'</div>'
+        +'<div class="m-tabs" role="tablist">'+[['maps','mkMaps'],['skins','mkOutfits'],['abilities','mkAbilities']].map(([k,l])=>'<button role="tab" data-act="mtab" data-id="'+k+'" aria-selected="'+(marketTab===k)+'">'+t(l)+'</button>').join('')+'</div>'
+        +(marketTab==='abilities'?'<p class="card-note">'+t('abIntro')+'</p><div class="m-grid maps">'+C.ABILITIES.map((a,i)=>{
+            const st=C.stages[i],price=C.PRICES.ability[a.id],own=C.owns(profile,'ability',a.id),open=C.abilityUnlocked(profile,a.id),runs=Math.min(C.UNLOCK_RUNS,profile.stageRuns?.[a.id]||0),eq=profile.ability===a.id;
+            const state=own?(eq?'<span class="m-owned">✓ '+t('abEquipped')+'</span>':'<button class="secondary m-equip" data-act="equipAbility" data-id="'+a.id+'">'+t('abEquip')+'</button>')
+              :!open?'<small class="m-need">🔒 '+t('abPlay')+' '+localName(st.title)+' '+runs+' / '+C.UNLOCK_RUNS+'</small>'
+              :'<button class="primary m-buy" data-act="buy" data-id="ability:'+a.id+'"'+(profile.wallet>=price?'':' aria-disabled="true"')+'><i class="coin-glyph" aria-hidden="true"></i>'+price.toLocaleString()+'</button>';
+            return '<article class="m-item '+(own?'owned':open?'afford':'locked')+'"><img class="m-abicon" src="assets/ab-icon-'+a.id+'.png" alt=""><b>'+t('ab_'+a.id)+'</b><small class="m-need">'+t('abDesc_'+a.id)+' · '+t('abCooldown')+' '+a.cooldown+' s</small>'+state+'</article>';}).join('')+'</div>'
+        :marketTab==='maps'?'<div class="m-grid maps">'+C.stages.map((st,i)=>item('map',st.id,localName(st.title),'<i class="m-art" style="--band:'+i*100/3+'%;--focus:'+['77%','24%','66%','53%'][i]+';--accent:'+st.accent+'"></i>')).join('')+'</div>'
         :'<div class="m-crew" role="tablist">'+C.CHARACTERS.map(c=>'<button role="tab" data-act="mcrew" data-id="'+c.id+'" aria-selected="'+(crew===c.id)+'"><canvas data-mface="'+c.id+'" width="44" height="46"></canvas>'+name(c)+'</button>').join('')+'</div>'
           +'<div class="m-grid skins">'+C.SKINS.map(sk=>item('skin',sk.id,t(sk.id),'<canvas class="m-fig" data-mk="'+sk.id+'" width="132" height="132"></canvas>')).join('')+'</div>')
         +'<p class="m-msg" id="marketMsg" role="status"></p>';
@@ -630,7 +651,7 @@
       panel.querySelectorAll('[data-mface]').forEach(can=>window.BlueRunner?.portrait(can,can.dataset.mface));
       return;}
     if(page==='help'){
-      panel.innerHTML=heading('controls','standby')+keyRows([['W / ↑','help1'],['S / ↓','downHelp'],['S S / ↓ ↓','helpDrop'],['D / →','walkHelp'],['Space','help3']])+'<div class="card-sub">'+t('cPuzzles')+'</div>'+keyRows([['WASD / ARROWS','helpPuzzle'],['Space','helpVein']])+'<p class="card-note">'+t('cPuzzleNote')+'</p><p>'+t('rules')+'</p><p>'+t('padGuide')+'</p>';return;
+      panel.innerHTML=heading('controls','standby')+keyRows([['W / ↑','help1'],['S / ↓','downHelp'],['S S / ↓ ↓','helpDrop'],['D / →','walkHelp'],['E','helpAbility'],['Space','help3']])+'<div class="card-sub">'+t('cPuzzles')+'</div>'+keyRows([['WASD / ARROWS','helpPuzzle'],['Space','helpVein']])+'<p class="card-note">'+t('cPuzzleNote')+'</p><p>'+t('rules')+'</p><p>'+t('padGuide')+'</p>';return;
     }
     if(page==='paused'){
       panel.innerHTML=heading('pauseTitle','dispatch')+'<div class="actions">'+button('resume','resume','primary')+button('help','controls')+button('settings','settings')+button('flatline','endRun','danger')+'</div>';return;
@@ -659,6 +680,8 @@
     const dashReady=run.cooldown<=0&&!run.abilitiesLocked;
     if(dashReady&&dashWasReady===false&&run.state==='running')dashFlash();
     dashWasReady=dashReady;
+    const ab=C.ABILITIES.find(a=>a.id===profile.ability),slot=$('abilitySlot');slot.hidden=!ab;if(ab&&slot.dataset.id!==ab.id){slot.dataset.id=ab.id;slot.style.backgroundImage='url(assets/ab-icon-'+ab.id+'.png)';}
+    if(ab){slot.classList.toggle('ready',run.abilityCooldown<=0&&!run.abilitiesLocked);slot.classList.toggle('locked',run.abilitiesLocked);$('abilityFill').style.transform='scaleY('+Math.min(1,(run.abilityCooldown||0)/ab.cooldown)+')';}
     $('dodge').classList.toggle('ready',run.cooldown<=0&&!run.abilitiesLocked);$('dodge').classList.toggle('locked',run.abilitiesLocked);$('dodgeFill').style.transform='scaleY('+Math.min(1,run.cooldown/2)+')';
     if(livesShown!==null&&run.lives<livesShown&&!run.tutorial)heartLoss(livesShown-run.lives);
     if(livesShown!==null&&run.lives>livesShown)heartGainDue+=run.lives-livesShown;livesShown=run.lives;
@@ -703,14 +726,16 @@
     if(act==='tutorial'&&!run){startTutorial();return;}
     if(act==='tutGo'&&page==='tutDone'){resume();return;}
     if(act==='market'&&!run){marketCrew=marketCrew||profile.selected;open('market');return;}
-    if(act==='mtab'&&page==='market'){marketTab=id==='skins'?'skins':'maps';render();panel.querySelector('.m-tabs [aria-selected="true"]')?.focus({preventScroll:true});return;}
+    if(act==='equipAbility'&&!run){if(C.equipAbility(profile,id)){save();beep(520);render();panel.querySelector('[data-act="equipAbility"][data-id="'+id+'"]')?.focus({preventScroll:true});}return;}
+    if(act==='abilityShop'&&!run){marketTab='abilities';open('market');return;}
+    if(act==='mtab'&&page==='market'){marketTab=['skins','abilities'].includes(id)?id:'maps';render();panel.querySelector('.m-tabs [aria-selected="true"]')?.focus({preventScroll:true});return;}
     if(act==='mcrew'&&page==='market'&&C.CHARACTERS.some(c=>c.id===id)){marketCrew=id;render();panel.querySelector('.m-crew [aria-selected="true"]')?.focus({preventScroll:true});return;}
     if(act==='buy'&&!run){
       const [kind,rest]=String(id).split(':'),[who,iid]=kind==='skin'?rest.split('.'):[null,rest],price=C.PRICES[kind]?.[iid];if(!(price>0))return;
       if(C.owns(profile,kind,iid,who))return;
       if(profile.wallet<price){beep(150,.16);const m=$('marketMsg');if(m)m.textContent=(price-profile.wallet).toLocaleString()+' '+t('mkNeed');return;}
       if(C.buy(profile,kind,iid,who)){save();wallet?.buy(kind+':'+rest);beep(880,.2);beep(1320,.18);$('credits').textContent=profile.wallet.toLocaleString();lobby();render();
-        const label=kind==='map'?localName(C.stages.find(s=>s.id===iid).title):t(iid)+' · '+name(C.CHARACTERS.find(c=>c.id===who));const m=$('marketMsg');if(m)m.textContent=t('mkBought')+': '+label;
+        const label=kind==='map'?localName(C.stages.find(s=>s.id===iid).title):kind==='ability'?t('ab_'+iid):t(iid)+' · '+name(C.CHARACTERS.find(c=>c.id===who));const m=$('marketMsg');if(m)m.textContent=t('mkBought')+': '+label;
         panel.querySelector('.m-item.owned b')&&[...panel.querySelectorAll('.m-buy')].find(b=>!b.getAttribute('aria-disabled'))?.focus({preventScroll:true});}
       return;}
     if(act==='controlsToggle'){controlsMenu($('controlsCard').hidden);return;}
@@ -777,6 +802,7 @@
     if(page==='paused'&&e.code==='KeyP'){resume();return;}
     if(page||!run||run.state!=='running')return;
     if(e.code==='KeyD'||e.code==='ArrowRight'){e.preventDefault();if(!e.repeat)run.dash();}
+    if(e.code==='KeyE'){e.preventDefault();if(!e.repeat)run.useAbility();}
     if(e.code==='KeyS'||e.code==='ArrowDown'){e.preventDefault();if(!e.repeat)run.down(true);}
     if(e.code==='ArrowLeft'||e.code==='KeyA')e.preventDefault();
     if(jumpKeys.includes(e.code)){e.preventDefault();held.add(e.code);run.jump();}
@@ -884,7 +910,7 @@
     const elapsedFrame=Math.max(0,(now-(previous||now))/1000);
     const dt=Math.min(.05,elapsedFrame);previous=now;pollPad();posterFx(dt);
     if(run){
-      if(['running','puzzle','intro'].includes(run.state)){
+      if(['running','puzzle','intro','warp','bomb'].includes(run.state)){
         run.move(0);
         if(run.state==='running'&&chapterTime>0){chapterTime-=dt;if(chapterTime<=0)$('chapter').hidden=true;}
         const travelling=run.state==='running';run.update(elapsedFrame,held.size>0);tutorialTick(Math.min(.05,elapsedFrame));if(travelling)elapsed+=dt;messageTime=Math.max(0,messageTime-dt);

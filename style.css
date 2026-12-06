@@ -890,3 +890,43 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 .net-pop.show{animation:netPop 1.6s cubic-bezier(.2,1.4,.4,1) forwards}
 @keyframes netPop{0%{opacity:0;transform:translateX(-50%) scale(.5)}12%{opacity:1;transform:translateX(-50%) scale(1.12)}22%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-12px)}}
 @media (prefers-reduced-motion:reduce){.net-pop.show{animation-duration:.01s;opacity:1}}
+
+/* Special ability HUD slot (E), next to the dash icon */
+.ability-slot{position:relative;width:34px;height:34px;border:1px solid #c46bff;border-radius:50%;display:grid;place-items:center;color:#e9c9ff;font:900 14px var(--display);overflow:hidden;opacity:.5}
+.ability-slot.ready{opacity:1;box-shadow:0 0 10px #c46bff88}
+.ability-slot.locked{opacity:.3;border-color:#596176;color:#8a93ab;box-shadow:none}
+.ability-slot i{position:absolute;inset:0;background:#0b0e18cc;transform-origin:top;transform:scaleY(0)}
+.ability-slot span{position:relative;z-index:1}
+.m-equip{padding:7px 14px;font-size:13px}
+
+/* Crew screen: equip a special ability (E) */
+.crew-abilities{grid-column:1/-1;margin-top:6px;padding:12px 14px;border:1px solid #c46bff66;border-radius:10px;background:#0b111ccc}
+.crew-abilities h3{margin:0 0 10px;font-size:13px;letter-spacing:.2em;color:#d9a8ff;text-shadow:0 0 8px #c46bff}
+.ability-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ability-card{display:grid;justify-items:center;gap:3px;padding:10px 8px;border:1px solid #34405a;border-radius:8px;background:#121a28;color:var(--dim);text-align:center}
+.ability-card .ab-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-style:normal;font-size:22px;color:var(--ab);border:2px solid var(--ab);background:radial-gradient(circle,#1b2436,#0b111c);box-shadow:0 0 12px color-mix(in srgb,var(--ab) 50%,transparent)}
+.ability-card b{font:800 12px var(--display);letter-spacing:.06em;color:#fff;text-transform:uppercase}
+.ability-card small{font:700 10px var(--display);letter-spacing:.1em;color:var(--dim)}
+.ability-card em{font-style:normal;font-size:11px;color:var(--ab)}
+.ability-card[aria-pressed="true"]{border-color:var(--ab);box-shadow:0 0 0 1px var(--ab),0 0 18px color-mix(in srgb,var(--ab) 45%,transparent)}
+.ability-card.locked{opacity:.55;filter:grayscale(.7)}
+.ability-card.locked em{color:var(--dim)}
+@media(max-width:760px){.ability-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Blood Flow: obvious selection (row, organ card and pipe together) and clearly readable targets */
+.valve-row.sel{border:2px solid var(--acid)!important;background:#cbf79018!important;box-shadow:0 0 14px #cbf79055;position:relative;padding-left:22px}
+.valve-row.sel::before{content:'▶';position:absolute;left:6px;top:50%;transform:translateY(-50%);color:var(--acid);font-size:12px;text-shadow:0 0 8px #cbf790}
+.valve-row.sel b{color:#fff}
+.valve-row small{font:800 13px var(--display)!important;letter-spacing:.04em;color:#ffe7a8!important}
+.organ.sel{outline:3px solid var(--acid);outline-offset:2px;box-shadow:0 0 18px #cbf79066}
+.organ-target{display:block;margin-top:4px;padding:2px 8px;border-radius:4px;background:#0b111c;font:900 14px var(--display);font-style:normal;letter-spacing:.06em;color:#ffe7a8;text-shadow:0 0 8px #ffda8388}
+.organ.ok .organ-target{color:var(--acid);text-shadow:0 0 8px #cbf790}
+.flow-pipes .drop.sel{box-shadow:0 0 0 3px #cbf790aa,0 0 14px #cbf790!important}
+
+/* Ability icons (team art) */
+.ability-card img.ab-icon{width:56px;height:56px;border-radius:50%;padding:0;background:none;border:2px solid var(--ab);object-fit:cover;box-shadow:0 0 12px color-mix(in srgb,var(--ab) 50%,transparent)}
+.m-abicon{width:96px;height:96px;border-radius:50%;box-shadow:0 0 18px #0008}
+.m-item.locked .m-abicon{filter:grayscale(.75) brightness(.7)}
+.ability-slot{width:40px;height:40px;background:center/cover no-repeat;border-width:2px}
+.ability-slot span{position:absolute;right:-2px;bottom:-3px;z-index:2;padding:0 3px;border-radius:3px;background:#0b0e18;font-size:10px;color:#e9c9ff}
+.ability-slot.locked{filter:grayscale(1)}
