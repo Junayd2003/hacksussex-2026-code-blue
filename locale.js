@@ -1,5 +1,10 @@
 // Each player-facing line is paired with its English edition.
 window.BlueText = {
+  creators:['제작진','Creators'],
+  roleJunayd:['팀을 이끌며 게임 콘셉트와 플레이 방식을 기획하고 코드베이스와 GitHub 저장소를 관리했습니다.','Led the team, shaped the game concept and mechanics, and managed the codebase and GitHub repository.'],
+  roleChaerim:['비즈니스 콘셉트를 기획하고 페이지 디자인, 사운드 디자인, 제품 관리를 맡았습니다.','Developed the business concept, designed the pages and sound, and managed the product.'],
+  roleRhea:['환자 치료 미니게임을 개발했습니다.','Developed the treatment minigames.'],
+  roleGiles:['캐릭터와 사용자 인터페이스, 퍼즐을 디자인했습니다.','Designed characters, the user interface and puzzles.'],
   musicCredits:['음악 크레딧','Music credits'],
   scoreCredit:['음악 · DavidKBD. 곡명 · Naitsel. 게임용 루프를 MP3로 변환했습니다.','Music by DavidKBD. Track titles by Naitsel. Game loops converted to MP3.'],
   pkWaveSlider:['파형 조절 항목 선택','Choose a waveform slider'],

@@ -40,4 +40,8 @@ http.createServer((req, res) => {
     res.writeHead(200, { ...headers, 'Content-Length': data.length });
     res.end(data);
   });
-}).listen(port, '127.0.0.1', () => console.log(`CODE BLUE: Trauma Run → http://127.0.0.1:${port}  (${keep?'keeping progress':'fresh start, boot '+boot})`));
+}).listen(port, '127.0.0.1', () => {
+  const url = `http://127.0.0.1:${port}/`;
+  console.log(`CODE BLUE: Trauma Run → ${url}  (${keep?'keeping progress':'fresh start, boot '+boot})`);
+  console.log(`Unlocked team demo → ${url}?playtest=1`);
+});

@@ -97,11 +97,15 @@ Four gear settings have levels 0–3. Field supplies raises the light-rescue hea
 
 ## Music, effects and settings
 
-The lobby and four districts loop five instrumental dark techno tracks from DavidKBD’s *Code Injection*. The lobby plays *Ghost Steps*. Rainline 07 uses *Underbeat*, Kitsune Express uses *Behind the Darkness*, Jade Spillway uses *Into the Code Abyss*, and Solstice Arena uses *Electric Inferno*. Music credits in English and Korean Settings link to the composer’s pack and its CC BY 4.0 license. Treatment keeps the district track. Boost increases playback speed slightly. A regular pause holds the music, and returning to base restores the lobby theme. Click or press a key to enable browser audio.
+Open **Settings → Creators** from the lobby or pause menu to see the four teammates and their roles. The names appear in the same order in English and Korean, with each role described in the selected language. The [README](../README.md#creators) carries the same credits. The music credits appear directly below the team.
 
-The game plays 44 bundled WAV effects. Effects cover movement, pickups, weapons and hazards, doors, triage instruments, patient outcomes and menu feedback. Settings provides separate music and effects sliders, initially 60/100 and 15/100, plus a breakdown of individual cue levels. The speaker control mutes both. The interface supports English and Korean, fullscreen, keyboard menu navigation and the system reduced-motion preference. See the [audio inventory and credits](../SFX.md).
+The lobby and four districts loop five instrumental dark techno tracks from DavidKBD’s *Code Injection*. The lobby plays *Ghost Steps*. Rainline 07 uses *Underbeat*, Kitsune Express uses *Behind the Darkness*, Jade Spillway uses *Into the Code Abyss*, and Solstice Arena uses *Electric Inferno*. The English and Korean music credits name DavidKBD as the composer and Naitsel for the track titles. They link to the original pack and its CC BY 4.0 licence. Treatment keeps the district track. Boost increases playback speed slightly. A regular pause holds the music, and returning to base restores the lobby theme. Click or press a key to enable browser audio.
+
+The game plays 44 bundled WAV effects. Effects cover movement, pickups, weapons and hazards, doors, triage instruments, patient outcomes and menu feedback. Settings provides separate music and effects sliders, initially 60/100 and 15/100, plus a breakdown of individual cue levels. The speaker control mutes both. The interface supports English and Korean, fullscreen, keyboard menu navigation and the system reduced-motion preference. See the [audio inventory and music credits](../SFX.md).
 
 ## Saves and playtesting
+
+A first visit to the regular localhost address starts with 0 Khrome, no purchased items, level-zero gear and no special ability equipped. Rainline 07 and the crew’s base outfits are available from the start.
 
 Regular play uses a browser profile and a server wallet under `.players/`. Earnings and purchases use the wallet associated with that browser and address. Pending transactions can retry after reconnecting. Purchases use the server's price list. The browser also saves crew, loadout, district progress and preferences.
 
@@ -109,6 +113,6 @@ By default a new server boot starts a fresh regular session while retaining lang
 
 ## Verification and maintenance
 
-Run `npm test` for the rules, economy, wallet and mechanics checks. For browser integration, start the game and a separate Chrome test profile with remote debugging on localhost port 9223, then run `node tests/browser.cjs`. Set `CODE_BLUE_TEST_URL` or `CODE_BLUE_TEST_CHROME` when using different local ports. The browser suite exercises music playback, purchases, mobile input, menu selection and focus, both net popups and miss lockouts, recharge feedback, pause/resume and treatment. It follows a scheduled Neural Signal Repair patient from the controls prompt through a completed rescue.
+Run `npm test` for the rules, economy, wallet and mechanics checks. For browser integration, start the game and a separate Chrome test profile with remote debugging on localhost port 9223, then run `node tests/browser.cjs`. Set `CODE_BLUE_TEST_URL` or `CODE_BLUE_TEST_CHROME` when using different local ports. The browser suite checks that first-time regular players receive the starter loadout even after using the unlocked demo in the same browser. It also exercises music playback, purchases, mobile input, menu selection and focus, both net popups and miss lockouts, recharge feedback, pause/resume and treatment. It follows a scheduled Neural Signal Repair patient from the controls prompt through a completed rescue.
 
 For every gameplay change, update this guide and verify the affected behaviour before committing and pushing. Refresh the README screenshots when the screens they illustrate change.

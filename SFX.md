@@ -18,7 +18,7 @@ District music continues at the running volume through treatment instructions, p
 
 ## Effects
 
-All 44 effect files are original mono WAVs in `assets/audio/`. Each filename starts with `sfx-`. The following names are the playback keys as well as the filename suffixes.
+The 44 effect files are mono WAVs in `assets/audio/`. Each filename starts with `sfx-`. The following names are the playback keys as well as the filename suffixes.
 
 | Action | Cue keys |
 | --- | --- |

@@ -12,9 +12,12 @@ With [Node.js](https://nodejs.org/) installed, open a terminal in the game folde
 npm start
 ```
 
-Open [the game on localhost](http://127.0.0.1:4173/). Select **Tutorial** to learn the controls or **Run** to start a shift. The game has no package dependencies. Press **Ctrl+C** in the terminal to stop the server.
+Choose a version once the server starts.
 
-To try every district, outfit, and ability, open the [unlocked playtest](http://127.0.0.1:4173/?playtest=1). It uses a separate save. Regular play starts fresh on each server launch by default.
+- [Regular game](http://127.0.0.1:4173/) — New players start in Rainline 07 with **0 Khrome**, base outfits, level-zero gear and no special abilities. Choose **Tutorial** to learn the controls or **Run** to start a shift.
+- [Team demo](http://127.0.0.1:4173/?playtest=1) — Every district, outfit and special ability is unlocked. The demo has its own save. Its Khrome, purchases and loadout stay separate from regular play.
+
+Regular play starts fresh on each server launch by default. Press **Ctrl+C** to stop the server.
 
 ## How to play
 
@@ -35,4 +38,15 @@ Reach a patient at their height to start treatment. The road stops while you sol
 
 ![Pulse Match showing a patient, ECG trace, timing zone and Match Beat button](docs/images/triage.jpg)
 
-See the [game feature guide](docs/FEATURES.md) for the full rules, unlocks, save options and test commands. The instrumental dark techno score is by **DavidKBD**. [Track list and music credits](SFX.md#score)
+See the [game feature guide](docs/FEATURES.md) for the full rules, unlocks, save options and test commands.
+
+## Creators
+
+- **Junayd** — Led the team, shaped the game concept and mechanics, and managed the codebase and GitHub repository.
+- **Chaerim Kwak** — Developed the business concept, designed the pages and sound, and managed the product.
+- **Rhea** — Developed the treatment minigames.
+- **Giles Aguguesi** — Designed characters, the user interface and puzzles.
+
+## Music
+
+The menu and four districts use five tracks from *Code Injection Dark Techno Music Pack* by **DavidKBD**. **Naitsel** named the tracks. The game uses MP3 conversions of the original loops. [Music source](https://davidkbd.itch.io/code-injection-dark-techno-music-pack) · [CC BY 4.0 licence](https://creativecommons.org/licenses/by/4.0/) · [Track list by scene](SFX.md#score)

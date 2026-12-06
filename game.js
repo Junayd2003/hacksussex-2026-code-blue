@@ -671,9 +671,16 @@
       const districtRows=C.stages.map(stage=>levelRow('mixDistrict',localName(stage.title))).join('');
       const musicRows=levelRow('mixLobby',t('mixLobby'))+districtRows+levelRow('mixDistrict',t('mixCare'));
       const effectRows=Object.keys(sound.effectGains).map(k=>levelRow(k,localName(BlueCueNames[k]))).join('');
-      const credits='<section aria-labelledby="musicCredits"><h3 id="musicCredits">'+t('musicCredits')+'</h3><p>'+t('scoreCredit')+'</p><p><a href="https://davidkbd.itch.io/code-injection-dark-techno-music-pack" target="_blank" rel="noopener">Code Injection Dark Techno Music Pack</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p></section>';
+      const creatorRows=[
+        ['Junayd','roleJunayd'],
+        ['Chaerim Kwak','roleChaerim'],
+        ['Rhea','roleRhea'],
+        ['Giles Aguguesi','roleGiles'],
+      ].map(([name,role])=>'<dt>'+name+'</dt><dd>'+t(role)+'</dd>').join('');
+      const creators='<section aria-labelledby="creatorCredits"><h3 id="creatorCredits">'+t('creators')+'</h3><dl class="guide">'+creatorRows+'</dl></section>';
+      const musicCredits='<section aria-labelledby="musicCredits"><h3 id="musicCredits">'+t('musicCredits')+'</h3><p>'+t('scoreCredit')+'</p><p><a href="https://davidkbd.itch.io/code-injection-dark-techno-music-pack" target="_blank" rel="noopener">Code Injection Dark Techno Music Pack</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p></section>';
       const breakdown='<details class="sound-levels"'+(expanded?' open':'')+'><summary>'+t('mixBreakdown')+'</summary><p>'+t('mixHint')+'</p><h3>'+t('musicLevel')+'</h3><dl>'+musicRows+'</dl><h3>'+t('effectsLevel')+'</h3><dl>'+effectRows+'</dl></details>';
-      panel.innerHTML=heading('settings','standby')+'<dl class="guide settings"><dt>'+t('language')+'</dt><dd><div class="actions">'+langBtn('en','English')+langBtn('ko','한국어')+'</div></dd><dt>'+t('soundLabel')+'</dt><dd><div class="actions"><button class="secondary" data-act="sound" aria-pressed="'+(!profile.muted)+'">'+t(profile.muted?'soundOn':'soundOff')+'</button></div></dd>'+volumeRow('musicVolume','musicLevel')+volumeRow('effectsVolume','effectsLevel')+'</dl>'+breakdown+credits; refreshMixReadouts();return;
+      panel.innerHTML=heading('settings','standby')+'<dl class="guide settings"><dt>'+t('language')+'</dt><dd><div class="actions">'+langBtn('en','English')+langBtn('ko','한국어')+'</div></dd><dt>'+t('soundLabel')+'</dt><dd><div class="actions"><button class="secondary" data-act="sound" aria-pressed="'+(!profile.muted)+'">'+t(profile.muted?'soundOn':'soundOff')+'</button></div></dd>'+volumeRow('musicVolume','musicLevel')+volumeRow('effectsVolume','effectsLevel')+'</dl>'+breakdown+creators+musicCredits; refreshMixReadouts();return;
     }
     if(page==='tutDone'){
       modal.classList.add('bedside-care');

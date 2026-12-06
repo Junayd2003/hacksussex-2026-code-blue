@@ -243,12 +243,26 @@ async function main() {
     assert.equal(await evaluate(profile+'.patientPuzzleCycle.at(-1)'),'wave');
     console.log('PASS scheduled NPC opens Neural Signal Repair with instructions, live slider controls and a successful rescue');
 
+    // First regular launch in the same browser that already played the unlocked demo.
+    await navigate(url);
+    await until(walletSettled);
+    assert.equal(await evaluate(profile + '.wallet'), 0);
+    assert.equal(await evaluate('credits.textContent'), '0');
+    assert.equal(await evaluate(profile + '.stage'), 0);
+    assert.equal(await evaluate('document.querySelectorAll("#routeTabs .locked").length'), 3);
+    assert.deepEqual(await evaluate(profile + '.owned'), {skin: [], map: [], ability: []});
+    assert.deepEqual(await evaluate(profile + '.equipped'), {});
+    assert.equal(await evaluate(profile + '.ability'), null);
+    assert.ok(await evaluate(`Object.values(${profile}.upgrades).every(level => level === 0)`));
+    assert.ok(await evaluate('JSON.parse(localStorage.getItem(NeonCore.KEY + ".playtest")).owned.ability.length > 0'));
+    console.log('PASS first regular launch has a zero balance and starter inventory after demo play');
+
     // A returning player can afford Jade and one outfit. Purchases go through the real market.
     const prices = await evaluate('NeonCore.PRICES');
     const budget = prices.map.jade + prices.skin.security;
     const boot = await evaluate(`document.querySelector('meta[name="codeblue-boot"]')?.content || ''`);
     const fixture = await send('Page.addScriptToEvaluateOnNewDocument', {
-      source: `localStorage.setItem('codeblue.boot', ${JSON.stringify(boot)}); localStorage.setItem('neon-drift.save.v1', JSON.stringify({version:1, wallet:${budget}, lang:'en', upgrades:{magnet:1}}))`
+      source: `localStorage.removeItem('codeblue.player.key'); localStorage.setItem('codeblue.boot', ${JSON.stringify(boot)}); localStorage.setItem('neon-drift.save.v1', JSON.stringify({version:1, wallet:${budget}, lang:'en', upgrades:{magnet:1}}))`
     });
     await navigate(url);
     await send('Page.removeScriptToEvaluateOnNewDocument', {identifier:fixture.identifier});
