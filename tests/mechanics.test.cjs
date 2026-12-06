@@ -179,12 +179,12 @@ test('pulse critical: three in a row with only 1 miss allowed, full-width zone',
   at(.1);r.input(0);assert.equal(r.state,'running','second miss ends treatment');
 });
 test('market: agreed prices; buying deducts once, needs enough Khrome, and saves',()=>{
-  assert.deepEqual(C.PRICES.map,{rainline:0,kitsune:1500,jade:3000,solstice:5000});
-  assert.deepEqual(C.PRICES.skin,{base:0,street:300,night:600,security:900,replicant:1000,retro:1400});
-  const p=C.freshProfile();p.wallet=1000;
+  assert.deepEqual(C.PRICES.map,{rainline:0,kitsune:4500,jade:9000,solstice:15000});
+  assert.deepEqual(C.PRICES.skin,{base:0,street:900,night:1800,security:2700,replicant:3000,retro:4200});
+  const p=C.freshProfile();p.wallet=2000;
   assert.ok(C.owns(p,'map','rainline')&&C.owns(p,'skin','base'),'free items are owned');
-  assert.equal(C.buy(p,'map','kitsune'),0,'cannot afford');assert.equal(p.wallet,1000);
-  assert.equal(C.buy(p,'skin','night','rian'),600);assert.equal(p.wallet,400);assert.equal(C.buy(p,'skin','night','rian'),0,'no double buy');
+  assert.equal(C.buy(p,'map','kitsune'),0,'cannot afford');assert.equal(p.wallet,2000);
+  assert.equal(C.buy(p,'skin','night','rian'),1800);assert.equal(p.wallet,200);assert.equal(C.buy(p,'skin','night','rian'),0,'no double buy');
   assert.ok(C.owns(p,'skin','night','rian'));assert.ok(!C.owns(p,'skin','night','kai'),'outfits are per crew member');
   assert.equal(C.buy(p,'skin','base','rian'),0,'free items are not sold');assert.equal(C.buy(p,'map','moon'),0);assert.equal(C.buy(p,'skin','street','nobody'),0);
   const q=C.sanitize(JSON.parse(JSON.stringify(p)));assert.ok(C.owns(q,'skin','night','rian'));assert.ok(!C.owns(q,'skin','night','el'));assert.ok(!C.owns(q,'map','kitsune'));
@@ -194,10 +194,10 @@ test('market on the local server: price from the game list, charged once, refuse
   const {deposit,purchase}=require('../wallet.cjs'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cb-market-')),key='a'.repeat(64);
   try{
-    deposit(dir,key,[{id:'opening',total:2000}]);
-    let r=purchase(dir,key,['map:kitsune']);assert.equal(r.balance,500);assert.deepEqual(r.bought,['map:kitsune']);
-    r=purchase(dir,key,['map:kitsune','skin:night']);assert.equal(r.balance,500,'repeat ignored; night needs 600');
-    r=purchase(dir,key,['skin:rian.street','skin:base','map:fake','skin:nobody.street']);assert.equal(r.balance,200);assert.deepEqual(r.bought.sort(),['map:kitsune','skin:rian.street']);
+    deposit(dir,key,[{id:'opening',total:6000}]);
+    let r=purchase(dir,key,['map:kitsune']);assert.equal(r.balance,1500);assert.deepEqual(r.bought,['map:kitsune']);
+    r=purchase(dir,key,['map:kitsune','skin:night']);assert.equal(r.balance,1500,'repeat ignored; night needs 1,800');
+    r=purchase(dir,key,['skin:rian.street','skin:base','map:fake','skin:nobody.street']);assert.equal(r.balance,600);assert.deepEqual(r.bought.sort(),['map:kitsune','skin:rian.street']);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('healing a critical patient always gives 1 heart back (up to 5)',()=>{
@@ -258,4 +258,29 @@ test('net doors: no boost on screen while a door is out or its event runs',()=>{
   const r=road();r.course.pickups.push({kind:'boost',x:800,y:300});r.playClock=r.nextBlueDoorAt;r.update(1/60);
   assert.ok(r.door,'door spawned');assert.ok(!r.course.pickups.some(p=>p.kind==='boost'),'boost cleared when the door appears');assert.equal(r.powerupsAllowed,false);
   r.nextBoostAt=r.time;tick(r,.5);assert.ok(!r.course.pickups.some(p=>p.kind==='boost'),'none spawn while the door is out');
+});
+test('maps are generated fresh every run (a fixed seed still repeats)',()=>{
+  const sig=r=>r.course.platforms.slice(0,6).map(p=>Math.round(p.x)+'/'+p.y+'/'+p.w).join(' ');
+  const seen=new Set();for(let s=1;s<=6;s++)seen.add(sig(new C.Run(C.freshProfile(),C.seeded(s*977),()=>{},0)));
+  assert.ok(seen.size>=5,'different openings: '+seen.size);
+  assert.equal(sig(new C.Run(C.freshProfile(),C.seeded(42),()=>{},1)),sig(new C.Run(C.freshProfile(),C.seeded(42),()=>{},1)));
+});
+test('vein connect: steering into another vessel costs 1 s, once per blocked cell',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'vein');r.interact();const q=r.puzzle,b=q.veins,[a,c]=b.solution;
+  for(const cell of c)r.input(cell,cell!==c[0]);const left=q.left;
+  r.input(a[0]);const n=b.size,from=a[0],into=c.find(x=>Math.abs(x%n-from%n)+Math.abs(Math.floor(x/n)-Math.floor(from/n))===1);
+  if(into===undefined)return; // this board has no vessel next to the start; nothing to test
+  r.input(into,true);near(q.left,left-1,1e-9,'blocked move');r.input(into,true);near(q.left,left-1,1e-9,'not charged twice');
+});
+test('power reroute: a rotation that cuts power to lit tiles costs 1 s',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'circuit');r.interact();const q=r.puzzle;
+  q.tiles=q.tiles.tiles?q.tiles:q.tiles;const sol=q.tiles.solution;for(let i=0;i<q.tiles.length;i++)q.tiles[i]=sol[i];
+  const lit=C.energized(q.tiles);const t=[...lit].find(i=>i>0&&!C.connected(q.tiles.map((m,j)=>j===i?C.rotate(m):m))&&C.energized(q.tiles.map((m,j)=>j===i?C.rotate(m):m)).size<lit.size);
+  if(t===undefined)return;const left=q.left;r.input(t);near(q.left,left-1,1e-9,'cut power');
+});
+test('new highest score is detected only when this run beats the best distance from before it',()=>{
+  const p=C.freshProfile();p.best=300;const r=new C.Run(p,C.seeded(3),()=>{},0);assert.equal(r.startBest,300);
+  r.course.scroll=250/C.METRES_PER_PIXEL;r.distance=250;assert.equal(r.newBest,false);
+  r.distance=301;assert.equal(r.newBest,true);
+  r.startTutorial();assert.equal(r.newBest,false,'never in the tutorial');
 });

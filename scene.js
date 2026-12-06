@@ -39,6 +39,25 @@ window.BlueScene = (() => {
     }
     g.globalCompositeOperation='source-over';
     g.imageSmoothingEnabled=true;g.drawImage(heliImg,left,ship.y,w,h);
+    // One blue rotating beacon on the roof: a glass dome whose light turns slowly, sweeping a soft beam.
+    const k=scale/HELI_SCALE,bx=ship.x-w*.04,by=ship.y+h*.08,r=6.5*k,spin=t*3.2,face=Math.cos(spin),side=Math.sin(spin),glow=.3+.7*Math.max(0,face);
+    g.fillStyle='#0c1118';g.beginPath();g.roundRect?g.roundRect(bx-r*1.35,by-r*.25,r*2.7,r*.75,r*.3):g.rect(bx-r*1.35,by-r*.25,r*2.7,r*.75);g.fill();
+    g.globalCompositeOperation='lighter';
+    // the sweeping beam, strongest when it points sideways
+    const beam=Math.abs(side)*.28;if(beam>.02){const dir=Math.sign(side),len=70*k;const gb=g.createLinearGradient(bx,by,bx+dir*len,by);
+      gb.addColorStop(0,'rgba(110,190,255,'+beam+')');gb.addColorStop(1,'rgba(60,150,255,0)');g.fillStyle=gb;
+      g.beginPath();g.moveTo(bx,by-r*.8);g.lineTo(bx+dir*len,by-r*2.6);g.lineTo(bx+dir*len,by+r*1.4);g.closePath();g.fill();}
+    // soft glow, rising as the light turns towards you
+    const halo=g.createRadialGradient(bx,by-r*.5,0,bx,by-r*.5,r*4.5);halo.addColorStop(0,'rgba(120,200,255,'+(.55*glow)+')');halo.addColorStop(1,'rgba(40,130,255,0)');
+    g.fillStyle=halo;g.beginPath();g.arc(bx,by-r*.5,r*4.5,0,Math.PI*2);g.fill();
+    g.globalCompositeOperation='source-over';
+    // glass dome: deep blue rim, lighter inside, with the bright spot travelling across it
+    const dome=g.createRadialGradient(bx+side*r*.55,by-r*.55,r*.1,bx,by-r*.3,r*1.1);
+    dome.addColorStop(0,'rgba(235,248,255,'+(.55+.45*glow)+')');dome.addColorStop(.35,'#5fb4ff');dome.addColorStop(1,'#123d7a');
+    g.fillStyle=dome;g.beginPath();g.ellipse(bx,by-r*.2,r,r*.95,0,Math.PI,0);g.closePath();g.fill();
+    g.strokeStyle='rgba(10,20,40,.7)';g.lineWidth=Math.max(1,k*.8);g.stroke();
+    // tiny fixed specular highlight so it reads as glass
+    g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(bx-r*.38,by-r*.78,r*.22,r*.12,-.5,0,Math.PI*2);g.fill();
     g.restore();
     g.restore();
   }
@@ -279,25 +298,13 @@ window.BlueScene = (() => {
     }
     g.restore();
   }
-  function civilian(g,x,down,floor=C.FLOOR) {
-    g.save();g.translate(Math.round(x),floor);
-    if(down){
-      const blocks=[[-23,-5,46,3,'#91abbb'],[-18,-3,4,3,'#52637b'],[13,-3,4,3,'#52637b'],
-        [-20,-13,12,8,'#e3b69f'],[-21,-15,9,4,'#4d3b53'],[-8,-15,14,10,'#9c779e'],
-        [-3,-12,22,7,'#a4b9b5'],[3,-10,4,3,'#edc6bb'],[13,-7,8,3,'#525a73']];
-      for(const [dx,y,w,h,col] of blocks){g.fillStyle=col;g.fillRect(dx,y,w,h);}
-      g.restore();return;
-    }
-    for(const [dx,y,w,h,col] of [[-6,-43,13,13,'#deb8a9'],[-6,-45,14,5,'#473749'],[-9,-30,19,21,'#b592ba'],[-8,-10,6,10,'#595671'],[4,-10,5,10,'#595671'],[-8,-25,19,3,'#dfd3de']]) {g.fillStyle=col;g.fillRect(dx,y,w,h);}
-    g.restore();
-  }
   function paint(can,run,profile,t,hold,label){
     const g=can.getContext('2d');const width=can.width;const theme=C.stages[run.stageIndex];
     g.imageSmoothingEnabled=false;panorama(g,width,run,profile,t);
     const camera=width<700?85:0;g.save();g.translate(-camera,0);
     for(const platform of run.course.platforms)deck(g,platform,theme,run.stageIndex);
     for(const item of run.course.pickups)if(!item.taken && item.x>camera-42 && item.x<width+camera+42)pickup(g,item,t,profile.reduced);
-    run.course.hazards.forEach(h=>{hazard(g,h,run);if(h.civilian&&!h.pending)civilian(g,h.civilianX,false);});
+    run.course.hazards.forEach(h=>hazard(g,h,run));
     if(run.door) {
       const x=run.door.x,pulse=.6+.4*Math.sin(run.time*5),near=Math.abs(x-run.player.x)<62;
       const red=run.door.kind==='red',edge=red?'#ff3b4f':'#87e6db',glow=red?'#ff2b3a':'#73ffef',fill=red?'#2a0810':'#081e27';
@@ -326,7 +333,7 @@ window.BlueScene = (() => {
     const survivor=run.recovered;
     if(survivor)drawPatient(g,survivor.person,survivor.elapsed<.25?1:survivor.elapsed<.5?2:3,survivor.x,survivor.y);
     if(run.patient && run.patient.x<=run.player.x+800){
-      const p=run.patient; const col=p.heavy?'#ff858d':'#ffe196';if(!drawPatient(g,p.person||0,0,p.x,p.y))civilian(g,p.x,true,p.y);
+      const p=run.patient; const col=p.heavy?'#ff858d':'#ffe196';drawPatient(g,p.person||0,0,p.x,p.y);
       g.textAlign='center';g.font='bold 13px Share, sans-serif';
       const text=label+' '+Math.ceil(p.time)+'s',w=g.measureText(text).width+16;
       g.fillStyle='#151b2b';g.fillRect(p.x-w/2,p.y-73,w,23);g.fillStyle=col;g.fillRect(p.x-w/2,p.y-75,w,2);

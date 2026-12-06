@@ -785,3 +785,74 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 /* -0.5 s penalty pop next to the treatment timer */
 .time-pop{position:absolute;right:0;top:-4px;pointer-events:none;font:900 15px var(--display);color:#ff3b4f;-webkit-text-stroke:1px #0008;paint-order:stroke fill;text-shadow:0 0 8px #ff3b4f;animation:timePop .85s ease-out forwards}
 @keyframes timePop{0%{opacity:0;transform:translateY(4px) scale(1.4)}18%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-18px)}}
+
+/* ===== HUD swap: speed in the stats panel (digital digits), distance boxed top right ===== */
+.hud-speed{display:grid;justify-items:start}
+.hud-speed #speedRead{display:block;height:22px;margin-top:3px}
+.hud-speed .seg{height:100%;width:auto;filter:drop-shadow(0 0 3px #7fe6ff) drop-shadow(0 0 8px #7fe6ff77)}
+.hud-speed .seg rect{fill:#dff8ff}.hud-speed .seg rect.off{fill:#7fe6ff;opacity:.08}
+.hud-speed #speedBonus{margin:2px 0 0;font-size:11px}
+.boosting .hud-speed .seg{filter:drop-shadow(0 0 3px #cbf790) drop-shadow(0 0 9px #cbf790aa)}.boosting .hud-speed .seg rect.on{fill:#f2ffe0}
+.route-meter.dist-box{right:16px;top:12px;width:auto;min-width:170px;display:grid;justify-items:end;gap:2px;padding:10px 16px 9px;border:2px solid #a5b9ff;border-radius:8px;
+  background:linear-gradient(180deg,#141c33ee,#0b1120ee);box-shadow:0 0 0 1px #a5b9ff44,0 0 22px #a5b9ff55,inset 0 0 18px #a5b9ff22;grid-template-columns:none}
+.dist-box small{font:800 11px var(--display);letter-spacing:.24em;text-transform:uppercase;color:var(--blue)}
+.dist-box #dist{font:900 clamp(26px,2.6vw,38px)/1 var(--display);letter-spacing:.03em;color:#fff;text-shadow:0 0 8px #a5b9ff,0 0 20px #a5b9ff88;margin:0}
+.dist-best{font:700 11px var(--display);letter-spacing:.12em;color:var(--dim);text-transform:uppercase}.dist-best b{color:#dce3fa}
+.dist-box.beating{border-color:#ffda83;box-shadow:0 0 0 1px #ffda8366,0 0 26px #ffda8377,inset 0 0 18px #ffda8322}
+.dist-box.beating #dist{text-shadow:0 0 8px #ffda83,0 0 22px #ffda83aa}
+.dist-box.beating .dist-best{color:#ffda83}.dist-box.beating .dist-best span::after{content:' · NEW'}
+@media(max-width:620px){.route-meter.dist-box{top:auto;bottom:6px;right:6px;min-width:0;padding:5px 9px}.dist-box #dist{font-size:20px}}
+/* ===== New-record counter, slam and glitch burst ===== */
+.record{position:absolute;inset:0;z-index:22;display:grid;place-content:center;justify-items:center;gap:6px;pointer-events:none;background:radial-gradient(ellipse at center,#05070ccc,#05070c66 60%,transparent)}
+.record small{font:800 clamp(12px,1.2vw,16px) var(--display);letter-spacing:.3em;text-transform:uppercase;color:var(--blue)}
+.record b{font:900 clamp(60px,9vw,128px)/1 var(--display);color:#fff;-webkit-text-stroke:3px #0009;paint-order:stroke fill;text-shadow:0 0 18px #a5b9ff,0 0 44px #7f99ffaa;font-variant-numeric:tabular-nums}
+.record em{font:900 clamp(18px,2.2vw,30px) var(--display);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#ffda83;text-shadow:0 0 12px #ffda83,0 0 26px #ff3b4f88;animation:stampIn .32s cubic-bezier(.2,1.6,.4,1) both}
+.record.slam b{animation:recordSlam .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes recordSlam{0%{transform:translateY(-40px) scale(1.35);color:#fff}35%{transform:translateY(6px) scale(.94);color:#ffda83}60%{transform:translateY(-2px) scale(1.02)}100%{transform:none}}
+.record.out{animation:recordOut .32s ease-in forwards}
+@keyframes recordOut{to{opacity:0;transform:scale(1.06)}}
+.play.slam{animation:screenSlam .55s cubic-bezier(.36,.07,.19,.97)}
+@keyframes screenSlam{0%{transform:translateY(0)}12%{transform:translate(-9px,12px)}24%{transform:translate(8px,-8px)}38%{transform:translate(-6px,6px)}52%{transform:translate(4px,-3px)}70%{transform:translate(-2px,2px)}100%{transform:none}}
+.glitch-fx{position:absolute;inset:0;width:100%;height:100%;z-index:23;pointer-events:none;mix-blend-mode:screen}
+/* Main menu best-distance box */
+.best-box{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid #a5b9ff66;border-radius:6px;background:#0d1220b3;box-shadow:0 0 16px #a5b9ff33}
+.best-box small{font:700 clamp(10px,.9vw,14px) var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--blue)}
+.best-box b{font:800 clamp(18px,1.6vw,28px) var(--display);color:#fff;text-shadow:0 0 10px #a5b9ffaa}
+/* ===== Title signs v2: full-height boxes (no clipped tops), white CODE, neon-blue BLUE, understated 3D glass ===== */
+.neon::after{content:none!important}
+.neon.code,.neon.blue{line-height:1.02;padding:.05em .03em 0;margin:-.1em 0 -.08em}
+.neon.sub{line-height:1.2;padding-top:.06em}
+/* Glass tube fill: bright top, a thin specular highlight, the tube colour, a deeper underside; plus a slow faint sheen */
+.neon.code,.neon.blue,.neon.sub{color:transparent!important;-webkit-background-clip:text;background-clip:text;text-shadow:none!important;
+  background-repeat:no-repeat;background-size:260% 100%,100% 100%;animation:signSheen 8s ease-in-out infinite!important;
+  /* CRT scanlines across the whole sign, glow included */
+  -webkit-mask-image:repeating-linear-gradient(to bottom,#000 0 2px,#000c 2px 3px);mask-image:repeating-linear-gradient(to bottom,#000 0 2px,#000c 2px 3px)}
+.neon.code{background-image:linear-gradient(105deg,transparent 42%,#ffffff99 49%,transparent 56%),
+  linear-gradient(180deg,#ffffff 0%,#ffffff 10%,#f2f6ff 13%,#ffffff 17%,#eef2fb 55%,#d6dcec 88%,#bcc4d8 100%);
+  filter:drop-shadow(0 3px 0 #0b0f1ccc) drop-shadow(0 0 3px #ffffffd0) drop-shadow(0 0 12px #f4f7ffa0) drop-shadow(0 0 30px #dfe7ff66)}
+.neon.blue{background-image:linear-gradient(105deg,transparent 42%,#ffffffa0 49%,transparent 56%),
+  linear-gradient(180deg,#e9f6ff 0%,#d7efff 10%,#f4fbff 13%,#8fd2ff 22%,#3fa9ff 58%,#1f7fe6 88%,#1665c4 100%);
+  filter:drop-shadow(0 3px 0 #06101fcc) drop-shadow(0 0 3px #8fd8ffd0) drop-shadow(0 0 13px #2f9dffcc) drop-shadow(0 0 34px #1f7fe6aa)}
+.neon.sub{background-image:linear-gradient(105deg,transparent 42%,#ffffff80 49%,transparent 56%),
+  linear-gradient(180deg,#f8ffec 0%,#fbfff4 14%,#d9f7a8 40%,#cbf790 70%,#a6d86c 100%);
+  filter:drop-shadow(0 2px 0 #0b1408cc) drop-shadow(0 0 3px #e3ffc0c0) drop-shadow(0 0 12px #cbf790aa)}
+.neon.sub{animation-delay:-3s!important}
+@keyframes signSheen{0%,70%{background-position:140% 0,0 0}92%,100%{background-position:-60% 0,0 0}}
+/* BLUE failing: the unlit glass tube (dark, no glow), keeping its 3D edge */
+.neon.blue.off{background-image:linear-gradient(105deg,transparent,transparent),linear-gradient(180deg,#3a4566 0%,#2a3350 40%,#1c2238 100%)!important;
+  filter:drop-shadow(0 3px 0 #06101fcc) drop-shadow(0 0 1px #4a5577)!important}
+.neon.blue::before{-webkit-mask-image:none;mask-image:none;line-height:inherit;padding:inherit}
+@media (prefers-reduced-motion:reduce){.neon.code,.neon.blue,.neon.sub{animation:none!important}}
+/* BLUE sign: no white band on top, neon blue all the way down (the faint passing glint stays) */
+.neon.blue{background-image:linear-gradient(105deg,transparent 42%,#ffffff80 49%,transparent 56%),
+  linear-gradient(180deg,#7cc8ff 0%,#4fb2ff 30%,#3fa9ff 55%,#1f7fe6 85%,#1665c4 100%)}
+/* Title glow: no per-sign mask (it clipped each glow to a hard box). Glows now spread and blend into each other;
+   the box-TV scanlines sit in one soft overlay over the whole title that fades out at its edges. */
+.neon.code,.neon.blue,.neon.sub{-webkit-mask-image:none!important;mask-image:none!important}
+.neon-title{overflow:visible}
+.neon-title::after{content:'';position:absolute;z-index:3;left:-6%;right:-10%;top:-12%;bottom:-8%;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,#00000030 0 1px,transparent 1px 3px);
+  -webkit-mask-image:radial-gradient(ellipse 60% 62% at 42% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 60% 62% at 42% 50%,#000 55%,transparent 100%)}
+/* Softer, wider light pool behind the signs so their light runs together on the wall */
+.neon-title::before{left:-18%;right:-22%;top:-26%;bottom:-22%;filter:blur(28px);
+  background:radial-gradient(ellipse 42% 30% at 34% 30%,#ffffff1f,transparent 75%),radial-gradient(ellipse 46% 34% at 38% 62%,#3fa9ff30,transparent 75%),radial-gradient(ellipse 40% 18% at 34% 92%,#cbf7901c,transparent 75%)}

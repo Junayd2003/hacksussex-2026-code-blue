@@ -93,8 +93,8 @@
   }
   // Equip an outfit on a named crew member (the crew screen's outfit wheel), without changing who is on duty.
   // Market (prices agreed 5 Dec, docs/DESIGNS.md section 8). Free items are always owned.
-  const PRICES = { skin: { base: 0, street: 300, night: 600, security: 900, replicant: 1000, retro: 1400 },
-    map: { rainline: 0, kitsune: 1500, jade: 3000, solstice: 5000 } };
+  const PRICES = { skin: { base: 0, street: 900, night: 1800, security: 2700, replicant: 3000, retro: 4200 },
+    map: { rainline: 0, kitsune: 4500, jade: 9000, solstice: 15000 } };
   const validOutfit = entry => { const [c, s] = String(entry).split('.'); return CHARACTERS.some(x => x.id === c) && PRICES.skin[s] > 0; };
   // Outfits are bought per crew member: pass the character for kind 'skin'.
   function owns(profile, kind, id, character) {
@@ -230,15 +230,18 @@
     if(!dragging){const k=board.paths.findIndex((p,i)=>p.length>1&&p.at(-1)===cell&&!board.pairs[i].includes(cell));if(k>=0){board.active=k;return false;}}
     const end=board.pairs.findIndex(pair=>pair.includes(cell));
     const active=board.active, path=board.paths[active];
+    board.blocked=null;
+    const next=path?.length&&Math.abs(cell%n-path.at(-1)%n)+Math.abs(Math.floor(cell/n)-Math.floor(path.at(-1)/n))===1;
     if(path && path.at(-1)===cell)return false;
     if(end!==-1 && (end!==active || !path?.length)){
       if(!dragging){board.paths[end]=[cell];board.active=end;}
+      else if(next&&end!==active)board.blocked=cell;
       return false;
     }
     if(!path?.length)return false;
     const previous=path.at(-1);
     if(Math.abs(cell%n-previous%n)+Math.abs(Math.floor(cell/n)-Math.floor(previous/n))!==1)return false;
-    if(board.paths.some((v,i)=>i!==active && v.includes(cell)))return false;
+    if(board.paths.some((v,i)=>i!==active && v.includes(cell))){board.blocked=cell;return false;}
     const seen=path.indexOf(cell);
     if(seen>=0)path.splice(seen+1);
     else path.push(cell);
@@ -250,12 +253,13 @@
   class Run {
     constructor(profile, random = Math.random, notify = () => {}, startStage = profile.stage) {
       this.profile = profile;
+      this.startBest = profile.best || 0; // best distance before this run, for the new-record sequence
       this.random = random;
       this.notify = notify;
       this.stats = stats(profile);
       this.state = 'running';
       this.stageIndex = int(startStage, stages.length - 1);
-      this.course = new Course(this.stageIndex);
+      this.course = new Course(this.stageIndex, this.random);
       this.player = {x:180,y:FLOOR,vy:0,grounded:true,support:null};
       this.sight = 485;
       this.time = 0;
@@ -456,10 +460,12 @@
         q.hits++; if(q.hits===3) this.success(); else this.notify('beat');
       } else if (q.kind==='circuit') {
         if (!Number.isInteger(n)||n<0||n>=q.tiles.length) return;
-        q.tiles[n]=rotate(q.tiles[n]);
-        if (connected(q.tiles)) this.success(); else this.notify('turn');
+        const lit=energized(q.tiles).size;q.tiles[n]=rotate(q.tiles[n]);
+        if (connected(q.tiles)) this.success(); else if(energized(q.tiles).size<lit) this.penalty('wrong'); else this.notify('turn');
       } else if(q.kind==='vein') {
-        if(traceVein(q.veins,n,dragging))this.success();
+        const v=q.veins;if(traceVein(v,n,dragging))this.success();
+        else if(v.blocked!=null){if(v.blocked!==v.lastBlocked){v.lastBlocked=v.blocked;this.penalty('wrong');}}
+        else v.lastBlocked=null;
       } else if(q.kind==='blood') {
         // n = valve*2 + (1 open, 0 close), 5% per press. Win when every organ matches its required flow.
         const b=q.blood, v=Math.floor(n/2); if(!Number.isInteger(n)||v<0||v>2) return;
@@ -501,7 +507,7 @@
     // Tutorial content: only the one thing each step teaches, placed just off the right edge.
     tutorialSpawn(step) {
       const c=this.course,x=W+60;
-      const hz=(type,o)=>c.hazards.push(Object.assign({type,x,y:FLOOR-30,w:33,h:30,hit:false,mode:'',clock:0,aimY:FLOOR-24,civilian:false,phase:0},o));
+      const hz=(type,o)=>c.hazards.push(Object.assign({type,x,y:FLOOR-30,w:33,h:30,hit:false,mode:'',clock:0,aimY:FLOOR-24,phase:0},o));
       const deck=(dx,y,w,high)=>c.platforms.push({x:x+dx,y,w,high,restY:y,phase:0});
       if(step==='jump')hz('cable',{});
       else if(step==='doubleJump')deck(0,FLOOR-170,240,true);
@@ -525,6 +531,7 @@
       if(t>=1.5){const k=Math.min(1,(t-1.5)/.45);I.visible=true;p.x=hx+(px-hx)*k;p.y=(low+66)+(FLOOR-(low+66))*k-Math.sin(k*Math.PI)*34;p.grounded=k>=1;}
       if(t>=1.95){p.x=px;p.y=FLOOR;p.grounded=true;p.vy=0;this.state='running';this.heliLeave={t:0,x0:hx,y0:low,heli:{x:hx,y:low,vx:0,thrust:.85,dust:true}};this.intro=null;this.notify('spawned');}
     }
+    get newBest() { return !this.tutorial && Math.floor(this.distance)>this.startBest && this.distance>=1; }
     // Power-ups (boost now, any future ones) never spawn during a red or blue net trial.
     // A failed try or wrong input in a puzzle costs 1 s of treatment time.
     penalty(key) { if(this.puzzle)this.puzzle.left=Math.max(0,this.puzzle.left-1); this.notify(key); }

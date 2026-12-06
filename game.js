@@ -5,6 +5,15 @@
   try { storage=window.localStorage; } catch (_) {}
   const playtest = new URLSearchParams(location.search).get('playtest') === '1';
   const saveKey = playtest ? C.KEY + '.playtest' : C.KEY;
+  // A new boot of the local server means a fresh start: progress (Khrome, best distance, unlocks, tutorial) and the
+  // wallet identity are cleared; language, sound and reduce-motion are kept. The playtest save is never reset.
+  const bootId=document.querySelector('meta[name="codeblue-boot"]')?.content;
+  if(bootId&&bootId!=='keep'&&!playtest&&storage){try{
+    if(storage.getItem('codeblue.boot')!==bootId){
+      const old=C.load(storage,saveKey).profile,fresh=C.freshProfile();fresh.lang=old.lang;fresh.muted=old.muted;fresh.reduced=old.reduced;
+      for(const k of Object.keys(storage))if(k.startsWith('codeblue.deposit.')||k.startsWith('codeblue.buy.')||k==='codeblue.player.key')storage.removeItem(k);
+      C.save(storage,fresh,saveKey);storage.setItem('codeblue.boot',bootId);
+    }}catch(_){}}
   const loaded=C.load(storage, saveKey), profile=loaded.profile;
   if (playtest) {
     profile.owned.map = C.stages.filter(stage => C.PRICES.map[stage.id] > 0).map(stage => stage.id);
@@ -164,6 +173,7 @@
     $('channel').classList.toggle('storage',Boolean(storageIssue));
     scene.portrait($('crewIcon'),character());$('crewIconName').textContent=name(character());
     $('controlsCard').innerHTML=controlsCard();
+    $('bestDist').textContent=fmtDist(profile.best||0);
     $('tutorialBtn')?.classList.toggle('attention',!profile.tutorialDone&&!profile.runs);
   }
   function open(pageName){
@@ -234,6 +244,7 @@
     receipt=null;run.startTutorial();tut={i:0,busy:false,phase:'steps',t:0,spawn:0};showTut();run.tutorialSpawn(TUT_STEPS[0][0]);
   }
   function start(seed){
+    $('record').hidden=true;
     tut=null;$('tutorial').hidden=true;$('countdown').hidden=true;
     hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;dashWasReady=null;livesShown=null;previous=performance.now();unlockAudio();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
     // From the menu: UI fades out, the game view fades in over the district art, then the HUD fades in.
@@ -265,7 +276,7 @@
     switch(key){
       case 'save': save();lobby();return;
       case 'puzzle':openPuzzle();beep(460);return;
-      case 'won':case 'lost':navLock(false);if(key==='lost')showDeath();else open('result');beep(key==='won'?780:120,.27);return;
+      case 'won':case 'lost':navLock(false);if(key==='lost'){if(run.newBest&&!profile.reduced)showRecord(showDeath);else showDeath();}else open('result');beep(key==='won'?780:120,.27);return;
       case 'healed':case 'lifeUp':case 'vaultClear':
         recordKhrome();if(key==='vaultClear'){dismiss();toast(key);}else showRecovery(key==='lifeUp');beep(key==='lifeUp'?960:740,.24);break;
       case 'retry':if(page==='puzzle'){showFailed();beep(155,.17);beep(98,.3,'sawtooth',.03);break;}
@@ -509,6 +520,34 @@
     pop.style.left=(hearts.offsetLeft+hearts.offsetWidth/2)+'px';pop.style.top=(hearts.offsetTop+hearts.offsetHeight)+'px';
     hearts.closest('.hud').append(pop);setTimeout(()=>pop.remove(),1100);
   }
+  // Distances: metres under 1 km, then kilometres with two decimals.
+  function fmtDist(m){m=Math.max(0,Math.floor(m||0));return m<1000?m+' m':(m/1000).toFixed(2)+' km';}
+  // New best distance on death: a counter races from 0 to the distance, slams down with a screen-wide
+  // blue/red/purple glitch burst, shows NEW HIGHEST SCORE, then hands over to the FLATLINED screen.
+  function showRecord(done){
+    const box=$('record'),num=$('recordNum'),tag=$('recordTag'),target=Math.floor(run.distance),t0=performance.now(),dur=1400;
+    box.hidden=false;box.className='record';tag.hidden=true;num.textContent=fmtDist(0);
+    const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3),j=k*5;
+      num.textContent=fmtDist(Math.round(target*e));num.style.transform='translate('+((Math.random()-.5)*j)+'px,'+((Math.random()-.5)*j)+'px)';
+      if(k<1)requestAnimationFrame(step);else slam();};
+    requestAnimationFrame(step);
+    function slam(){
+      num.style.transform='';num.textContent=fmtDist(target);box.classList.add('slam');$('play').classList.add('slam');
+      beep(55,.45,'sawtooth',.08);beep(110,.2,'square',.04);glitchBurst($('glitchFx'),700);
+      setTimeout(()=>{tag.hidden=false;},160);
+      setTimeout(()=>{$('play').classList.remove('slam');box.classList.add('out');setTimeout(()=>{box.hidden=true;done();},320);},1800);
+    }
+  }
+  function glitchBurst(can,ms){
+    const g=can.getContext('2d'),w=can.width=can.clientWidth,h=can.height=can.clientHeight,colours=['#3cf0ff','#ff3b4f','#b84dff'],t0=performance.now();
+    const frame=now=>{const k=(now-t0)/ms;g.clearRect(0,0,w,h);if(k>=1)return;
+      g.globalCompositeOperation='lighter';const n=10+Math.floor(Math.random()*12*(1-k));
+      for(let i=0;i<n;i++){g.globalAlpha=(.25+Math.random()*.5)*(1-k);g.fillStyle=colours[Math.floor(Math.random()*3)];
+        const bh=2+Math.random()*Math.random()*h*.12,bw=w*(.15+Math.random()*.85);g.fillRect(Math.random()*(w-bw*.5)-bw*.25,Math.random()*h,bw,bh);}
+      for(let i=0;i<4;i++){g.globalAlpha=.5*(1-k);g.fillStyle=colours[i%3];g.fillRect(0,Math.random()*h,w,1);}
+      g.globalCompositeOperation='source-over';g.globalAlpha=1;requestAnimationFrame(frame);};
+    requestAnimationFrame(frame);
+  }
   function paintMaze(m){
     const stamp=m.pos+':'+m.moves;if(panel.dataset.maze===stamp)return;panel.dataset.maze=stamp;
     panel.querySelectorAll('.maze i').forEach((cell,i)=>{cell.className=m.walls[i]?'wall':i===m.pos?'signal':i===m.exit?'exit':'';});
@@ -612,7 +651,7 @@
     dashWasReady=dashReady;
     $('dodge').classList.toggle('ready',run.cooldown<=0&&!run.abilitiesLocked);$('dodge').classList.toggle('locked',run.abilitiesLocked);$('dodgeFill').style.transform='scaleY('+Math.min(1,run.cooldown/2)+')';
     if(livesShown!==null&&run.lives<livesShown&&!run.tutorial)heartLoss(livesShown-run.lives);livesShown=run.lives;
-    $('hearts').textContent='♥'.repeat(run.lives);$('score').textContent=run.heals;$('dist').textContent=Math.floor(run.distance)+' m';
+    $('hearts').textContent='♥'.repeat(run.lives);$('score').textContent=run.heals;$('dist').textContent=fmtDist(run.distance);$('distBest').textContent=fmtDist(run.startBest);$('distBox').classList.toggle('beating',run.newBest);
     const p=run.patient;
     const call=p?(p.retry>0?t('retryCall'):p.x<run.player.x-48?t('passed'):t(p.heavy?'heavy':'light')+' · '+Math.max(0,Math.round((p.x-run.player.x)*C.METRES_PER_PIXEL))+' m  ·  '+t('approach')):'';
     $('callout').textContent=run.nearDoor&&!run.nearPatient?t('door'):call;

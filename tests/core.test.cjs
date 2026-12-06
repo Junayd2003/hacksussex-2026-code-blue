@@ -17,7 +17,7 @@ test('the default outfit is free; bought outfits fit all 24 crew and outfit comb
   C.setLevel(p, 'shield', 2);
   const expected = C.stats(p);
   assert.ok(C.equipSkin(p, 'base'));assert.equal(C.equipSkin(p, 'night'), false, 'locked until bought');
-  p.wallet = 4200 * 4;
+  p.wallet = 12600 * 4;
   for (const c of C.CHARACTERS) for (const s of C.SKINS) if (C.PRICES.skin[s.id]) assert.equal(C.buy(p, 'skin', s.id, c.id), C.PRICES.skin[s.id]);
   for (const c of C.CHARACTERS) {
     assert.ok(C.selectCharacter(p, c.id));
@@ -27,7 +27,7 @@ test('the default outfit is free; bought outfits fit all 24 crew and outfit comb
       assert.deepEqual(C.stats(p), expected);
     }
   }
-  assert.equal(p.wallet, 0, 'all five paid outfits cost 4,200 per crew member');
+  assert.equal(p.wallet, 0, 'all five paid outfits cost 12,600 per crew member');
   assert.equal(C.selectCharacter(p, 'unknown'), false);
   assert.equal(C.equipSkin(p, 'unknown'), false);
 });
@@ -45,7 +45,7 @@ test('gear levels can be freely raised and lowered, with bounds enforced', () =>
 });
 test('save round trip retains each wearer’s outfit, balance, gear and selected stage', () => {
   const store = memory(), p = C.freshProfile();
-  p.wallet=6600;C.buy(p,'map','solstice');C.buy(p,'skin','night','rian');C.buy(p,'skin','replicant','kai');p.stage=3;
+  p.wallet=19800;C.buy(p,'map','solstice');C.buy(p,'skin','night','rian');C.buy(p,'skin','replicant','kai');p.stage=3;
   C.equipSkin(p,'night');C.selectCharacter(p,'kai');C.equipSkin(p,'replicant');C.setLevel(p,'magnet',2);
   assert.ok(C.save(store,p));assert.deepEqual(C.load(store).profile,p);
 });

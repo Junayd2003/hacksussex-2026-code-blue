@@ -19,6 +19,7 @@ Open **http://127.0.0.1:4173/** in your browser. The game runs locally and uses 
 - Run into a marked patient at the same height to start triage. Solve the puzzle to resume the run. **Space** enters a supply room or retries an eligible patient.
 - Each gold K coin adds one Khrome. A winged lightning pickup doubles your speed and lets you pass through hazards for a base 4.5 seconds.
 - The run is endless: it ends only when you lose your last life. To try every district and outfit immediately, open the [all-unlocked playtest](http://127.0.0.1:4173/?playtest=1) with the server running.
+- **Every server start is a fresh start.** Each time `node server.cjs` boots, players begin at 0 Khrome, 0 m best distance and only the default district and outfit (language, sound and reduce-motion settings are kept). The playtest link above is never reset. To keep progress between boots instead, start the server with `CODE_BLUE_KEEP_PROGRESS=1 node server.cjs`.
 
 ## For the team
 
