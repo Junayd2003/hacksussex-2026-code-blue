@@ -116,7 +116,10 @@ async function main() {
   }
   try {
     const playtest = new URL(url);
-    playtest.searchParams.set('playtest', '1');
+    let playtestKey = process.env.CODE_BLUE_PLAYTEST_KEY || '';
+    if (!playtestKey) { try { playtestKey = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '.playtest-key'), 'utf8').trim(); } catch (_) {} }
+    assert.ok(playtestKey, 'Set CODE_BLUE_PLAYTEST_KEY or create .playtest-key to run the playtest checks');
+    playtest.searchParams.set('playtest', playtestKey);
     await navigate(playtest.href);
     assert.equal(await evaluate(profile + '.wallet'), 0);
     assert.equal(await evaluate('document.querySelectorAll("#routeTabs .locked").length'), 0);

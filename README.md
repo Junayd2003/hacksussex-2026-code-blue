@@ -15,7 +15,7 @@ npm start
 Choose a version once the server starts.
 
 - [Regular game](http://127.0.0.1:4173/) — New players start in Rainline 07 with **0 Khrome**, base outfits, level-zero gear and no special abilities. Choose **Tutorial** to learn the controls or **Run** to start a shift.
-- [Team demo](http://127.0.0.1:4173/?playtest=1) — Every district, outfit and special ability is unlocked. The demo has its own save. Its Khrome, purchases and loadout stay separate from regular play.
+- Team demo (creators only) — Every district, outfit and special ability is unlocked. It needs the team's private playtest key, which is not in this repository. Put the key in a `.playtest-key` file in the game folder (or set `CODE_BLUE_PLAYTEST_KEY`) and the server prints the demo link when it starts. The demo has its own save. Its Khrome, purchases and loadout stay separate from regular play.
 
 Regular play starts fresh on each server launch by default. Press **Ctrl+C** to stop the server.
 

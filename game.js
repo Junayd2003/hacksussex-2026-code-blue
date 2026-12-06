@@ -3,7 +3,8 @@
   const C=NeonCore, scene=BlueScene, $=id=>document.getElementById(id);
   let storage;
   try { storage=window.localStorage; } catch (_) {}
-  const playtest = new URLSearchParams(location.search).get('playtest') === '1';
+  // Only the local server can switch on the team playtest, and only for a request carrying the secret key.
+  const playtest = document.querySelector('meta[name="codeblue-playtest"]')?.content === '1';
   const saveKey = playtest ? C.KEY + '.playtest' : C.KEY;
   // A new boot of the local server means a fresh start: progress (Khrome, best distance, unlocks, tutorial) and the
   // wallet identity are cleared; language, sound and reduce-motion are kept. The playtest save is never reset.
