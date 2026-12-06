@@ -8,6 +8,8 @@ The game features four unique cities, four playable characters, six outfits, equ
 
 ## Getting Started
 
+**Team playtest** — download the game ZIP from the [private tester release](https://github.com/Junayd2003/hacksussex-2026-code-blue/releases/tag/team-playtest-20261206), extract it, then open `PLAYTEST.html` in Chrome. All districts and outfits are available. No installation is required.
+
 Run `node server.cjs` from the project folder and visit:
 
 [http://127.0.0.1:4173/](http://127.0.0.1:4173/)

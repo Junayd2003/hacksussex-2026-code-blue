@@ -85,6 +85,9 @@ async function main() {
     await until(`${profile}.stage === ${index}`);
   }
   async function enterTriage(kind) {
+    // Live dispatch now randomises every patient. Set up the encounter this test exercises.
+    await until(run + '.state === "running"');
+    await evaluate(`${run}.spawnPatient(${run}.player.x+45, ${kind !== 'pulse'}, ${JSON.stringify(kind)})`);
     await until('Boolean(document.querySelector("[data-act=introGo]"))', 28);
     assert.equal(await state(), 'paused');
     assert.equal(await evaluate(run + '.puzzle.kind'), kind);
@@ -148,13 +151,16 @@ async function main() {
     console.log('PASS all-unlocked playtest: district dispatch, crew outfits, reload and isolated save/wallet');
 
     // A returning player can afford Jade and one outfit. Purchases go through the real market.
+    const prices = await evaluate('NeonCore.PRICES');
+    const budget = prices.map.jade + prices.skin.security;
+    const boot = await evaluate(`document.querySelector('meta[name="codeblue-boot"]')?.content || ''`);
     const fixture = await send('Page.addScriptToEvaluateOnNewDocument', {
-      source: `localStorage.setItem('neon-drift.save.v1', JSON.stringify({version:1, wallet:3900, lang:'en', upgrades:{magnet:1}}))`
+      source: `localStorage.setItem('codeblue.boot', ${JSON.stringify(boot)}); localStorage.setItem('neon-drift.save.v1', JSON.stringify({version:1, wallet:${budget}, lang:'en', upgrades:{magnet:1}}))`
     });
     await navigate(url);
     await send('Page.removeScriptToEvaluateOnNewDocument', {identifier:fixture.identifier});
     await until(walletSettled);
-    assert.equal(await evaluate(profile + '.wallet'), 3900);
+    assert.equal(await evaluate(profile + '.wallet'), budget);
     await click('.settings-gear');
     await click(option('setLang', 'ko'));
     assert.equal(await evaluate('document.documentElement.lang'), 'ko');
@@ -189,11 +195,11 @@ async function main() {
     assert.equal(await evaluate('document.querySelectorAll("#routeTabs .locked").length'), 3);
     await click(option('route', 3));
     await click(option('buy', 'map:solstice'));
-    assert.ok(await evaluate('document.querySelector("#marketMsg").textContent.includes("1,100")'));
-    assert.equal(await evaluate(profile + '.wallet'), 3900);
+    assert.ok((await evaluate('document.querySelector("#marketMsg").textContent')).includes((prices.map.solstice - budget).toLocaleString('en')));
+    assert.equal(await evaluate(profile + '.wallet'), budget);
     await click(option('buy', 'map:jade'));
     await until(walletSettled);
-    assert.equal(await evaluate(profile + '.wallet'), 900);
+    assert.equal(await evaluate(profile + '.wallet'), prices.skin.security);
     await click('#close');
     await chooseDistrict(2);
     await click('.crew-icon');
@@ -282,24 +288,20 @@ async function main() {
     }
     await checkRecovery(1);
 
-    // Trigger a critical vessel encounter without waiting for a random one.
-    await evaluate(`${run}.spawnPatient(${run}.player.x+45,true,'vein')`);
     await enterTriage('vein');
     await shot('vein-ko');
     const paths = await evaluate(run + '.puzzle.veins.solution');
     assert.equal(paths.length, 4);
     for (const [strand, cells] of paths.entries()) {
-      const points = await evaluate(`${JSON.stringify(cells)}.map(i=>{
-        const rect=document.querySelectorAll('.veins button')[i].getBoundingClientRect();
-        return {x:rect.x+rect.width/2,y:rect.y+rect.height/2};
-      })`);
-      await send('Input.dispatchMouseEvent',{type:'mousePressed',...points[0],button:'left',clickCount:1});
-      for(let i=1; i<points.length; i++) {
-        await send('Input.dispatchMouseEvent',{type:'mouseMoved',...points[i],buttons:1});
+      let point = await centre(option('vein', cells[0]));
+      await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});
+      for(let i=1; i<cells.length; i++) {
+        point = await centre(option('vein', cells[i]));
+        await send('Input.dispatchMouseEvent',{type:'mouseMoved',...point,buttons:1});
         // Let the browser deliver this cell before sending another coalescible pointer move.
         await until(`${run}.heals===2 || ${run}.puzzle?.veins.paths[${strand}].at(-1)===${cells[i]}`,1,16);
       }
-      await send('Input.dispatchMouseEvent',{type:'mouseReleased',...points.at(-1),button:'left',clickCount:1});
+      await send('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',clickCount:1});
     }
     await checkRecovery(2);
     assert.ok(await evaluate(run + '.finish === Infinity'));
@@ -337,7 +339,7 @@ async function main() {
     await padTap(9); assert.equal(await state(),'paused');
     await padTap(9); assert.equal(await state(),'running');
     await padTap(2); assert.ok(await evaluate(run + '.cooldown>0'));
-    const offline = pathToFileURL(path.resolve(__dirname,'..','index.html'));
+    const offline = pathToFileURL(path.resolve(__dirname,'..','PLAYTEST.html'));
     offline.search='test';
     await navigate(offline.href);
     await click('#start');
