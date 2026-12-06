@@ -138,7 +138,7 @@ case 'coin': ... play('coin', .3); break;   // instead of beep(1175, ...)
 - **Loudness:** some cues fire very often (`coin`, `step`, `jump`), so keep those quiet and short. Hits, `healed`, `lost` and the flatline strike can be bigger.
 - **Theme:** cyberpunk paramedic. Think neon, synths, glitchy digital UI, heart-monitor beeps for the pulse puzzle, and a heavy glitchy hit for the flatline.
 - **Pause:** the game pauses during puzzles and menus. Longer sounds aren't cut off automatically, so keep that in mind for music.
-- **Jam rule:** all audio must be made during the jam.
+- **Music sourcing:** We can use original music or existing tracks licensed for free use and distribution with the game. For each external track, record the title, artist, source link and licence, and include any required attribution in the game credits.
 
 ## 7. Where things are
 
