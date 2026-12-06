@@ -12,7 +12,7 @@ test('R3 slide shot radius 12',()=>{for(const [dy,hit] of [[22,false],[19,true],
 test('R4 bullet speed',()=>{const r=road();r.course.hazards=[{type:'turret',x:r.player.x+400,y:C.FLOOR-37,w:38,h:37,hit:false,mode:'idle',clock:0,aimY:0,phase:0}];tick(r,1);assert.equal(r.course.shots.length,1);const s=r.course.shots[0];near(Math.hypot(s.vx,s.vy),360,.01,'speed');});
 test('R5 slide jump/dash end',()=>{const r=road();r.down(true);r.jump();r.update(1/120);assert.equal(r.sliding,0);const d=road();d.down(true);d.dash();assert.equal(d.sliding,0);d.update(1/120);assert.equal(d.velocity,520);});
 test('R6 door range and timing',()=>{const r=road();r.door={x:r.player.x+69};assert.ok(r.nearDoor);r.door={x:r.player.x+70};assert.ok(!r.nearDoor);
- const s=road();s.door={x:s.player.x+60};s.update(1/120);assert.equal(s.slowmo,1);const d0=s.distance;tick(s,.2);const slow=s.distance-d0;tick(s,.7);assert.ok(s.slowmo>0,'still slow at ~0.9s '+s.slowmo);tick(s,.15);assert.equal(s.slowmo,0);const d1=s.distance;tick(s,.2);near(slow/(s.distance-d1),.35,.02,'ratio');});
+ const s=road();s.door={x:s.player.x+60};s.update(1/120);assert.equal(s.slowmo,1);const d0=s.distance;tick(s,.2);const slow=s.distance-d0;tick(s,.7);assert.ok(s.slowmo>0,'still slow at ~0.9s '+s.slowmo);tick(s,.15);assert.equal(s.slowmo,0);near(slow/(.2*C.METRES_PER_PIXEL),s.cruise*.35,.1,'slow pace');});
 test('R7 incident blocked by boost',()=>{const r=road();r.random=()=>0;r.course.scroll=0;r.distance=300;r.boost=5;r.incident(400);assert.equal(r.patient,null);r.boost=0;r.incident(400);assert.ok(r.patient);});
 test('R8 boost coin rate',()=>{const r=road();r.boost=5;r.boostCoinClock=0;tick(r,1);const n=r.course.pickups.filter(p=>p.kind==='coin').length;assert.ok(n>=8&&n<=10,'n='+n);const q=road();tick(q,1);assert.equal(q.course.pickups.length,0);});
 test('R9 boosts: the course places none; the run spawns one every 15-20 s of running',()=>{
@@ -128,10 +128,28 @@ test('slide animation: the pose eases in and out with a spring, and sliding kick
   assert.ok(r.course.effects.some(e=>e.kind==='dust'),'dust while sliding');
   r.down(false);tick(r,.5);near(r.slidePose,0,.02,'back upright');
 });
-test('only six puzzles rotate: the five Mind Over Matter puzzles and Vein Connect',()=>{
-  const r=road();const kinds=new Set();
-  for(let i=0;i<30;i++){r.patient=null;r.nextPatientAt=r.course.scroll;r.dispatchPatient();kinds.add(r.patient.kind);}
-  assert.deepEqual([...kinds].sort(),['blood','circuit','energy','maze','pulse','vein']);
+const patientKinds=['blood','circuit','energy','maze','pulse','vein','wave'];
+test('every group of seven NPC treatments contains all seven games across runs and districts',()=>{
+  const firstKinds=new Set();
+  for(let seed=1;seed<=40;seed++){
+    let profile=C.freshProfile(),previous;
+    const random=C.seeded(seed);
+    for(let round=0;round<3;round++){
+      const kinds=[];
+      for(let i=0;i<7;i++){
+        // A short shift followed by a reload must still advance the same rotation.
+        const r=new C.Run(profile,random,()=>{},(i+round)%4);
+        r.nextPatientAt=r.course.scroll;r.dispatchPatient();
+        r.patient.x=r.player.x;r.patient.y=r.player.y;assert.ok(r.interact());
+        const kind=r.puzzle.kind;
+        if(i===0){assert.notEqual(kind,previous);if(round===0)firstKinds.add(kind);}
+        kinds.push(kind);previous=kind;
+        profile=C.sanitize(JSON.parse(JSON.stringify(r.profile)));
+      }
+      assert.deepEqual(kinds.sort(),patientKinds);
+    }
+  }
+  assert.equal(firstKinds.size,7,'each puzzle can be the first encounter');
 });
 test('patients spawn beyond the right edge of the screen',()=>{
   const r=road();r.nextPatientAt=r.course.scroll;r.dispatchPatient();assert.ok(r.patient.x>960,'off screen: '+r.patient.x);
@@ -289,42 +307,68 @@ test('coin deadzone: no coin closer than 44 px above the ground or inside an obs
     for(const c of r.course.pickups.filter(p=>p.kind==='coin')){assert.ok(c.y<=C.FLOOR-44,'too low: '+c.y);}}
   const r=road();r.course.hazards.push({type:'turret',x:500,y:C.FLOOR-37,w:38,h:37});assert.equal(r.course.addCoin(510,C.FLOOR-29),false,'inside an obstacle');assert.equal(r.course.addCoin(700,C.FLOOR-29),true);
 });
-test('both net doors accept the first and last frames of the lit Space prompt',()=>{
+test('both net doors accept Space on the first and last reachable frames',()=>{
   for(const kind of ['blue','red']){
-    for(const delay of [0,.99]){
-      const r=road();r.cruise=500;r.door={x:r.player.x+69,kind};
-      r.update(0);
-      assert.ok(r.doorPrompt && r.nearDoor);
-      tick(r,delay);
-      if(delay){
-        assert.ok(r.door.x<r.player.x-62,'the old position hitbox has passed');
-        r.player.y=C.FLOOR-95;
-      }
-      assert.ok(r.interact(),kind+' at '+delay+' s');
-      assert.equal(r.netRun.kind,kind);assert.equal(r.doorPrompt,null);
-      tick(r,.5);assert.equal(r.doorPrompt,null,'no delayed miss after entry');
+    for(const offset of [69.9,-61.9]){
+      const r=road();r.door={x:r.player.x+69.9,kind};r.update(0);
+      r.door.x=r.player.x+offset;r.update(0);
+      assert.ok(r.nearDoor && r.doorPrompt);
+      assert.ok(r.interact());assert.equal(r.netRun.kind,kind);assert.equal(r.doorPrompt,null);
+      tick(r,.5);assert.equal(r.state,'running');assert.equal(r.doorPrompt,null);
     }
   }
 });
-test('a door times out even if it is still within reach, and cannot be re-entered during its miss animation',()=>{
-  const r=road();r.cruise=40;r.door={x:r.player.x+69,kind:'blue'};
-  r.update(0);tick(r,.55);r.pause();const remaining=r.slowmo;
-  tick(r,2);assert.equal(r.slowmo,remaining);r.resume();tick(r,.47);
-  assert.ok(Math.abs(r.door.x-r.player.x)<62);
-  assert.ok(r.doorPrompt && r.doorPrompt.after>0);
-  assert.equal(r.nearDoor,false);assert.equal(r.interact(),false);
-  tick(r,.36);assert.equal(r.doorPrompt,null);
+test('Space still opens a reachable door after the slowdown ends',()=>{
+  const r=road();r.cruise=r.velocity=40;r.door={x:r.player.x+69,kind:'blue'};
+  r.update(0);tick(r,1.05);
+  assert.equal(r.slowmo,0);assert.ok(r.doorPrompt && r.nearDoor);
+  assert.ok(r.interact());assert.equal(r.netRun.kind,'blue');
+});
+test('leaving the hitbox freezes the street and permanently locks that door',()=>{
+  for(const kind of ['blue','red']){
+    for(const leave of ['pass','jump']){
+      const r=road();r.door={x:r.player.x-58,kind};r.update(0);
+      assert.ok(r.slowmo>0 && r.doorPrompt);
+      if(leave==='pass')tick(r,.06);
+      else {r.door.x=r.player.x+69;r.jump();for(let i=0;i<120 && r.state==='running';i++)r.update(1/120,true);}
+      assert.equal(r.state,'doorMiss',kind+' '+leave);
+      assert.equal(r.nearDoor,false);assert.equal(r.slowmo,0);
+      const snapshot=()=>[r.course.scroll,r.distance,r.elapsed,r.player.y,r.player.vy,r.cooldown,r.door.x];
+      const frozen=snapshot();
+      r.jump();r.dash();assert.equal(r.interact(),false);tick(r,.15);
+      assert.deepEqual(snapshot(),frozen);assert.ok(r.doorPrompt.missLeft>0);
+      r.pause();const left=r.doorPrompt.missLeft;tick(r,1);assert.equal(r.doorPrompt.missLeft,left);
+      r.resume();assert.equal(r.state,'doorMiss');
+      r.door.x=r.player.x;r.player.y=C.FLOOR;
+      assert.equal(r.interact(),false);
+      tick(r,left+.01);assert.equal(r.state,'running');assert.equal(r.doorPrompt,null);
+      assert.equal(r.nearDoor,false);assert.equal(r.interact(),false);assert.equal(r.netRun,null);
+      r.door={x:r.player.x,kind};r.update(0);assert.ok(r.interact());assert.equal(r.netRun.kind,kind);
+    }
+  }
 });
 test('a patient retry cannot consume Space during an open door prompt',()=>{
   const r=road();r.door={x:r.player.x+65,kind:'red'};r.update(0);
   r.spawnPatient(r.player.x+250,false,'pulse');r.patient.retry=1;
   assert.ok(r.interact());assert.equal(r.netRun.kind,'red');assert.equal(r.puzzle,null);
 });
-test('patient puzzles: each of the six is picked with equal odds',()=>{
-  const r=road();r.random=Math.random;const counts={};const n=6000;
-  for(let i=0;i<n;i++){r.patient=null;r.nextPatientAt=r.course.scroll;r.dispatchPatient();counts[r.patient.kind]=(counts[r.patient.kind]||0)+1;}
-  assert.deepEqual(Object.keys(counts).sort(),['blood','circuit','energy','maze','pulse','vein']);
-  for(const [k,c] of Object.entries(counts))assert.ok(Math.abs(c/n-1/6)<.025,k+' share '+(c/n).toFixed(3));
+test('missed NPCs, retries and the tutorial preserve the live treatment rotation',()=>{
+  const r=road(),firstSix=patientKinds.filter(k=>k!=='wave');
+  r.profile.patientPuzzleCycle=[...firstSix];
+  r.nextPatientAt=r.course.scroll;r.dispatchPatient();
+  assert.equal(r.patient.kind,'wave');r.patientDies();
+  assert.deepEqual(r.profile.patientPuzzleCycle,firstSix);
+  r.random=()=>0;r.distance=300;r.nextPatientAt=1e8;r.incident(400);r.random=C.seeded(51);
+  assert.equal(r.patient.kind,'wave');r.patient.x=r.player.x;
+  assert.ok(r.interact());assert.ok(r.puzzle.wave);
+  r.fail();assert.ok(r.interact());assert.deepEqual(r.profile.patientPuzzleCycle,[...firstSix,'wave']);
+  r.success();r.startTutorial();r.tutorialPatient();r.dispatchPatient();
+  r.patient.x=r.player.x;assert.ok(r.interact());
+  assert.deepEqual(r.profile.patientPuzzleCycle,[...firstSix,'wave']);
+});
+test('older and malformed saves get a usable NPC treatment rotation',()=>{
+  assert.deepEqual(C.sanitize({version:1}).patientPuzzleCycle,[]);
+  assert.deepEqual(C.sanitize({version:1,patientPuzzleCycle:['wave','wave','unused',null,'blood']}).patientPuzzleCycle,['wave','blood']);
 });
 test('net doors wait while a x2 boost is active, then spawn once it ends',()=>{
   const r=road();r.nextBlueMark=r.distance+5;r.nextRedMark=1e9;r.boost=1;r.update(1/60);assert.equal(r.door,null,'no door during boost');

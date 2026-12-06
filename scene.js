@@ -308,7 +308,7 @@ window.BlueScene = (() => {
     run.course.hazards.forEach(h=>hazard(g,h,run));
     if(run.door) {
       const x=run.door.x,pulse=.6+.4*Math.sin(run.time*5),near=run.nearDoor;
-      const red=run.door.kind==='red',edge=red?'#ff3b4f':'#87e6db',glow=red?'#ff2b3a':'#73ffef',fill=red?'#2a0810':'#081e27';
+      const red=run.door.kind==='red',edge=red?'#ff3b4f':'#88caff',glow=red?'#ff2b3a':'#559eff',fill=red?'#2a0810':'#0a172c';
       g.save();g.shadowColor=glow;g.shadowBlur=(near?26:14)*pulse;g.fillStyle=fill;g.fillRect(x-25,C.FLOOR-80,50,80);g.strokeStyle=edge;g.lineWidth=3;g.strokeRect(x-25,C.FLOOR-80,50,80);g.restore();
       // Digital net pattern inside the door.
       g.save();g.strokeStyle=edge;g.globalAlpha=.3+.25*pulse;g.lineWidth=1;g.beginPath();
@@ -406,7 +406,7 @@ window.BlueScene = (() => {
     }
     if(run.heartBreak>0)heartBreak(g,p.x+26,p.y-74,1-run.heartBreak/.8);
     if(run.netRun&&!profile.reduced)runnerGlitch(g,run,p);
-    if(run.doorPrompt && run.state==='running')spacePrompt(g,p.x,p.y-92,run);
+    if(run.doorPrompt && (run.state==='running' || run.state==='doorMiss'))spacePrompt(g,p.x,p.y-92,run);
     if(run.deadPatient){const d=run.deadPatient,k=Math.min(1,d.elapsed/1.4);
       g.save();g.globalAlpha=Math.max(0,1-k*1.4);drawPatient(g,d.person,0,d.x,d.y);g.restore();skull(g,d.x,d.y-58-k*22,k);}
     if(!profile.reduced){
@@ -478,13 +478,13 @@ window.BlueScene = (() => {
     drawRig(g,r,0,0,BlueRunner.frameAt(phase/(Math.PI*2)));g.restore();return true;
   }
   // Net door prompt: a retro beige spacebar with a short orange down arrow, pressing itself, above the runner's head.
-  // Missed: a red X crosses it out, it turns grey and stops, then fades as the slow-down ends.
+  // Missed: a red X crosses it out, it turns grey and stops, then fades while the street is frozen.
   function spacePrompt(g,x,y,run){
     const active=run.nearDoor;
-    const alpha=active?1:Math.max(0,1-run.doorPrompt.after/.35);
+    const alpha=active?1:Math.min(1,run.doorPrompt.missLeft/.15);
     if(alpha<=0)return;
     const w=64,h=20,lip=5;
-    const progress=1-run.slowmo/C.DOOR_WINDOW_SECONDS;
+    const progress=1-run.slowmo/C.DOOR_SLOW_SECONDS;
     const dy=active?Math.sin(Math.PI*progress)*(lip-1):0;
     const top=active?'#e9dcc0':'#9a9a9a',side=active?'#c9b994':'#777',edge=active?'#a3916c':'#555',ink=active?'#ff8a1f':'#666';
     g.save();g.globalAlpha*=alpha;g.translate(x-w/2,y-h/2);

@@ -4,13 +4,13 @@
   else root.BlueCourse = factory();
 })(globalThis, function () {
   const stages = [
-    { id:'rainline', title:['레인라인 07','Rainline 07'], city:['네온 구시가지','Neon Old Town'], accent:'#7bf1f2', warm:'#eb96fa', triage:'pulse', length:3000, legs:[['야시장','Night Market'],['고가 순환선','Skyway Loop'],['동부 구조항','East Medport']], pace:260,
+    { id:'rainline', title:['레인라인 07','Rainline 07'], city:['네온 구시가지','Neon Old Town'], accent:'#75c4ff', warm:'#eb96fa', triage:'pulse', length:3000, legs:[['야시장','Night Market'],['고가 순환선','Skyway Loop'],['동부 구조항','East Medport']], pace:260,
       plan:[[70,195,145,195,'cable'],[80,215,155,175,'drone'],[68,235,146,215,'turret']] },
-    { id:'kitsune', title:['키츠네 급행선','Kitsune Express'], city:['네오 교토','Neo Kyoto'], accent:'#ff9fc2', warm:'#ffc77a', triage:'maze', length:3200, legs:[['도리이 거리','Torii Street'],['자기부상선','Maglev Line'],['여우역','Kitsune Station']], pace:275,
+    { id:'kitsune', title:['키츠네 급행선','Kitsune Express'], city:['네오 교토','Neo Kyoto'], accent:'#ff9bcf', warm:'#ffc77a', triage:'maze', length:3200, legs:[['도리이 거리','Torii Street'],['자기부상선','Maglev Line'],['여우역','Kitsune Station']], pace:275,
       plan:[[78,185,153,248,'gate'],[68,160,142,235,'drone'],[78,195,160,195,'turret'],[74,250,151,170,'gate'],[85,160,160,258,'traffic']] },
-    { id:'jade', title:['비취 수로','Jade Spillway'], city:['충칭 수로 지구','Chongqing Canals'], accent:'#6df8b6', warm:'#ffbd6a', triage:'circuit', length:3400, legs:[['등불 부두','Lantern Quay'],['비취 수문','Jade Locks'],['상층 선착장','Upper Docks']], pace:252,
+    { id:'jade', title:['비취 수로','Jade Spillway'], city:['충칭 수로 지구','Chongqing Canals'], accent:'#b994ff', warm:'#ffbd6a', triage:'circuit', length:3400, legs:[['등불 부두','Lantern Quay'],['비취 수문','Jade Locks'],['상층 선착장','Upper Docks']], pace:252,
       plan:[[67,160,140,190,'traffic'],[80,180,155,240,'press'],[70,240,148,163,'drone'],[85,180,160,230,'gate'],[79,210,150,210,'turret']] },
-    { id:'solstice', title:['솔스티스 아레나','Solstice Arena'], city:['궤도 방송 경기장','Orbital Broadcast Arena'], accent:'#ffce6b', warm:'#ff7994', triage:'pulse', length:3600, legs:[['예선 게이트','Qualifier Gate'],['중앙 관중석','Grandstand'],['황혼 출구','Solstice Exit']], pace:285,
+    { id:'solstice', title:['솔스티스 아레나','Solstice Arena'], city:['궤도 방송 경기장','Orbital Broadcast Arena'], accent:'#ff8799', warm:'#ff7994', triage:'pulse', length:3600, legs:[['예선 게이트','Qualifier Gate'],['중앙 관중석','Grandstand'],['황혼 출구','Solstice Exit']], pace:285,
       plan:[[78,170,154,172,'turret'],[80,185,160,235,'press'],[70,165,145,250,'drone'],[80,235,159,185,'gate'],[72,170,148,220,'turret'],[85,180,158,190,'traffic']] }
   ];
   const FLOOR=365, METRES_PER_PIXEL=.0675;

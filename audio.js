@@ -2,11 +2,11 @@
 // Opening index.html directly uses ordinary media elements for local-file compatibility.
 window.createBlueAudio = function createBlueAudio(profile, music) {
   const musicFiles = {
-    menu: 'music-menu.mp3',
-    rainline: 'maou-fantasy15.mp3',
-    kitsune: 'maou-fantasy11.mp3',
-    jade: 'maou-fantasy03.mp3',
-    solstice: 'maou-fantasy12.mp3'
+    menu: 'code-injection-ghost-steps.mp3',
+    rainline: 'code-injection-underbeat.mp3',
+    kitsune: 'code-injection-behind-the-darkness.mp3',
+    jade: 'code-injection-into-the-code-abyss.mp3',
+    solstice: 'code-injection-electric-inferno.mp3'
   };
   const levels = {
     dispatch:.53, foot:.12, land:.32, fragile:.43, jump:.35, double:.39,

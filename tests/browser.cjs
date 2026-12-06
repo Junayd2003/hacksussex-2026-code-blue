@@ -120,7 +120,12 @@ async function main() {
     await navigate(playtest.href);
     assert.equal(await evaluate(profile + '.wallet'), 0);
     assert.equal(await evaluate('document.querySelectorAll("#routeTabs .locked").length'), 0);
+    assert.equal(await evaluate('getComputedStyle(document.querySelector(".controls-toggle")).borderTopColor'),'rgb(70, 84, 107)');
+    await click('.controls-toggle');
+    assert.equal(await evaluate('getComputedStyle(document.querySelector(".controls-toggle")).borderTopColor'),'rgb(131, 197, 255)');
+    await click('.controls-toggle');
     await click('.crew-icon');
+    assert.equal(await evaluate('getComputedStyle(document.querySelector(".duty"),"::before").backgroundColor'),'rgb(137, 232, 170)');
     const crewIds = await evaluate('NeonCore.CHARACTERS.map(c => c.id)');
     const skinIds = await evaluate('NeonCore.SKINS.map(s => s.id)');
     for (const crew of crewIds) {
@@ -134,7 +139,7 @@ async function main() {
     await click('#close');
     assert.equal(await evaluate(profile + '.wallet'), 0);
     const districtCount = await evaluate('NeonCore.stages.length');
-    const districtMusic = ['maou-fantasy15.mp3', 'maou-fantasy11.mp3', 'maou-fantasy03.mp3', 'maou-fantasy12.mp3'];
+    const districtMusic = ['code-injection-underbeat.mp3', 'code-injection-behind-the-darkness.mp3', 'code-injection-into-the-code-abyss.mp3', 'code-injection-electric-inferno.mp3'];
     assert.equal(districtCount, districtMusic.length);
     for (let index = 0; index < districtCount; index++) {
       await chooseDistrict(index);
@@ -166,6 +171,18 @@ async function main() {
     for (const [kind, multiplier, speed] of [['blue',1.5,25],['red',3,50]]) {
       await evaluate(`${run}.door={kind:"${kind}",x:${run}.player.x+68}`);
       await until(`${run}.doorPrompt && ${run}.nearDoor`,2,16);
+      await evaluate(`${run}.door.x=${run}.player.x-62`);
+      await until(`${run}.state==="doorMiss"`,2,16);
+      const frozenDistance=await evaluate(run+'.distance');
+      await down('Space',' ');
+      assert.equal(await evaluate(run+'.distance'),frozenDistance);
+      assert.equal(await evaluate(run+'.netRun'),null);
+      await evaluate(`${run}.door.x=${run}.player.x+50`);
+      await until(`${run}.state==="running"`,2,16);
+      await down('Space',' ');
+      assert.equal(await evaluate(run+'.netRun'),null);
+      await evaluate(`${run}.door={kind:"${kind}",x:${run}.player.x+68}`);
+      await until(`${run}.doorPrompt && ${run}.nearDoor`,2,16);
       await down('Space',' ');
       await until(`!netPop.hidden && netPop.classList.contains("${kind}") && netPopKhrome.textContent==="×${multiplier}" && netPopSpeed.textContent.includes("+${speed}%")`);
       assert.ok(await evaluate('abilitySlot.disabled && dodge.disabled'));
@@ -181,7 +198,27 @@ async function main() {
       await evaluate(run + '.endNetRun()');
       await until('!abilitySlot.disabled && abilitySlot.classList.contains("recharged")');
     }
-    console.log('PASS pause toggles in place, round ability controls and both net entry panels');
+    console.log('PASS pause toggles in place, round ability controls, missed door lockouts and both net entry panels');
+
+    // Resume a partially played round. The regular dispatcher selects the missing treatment.
+    await evaluate(`${profile}.patientPuzzleCycle=['pulse','blood','circuit','vein','maze','energy'];
+      ${run}.patient=null;${run}.boost=0;${run}.nextPatientAt=${run}.course.scroll;`);
+    await until(`${run}.patient?.kind==="wave"`);
+    await evaluate(`${run}.patient.platform=null;${run}.patient.x=${run}.player.x+36;${run}.patient.y=${run}.player.y`);
+    await until('document.querySelector("[data-act=introGo]")');
+    assert.ok(await evaluate('document.querySelector("#panel .keyrows").textContent.includes("Choose a waveform slider")'));
+    await click('[data-act=introGo]');
+    await until('document.querySelector("#waveScope")');
+    const board=await evaluate(run+'.puzzle.wave');
+    for(let slider=0;slider<3;slider++){
+      const adjustment=board.target[slider]-board.cur[slider];
+      for(let step=0;step<Math.abs(adjustment);step++){
+        await click(option('wave',slider*2+Number(adjustment>0)));
+      }
+    }
+    await until('document.querySelector(".solve-stamp")');
+    assert.equal(await evaluate(profile+'.patientPuzzleCycle.at(-1)'),'wave');
+    console.log('PASS scheduled NPC opens Neural Signal Repair with instructions, live slider controls and a successful rescue');
 
     // A returning player can afford Jade and one outfit. Purchases go through the real market.
     const prices = await evaluate('NeonCore.PRICES');
@@ -197,6 +234,8 @@ async function main() {
     await click('.settings-gear');
     await click(option('setLang', 'ko'));
     assert.equal(await evaluate('document.documentElement.lang'), 'ko');
+    assert.ok(await evaluate('document.querySelector("section[aria-labelledby=musicCredits]").textContent.includes("DavidKBD")'));
+    assert.ok(await evaluate('document.querySelectorAll("section[aria-labelledby=musicCredits] a")[1].href === "https://creativecommons.org/licenses/by/4.0/"'));
     const volumeText = key => evaluate(`document.querySelector('output[for="${key}"]').value`);
     assert.equal(await volumeText('musicVolume'),'60 / 100');
     assert.equal(await volumeText('effectsVolume'),'15 / 100');
@@ -213,7 +252,7 @@ async function main() {
     assert.ok(await evaluate('Array.from(document.querySelectorAll("[data-mix]"),e=>e.textContent).every(v=>v==="0 / 100")'));
     await click('#panel [data-act=sound]');
     await click('#close');
-    await until('scoreMusic.currentSrc.endsWith("/music-menu.mp3") && scoreMusic.currentTime > 0');
+    await until('scoreMusic.currentSrc.endsWith("/code-injection-ghost-steps.mp3") && scoreMusic.currentTime > 0');
     await click('#soundToggle');
     assert.equal(await evaluate(profile + '.muted'), true);
     await until('scoreMusic.paused');
@@ -263,7 +302,7 @@ async function main() {
     await chooseDistrict(0);
     await click('#start');
     await until(run + '.distance > 0');
-    await until('scoreMusic.currentSrc.endsWith("/maou-fantasy15.mp3") && scoreMusic.currentTime > 0');
+    await until('scoreMusic.currentSrc.endsWith("/code-injection-underbeat.mp3") && scoreMusic.currentTime > 0');
     assert.equal(await evaluate(run + '.moveAxis'), 0);
     await enterTriage('pulse');
     await shot('pulse-en');
@@ -309,7 +348,7 @@ async function main() {
     await navigate(url);
     assert.equal(await evaluate('document.documentElement.lang'), 'ko');
     await click('#start');
-    await until('scoreMusic.currentSrc.endsWith("/maou-fantasy03.mp3") && scoreMusic.currentTime > 0');
+    await until('scoreMusic.currentSrc.endsWith("/code-injection-into-the-code-abyss.mp3") && scoreMusic.currentTime > 0');
     await enterTriage('circuit');
     await shot('circuit-ko');
     const rotations = await evaluate(`(() => {

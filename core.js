@@ -30,9 +30,10 @@
   ];
   const int = (v, max = 999999999) => Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const NPC_TREATMENTS = ['pulse','circuit','vein','maze','blood','energy','wave'];
   function freshProfile() {
     return { version: 1, wallet: 0, earned: 0, best: 0, runs: 0, hacks: 0,
-      selected: 'rian', equipped: {}, stage: 0, owned: { skin: [], map: [], ability: [] }, stageRuns: {}, ability: null,
+      patientPuzzleCycle: [], selected: 'rian', equipped: {}, stage: 0, owned: { skin: [], map: [], ability: [] }, stageRuns: {}, ability: null,
       upgrades: { shield: 0, magnet: 0, thruster: 0, decoder: 0 }, tutorialDone: false, muted: false, musicVolume: .60, effectsVolume: .15, reduced: false, lang: 'en', rescued: 0, clears: 0 };
   }
   function sanitize(data) {
@@ -48,7 +49,8 @@
     }
     for (const s of stages) { const n = int(data.stageRuns?.[s.id]); if (n > 0) p.stageRuns[s.id] = n; }
     if (owns(p, 'ability', data.ability)) p.ability = data.ability;
-    {
+    if (Array.isArray(data.patientPuzzleCycle)) {
+      p.patientPuzzleCycle = [...new Set(data.patientPuzzleCycle.filter(kind => NPC_TREATMENTS.includes(kind)))];
     }
     for (const c of CHARACTERS) {
       const id = data.equipped?.[c.id];
@@ -269,7 +271,7 @@
   }
   const CARE_RANGE = 48;
   const NET_TRIAL_SECONDS = 15;
-  const DOOR_WINDOW_SECONDS = 1;
+  const DOOR_SLOW_SECONDS = 1;
   const DOOR_BUFFER = 200; // invisible free space on each side of a net door (px)
   class Run {
     constructor(profile, random = Math.random, notify = () => {}, startStage = profile.stage) {
@@ -339,9 +341,7 @@
       return this.patient && Math.abs(this.patient.x-this.player.x)<CARE_RANGE && Math.abs(this.player.y-this.patient.y)<53;
     }
     get nearDoor() {
-      if (!this.door) return false;
-      // Once the prompt opens, jumping or moving past the door cannot shorten its input window.
-      if (this.door.slowed) return this.slowmo > 0;
+      if (!this.door || this.door.missed) return false;
       const ahead = this.door.x - this.player.x;
       return ahead < 70 && ahead > -62 && this.player.y > FLOOR-80;
     }
@@ -490,23 +490,30 @@
       if(this.sliding>0)this.endSlide();this.dashTime=.36; this.cooldown=2;
       this.notify('dash');
     }
-    spawnPatient(x, heavy, kind=heavy?'circuit':'pulse', platform=null) {
+    pickPatientPuzzle() {
+      const cycle=this.tutorial ? [] : this.profile.patientPuzzleCycle;
+      // Keep the last treatment out of the first draw of the following round.
+      const excluded=cycle.length===NPC_TREATMENTS.length ? cycle.slice(-1) : cycle;
+      const available=NPC_TREATMENTS.filter(kind=>!excluded.includes(kind));
+      return available[Math.floor(this.random()*available.length)];
+    }
+    spawnPatient(x, heavy, kind=null, platform=null) {
+      const inRotation=kind===null && !this.tutorial;
+      kind ??= this.pickPatientPuzzle();
+      heavy ??= (kind==='vein' && this.random()<.5) || (kind==='circuit' && this.calls%2===0);
       this.calls++;
       const blocked=x=>this.course.hazards.some(h=>h.y+h.h>FLOOR-45&&h.x<x+55&&h.x+h.w>x-55)||(this.door&&x>this.door.x-DOOR_BUFFER-40&&x<this.door.x+DOOR_BUFFER+40)
         ||this.course.pickups.some(b=>b.kind==='boost'&&!b.taken&&Math.abs(b.x-x)<70);
       if(!platform)for(let tries=0;tries<60&&blocked(x);tries++)x+=30;
       this.patient={x, y:platform?.y??FLOOR, platform, offset:platform?x-platform.x:0,
-        heavy, kind, time:heavy?20:30, attempted:false, retry:0, person:this.calls%2};
+        heavy, kind, inRotation, time:heavy?20:30, attempted:false, retry:0, person:this.calls%2};
     }
     dispatchPatient() {
       const ahead=this.nextPatientAt-this.course.scroll;
       if(this.patient || this.boost>0 || ahead>W+60)return;
-      const stage=stages[this.stageIndex], order=this.calls;
-      // Every patient's puzzle is picked at random, each of the six with equal odds (the first patient too).
-      const kinds=['pulse','circuit','vein','maze','blood','energy'],kind=kinds[Math.floor(this.random()*kinds.length)];
-      const heavy=(kind==='vein'&&this.random()<.5)||(kind==='circuit'&&order%2===0);
+      const order=this.calls;
       const platform=order%4===3?this.course.platforms.find(p=>!p.high&&p.x>W+20&&p.x<W+360):null;
-      this.spawnPatient(platform?platform.x+platform.w*.5:W+60,heavy,kind,platform);
+      this.spawnPatient(platform?platform.x+platform.w*.5:W+60, null, null, platform);
       this.nextPatientAt=this.course.scroll+4200+(order%3)*280;
     }
     interact() {
@@ -514,8 +521,13 @@
       if(this.nearDoor){this.startNetRun(this.door.kind||'blue');return true;}
       const patient=this.patient;
       if(!patient || !(this.nearPatient || patient.retry>0))return false;
-      this.slowmo=0;patient.attempted=true;patient.retry=0;
       const kind=patient.kind;
+      if(patient.inRotation && !patient.attempted){
+        const cycle=this.profile.patientPuzzleCycle;
+        if(cycle.length===NPC_TREATMENTS.length)cycle.length=0;
+        cycle.push(kind);
+      }
+      this.slowmo=0;patient.attempted=true;patient.retry=0;
       const duration=({pulse:12,circuit:15,vein:15,sequence:10,maze:8,blood:12,energy:18,wave:15}[kind]||10)+(kind==='vein'&&patient?.heavy?7:0)+this.stats.extraTime;
       this.puzzle = {kind, vault:false, duration, left:duration, elapsed:0, hits:0,
         tiles:kind==='circuit'?circuit(this.random):[], veins:kind==='vein'?veinBoard(this.random,patient?.heavy?6:5,patient?.heavy?4:3):null, maze:kind==='maze'?mazeBoard(this.random):null, blood:kind==='blood'?bloodBoard(this.random):null, energy:kind==='energy'?energyBoard(this.random):null, wave:kind==='wave'?waveBoard(this.random):null, lastBeat:-1, misses:0,
@@ -524,7 +536,7 @@
       this.state='puzzle'; this.notify('puzzle'); return true;
     }
     pulsePhase() { return (this.puzzle.elapsed % this.puzzle.period)/this.puzzle.period; }
-    // Pulse rules. Light: 3 tries, progress kept on a miss, and the green zone narrows after each hit.
+    // Pulse rules. Light: 3 tries, progress kept on a miss, and the timing zone narrows after each hit.
     // Critical: 3 hits in a row (a miss resets them), only 1 miss allowed, full-width zone.
     pulseWindow() { const q=this.puzzle,w=this.stats.window; return this.patient?.heavy?w:w*[1,.75,.55][Math.min(2,q.hits)]; }
     pulseTries() { return this.patient?.heavy?2:3; }
@@ -635,6 +647,24 @@
     // No boost while a net door is on screen or its timed event is running.
     get powerupsAllowed() { return !this.netRun && !this.door; }
     clearBoosts() { this.course.pickups=this.course.pickups.filter(p=>p.kind!=='boost'); }
+    updateDoor(travel) {
+      const door=this.door;
+      if(!door)return;
+      door.x-=travel;
+      if(!door.slowed && this.nearDoor){
+        door.slowed=true;
+        this.slowmo=DOOR_SLOW_SECONDS;
+        this.doorPrompt={missLeft:0};
+        this.notify('doorSlow');
+      }else if(this.doorPrompt && !this.nearDoor){
+        door.missed=true;
+        this.slowmo=0;
+        this.doorPrompt.missLeft=.4;
+        this.state='doorMiss';
+      }else if(door.x<-45){
+        this.door=null;
+      }
+    }
     startNetRun(kind) {
       const red=kind==='red';this.doorPrompt=null;
       this.course.pickups=this.course.pickups.filter(p=>p.kind==='coin');
@@ -688,7 +718,7 @@
       this.patient=null;this.loseLife('patientLost');
     }
     pause() {
-      if(!['running','puzzle'].includes(this.state)) return;
+      if(!['running','puzzle','doorMiss'].includes(this.state)) return;
       this.beforePause=this.state; this.state='paused'; this.notify('save');
     }
     resume() { if(this.state==='paused') this.state=this.beforePause; }
@@ -717,8 +747,16 @@
       if(this.deadPatient){this.deadPatient.elapsed+=dt;if(this.deadPatient.elapsed>1.4)this.deadPatient=null;}
     }
     update(elapsed, jumpHeld=false) {
-      if (!['running','puzzle','intro','warp','bomb'].includes(this.state)) return;
       elapsed = Math.max(0, elapsed);
+      if(this.state==='doorMiss'){
+        this.doorPrompt.missLeft=Math.max(0,this.doorPrompt.missLeft-elapsed);
+        if(this.doorPrompt.missLeft===0){
+          this.doorPrompt=null;
+          this.state='running';
+        }
+        return;
+      }
+      if (!['running','puzzle','intro','warp','bomb'].includes(this.state)) return;
       this.elapsed+=elapsed;
       const realDt = Math.min(elapsed, .05);
       let dt = realDt;
@@ -814,11 +852,15 @@
       }
       this.distance=Math.min(this.finish,this.course.scroll*METRES_PER_PIXEL);
       this.profile.best=Math.max(this.profile.best,Math.floor(this.distance));
-      if(this.patient){
-        const patient=this.patient;
+      const patient=this.patient;
+      if(patient){
         patient.retry=Math.max(0,patient.retry-dt);
         patient.x=patient.platform?patient.platform.x+patient.offset:patient.x-travel;
         if(patient.platform)patient.y=patient.platform.y;
+      }
+      this.updateDoor(travel);
+      if(this.state==='doorMiss')return;
+      if(patient){
         if(!patient.attempted && this.nearPatient && !this.nearDoor){this.interact();return;}
         if(patient.x<40){this.patientDies();return;}
       }
@@ -826,20 +868,6 @@
       if(this.deadPatient){const d=this.deadPatient;d.elapsed+=realDt;if(d.elapsed>1.4)this.deadPatient=null;}
       if(this.recovered){const s=this.recovered;s.elapsed+=dt;s.x=s.platform?s.platform.x+s.offset:s.x-travel;if(s.platform)s.y=s.platform.y;if(s.x<-85||s.elapsed>8)this.recovered=null;}
       this.dispatchPatient();
-      if(this.door){
-        this.door.x-=travel;
-        if(this.door.x<-45 && this.slowmo<=0)this.door=null;
-      }
-      if(this.door && !this.door.slowed && this.nearDoor){
-        this.door.slowed=true;
-        this.slowmo=DOOR_WINDOW_SECONDS;
-        this.doorPrompt={after:0};
-        this.notify('doorSlow');
-      }
-      if(this.doorPrompt && this.slowmo<=0){
-        this.doorPrompt.after+=realDt;
-        if(this.doorPrompt.after>=.35)this.doorPrompt=null;
-      }
       // Net doors: spawned just off screen so the runner reaches the door at its mark. One door at a time and none
       // during an event: a due door waits for the slot. Red goes first if both are due; the other type then waits 200 m.
       // ...and none during a x2 boost: a door that comes due waits until the boost ends.
@@ -857,5 +885,5 @@
 
     }
   }
-  return { NET_TRIAL_SECONDS,DOOR_WINDOW_SECONDS,PRICES,owns,buy,ABILITIES,UNLOCK_RUNS,abilityUnlocked,equipAbility,stages,KEY,W,H,FLOOR,CHARACTERS,SKINS,UPGRADES,freshProfile,sanitize,load,save,stats,METRES_PER_PIXEL,veinBoard,mazeBoard,bloodBoard,energyBoard,waveBoard,traceVein,setLevel,selectCharacter,equipSkin,equipFor,seeded,circleRect,Run,rotate,energized,connected,circuit };
+  return { NET_TRIAL_SECONDS,DOOR_SLOW_SECONDS,PRICES,owns,buy,ABILITIES,UNLOCK_RUNS,abilityUnlocked,equipAbility,stages,KEY,W,H,FLOOR,CHARACTERS,SKINS,UPGRADES,freshProfile,sanitize,load,save,stats,METRES_PER_PIXEL,veinBoard,mazeBoard,bloodBoard,energyBoard,waveBoard,traceVein,setLevel,selectCharacter,equipSkin,equipFor,seeded,circleRect,Run,rotate,energized,connected,circuit };
 });

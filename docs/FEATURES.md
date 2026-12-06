@@ -35,11 +35,19 @@ Boosts are scheduled at intervals of 15–20 seconds of running when the street 
 
 A shift starts with three hearts. An unprotected collision costs one heart, slows the runner for one second and grants two seconds of impact protection. Missing a patient also costs a heart. The flatline screen shows time, distance, Khrome and rescues, with options to replay or return to base. A new distance record gets its own presentation.
 
+## Interface colours and selection
+
+Lobby cards, dropdowns, market tabs, crew and outfit selectors, loadout controls, settings, pause actions and treatment controls share the title’s glass finish. Idle controls have a dim rim with a narrow reflection. Hover, keyboard focus and the active tab or puzzle control light the rim blue. Keyboard focus has an additional outline. Equipped items, purchases and stabilised targets use a small green pixel tick beside their status. District and ability accents identify the item, while pink and red signal danger or a failed action.
+
+Pulse Match uses a blue timing band with dashed edges. Power Reroute lights connected conductors blue. Blood Flow pairs the selected valve with its organ and pipe. Energy Balance marks matched targets with a tick, and Vein Connect keeps distinct colours and symbols for each pair. The same controls and cues appear in English and Korean.
+
 ## Blue and Red Net
 
-Approaching a door at entry height opens a one-second slow-motion window. Press Space at any point while the animated key is lit, even if the runner jumps or the doorway scrolls behind them. A successful press clears the prompt immediately. If the window expires, the key shows a red X and fades.
+When a door comes within reach at street level, time slows for up to one second and a lit Space key appears above the runner. Press Space while the runner is inside the doorway’s interaction area to enter. The same hitbox controls the key, the door highlight and the input. If the runner is still inside when normal speed returns, the key stays active.
 
-Entering either colour starts a 15-second trial. A single popup shows the dimension name, Khrome multiplier and speed increase for the first three seconds of trial time. It then clears for the rest of the trial. Pausing freezes both the door window and the trial clock.
+Passing the far edge or jumping above the doorway without pressing Space immediately locks that door. The street freezes for 0.4 seconds as a red X appears over the key and fades. Space cannot enter the missed door during the freeze or after play resumes, even if the runner lands back in range. Each new door offers a fresh attempt.
+
+Entering either colour starts a 15-second trial. A single popup shows the dimension name, Khrome multiplier and speed increase for the first three seconds of trial time. It then clears for the rest of the trial. Opening the pause menu also freezes an in-progress miss animation or trial timer.
 
 | Door | Usual spacing | Speed | Khrome | Hearts |
 |---|---|---:|---:|---|
@@ -54,10 +62,10 @@ Starting five regular runs in a district makes its ability available to buy for 
 
 | Ability | Effect | Cooldown | Recovery cue |
 |---|---|---:|---|
-| Overclock | Slows the world for five seconds while the runner responds at full speed | 25 s | Cyan |
+| Overclock | Slows the world for five seconds while the runner responds at full speed | 25 s | Blue |
 | Ronin Guard | A katana parries incoming impacts for five seconds | 25 s | Pink |
-| Singularity Jump | Travels 350 m through a portal and grants one second of protection on exit | 30 s | Green |
-| Scrap Bomb | Shatters platforms and obstacles, clears shots and holds new obstacles and platforms for five seconds | 45 s | Gold |
+| Singularity Jump | Travels 350 m through a portal and grants one second of protection on exit | 30 s | Violet |
+| Scrap Bomb | Shatters platforms and obstacles, clears shots and holds new obstacles and platforms for five seconds | 45 s | Red |
 
 The top-left pause circle sits beside a stats panel showing Khrome, hearts, rescues and speed. Dash and special ability have separate round buttons outside the panel. A shade shows remaining cooldown, and world effects visibly lock both controls. The special control appears when an ability is equipped. A coloured ring and **Ability ready** label mark the first usable moment after each recharge. Dash has its own **Dash ready** cue. Reduced motion keeps the label and steady ready state.
 
@@ -65,15 +73,18 @@ Click pause or press P or Esc to open the pause menu. The same corner control re
 
 ## Patient care and rewards
 
-Street and rooftop patients are marked before contact. Reaching a patient at their height starts treatment automatically. The first encounter with a puzzle explains it before its timer begins. During active treatment the street and the patient’s countdown freeze. The puzzle has its own timer. The six puzzles in the live rotation are equally likely.
+Street and rooftop patients are marked before contact. Reaching a patient at their height starts treatment automatically. The first encounter with a puzzle explains it before its timer begins. During active treatment the street and the patient’s countdown freeze. The puzzle has its own timer.
+
+Street, rooftop and incident patients share seven treatments. In each round, the game chooses at random from the types you have yet to start. Each type appears once per completed round. The first treatment in the next round differs from the last one you played. A patient you pass does not spend a slot. Retrying the same patient keeps their treatment and counts only once. Your save carries this rotation across runs, district changes and page reloads. The tutorial has its own draw.
 
 | Treatment | What the player does | Base time |
 |---|---|---:|
-| Pulse Match | Hit Space or the beat button in the green zone three times. Light patients allow progress across misses as the zone narrows. Critical patients need three consecutive hits. | 12 s |
+| Pulse Match | Hit Space or the beat button in the blue zone three times. Light patients allow progress across misses as the zone narrows. Critical patients need three consecutive hits. | 12 s |
 | Power Reroute | Rotate tiles to complete a powered path on a 4×4 board. | 15 s |
 | Vein Connect | Draw paths between matching endpoints and cover the board without crossing. Drag or hold Space and steer. Light boards are 5×5 with three vessels. Critical boards are 6×6 with four. | 15 s light, 22 s critical |
 | Neural Maze | Steer the signal through open cells to the exit. Hitting a wall costs a second. | 8 s |
 | Blood Flow Control | Select an organ and adjust its valve to meet the displayed demand. | 12 s |
+| Neural Signal Repair | Adjust amplitude, frequency and phase with W/S and A/D, the arrow keys or the on-screen controls. Align the dashed pink waveform with the solid blue reference. | 15 s |
 | Implant Energy Balance | Select a source and destination to transfer 10 EU at a time. Match all four targets while conserving the 120 EU total. | 18 s |
 
 Each coin pays one Khrome before multipliers. A light rescue awards five, a critical rescue awards 15, and a rooftop rescue adds five. Success grants one second of impact protection. A critical rescue restores one heart when below three. A light rescue can grant a bonus heart up to a maximum of five. A failed treatment reduces the patient's remaining time to 70% and allows a manual Space retry while eligible. An expired or missed patient costs one life.
@@ -82,7 +93,7 @@ Four gear settings have levels 0–3. Field supplies raises the light-rescue hea
 
 ## Music, effects and settings
 
-The lobby loops *Carry the Dawn — Vigil*. Settings credits the lobby’s VSCO 2 Community Edition recordings to Sam Gossner and Simon Dalzell. The four district scores by Koichi Morita (MaouDamashii) are Fantasy 15, 11, 03 and 12, in district order. Treatment keeps the district track. Boost increases playback speed slightly. A regular pause holds the music, and returning to base restores the lobby theme. Click or press a key to enable browser audio.
+The lobby and four districts loop five instrumental dark techno tracks from DavidKBD’s *Code Injection*. The lobby plays *Ghost Steps*. Rainline 07 uses *Underbeat*, Kitsune Express uses *Behind the Darkness*, Jade Spillway uses *Into the Code Abyss*, and Solstice Arena uses *Electric Inferno*. Music credits in English and Korean Settings link to the composer’s pack and its CC BY 4.0 license. Treatment keeps the district track. Boost increases playback speed slightly. A regular pause holds the music, and returning to base restores the lobby theme. Click or press a key to enable browser audio.
 
 The game plays 44 bundled WAV effects. Effects cover movement, pickups, weapons and hazards, doors, triage instruments, patient outcomes and menu feedback. Settings provides separate music and effects sliders, initially 60/100 and 15/100, plus a breakdown of individual cue levels. The speaker control mutes both. The interface supports English and Korean, fullscreen, keyboard menu navigation and the system reduced-motion preference. See the [audio inventory and credits](../SFX.md).
 
@@ -94,6 +105,6 @@ By default a new server boot starts a fresh regular session while retaining lang
 
 ## Verification and maintenance
 
-Run `npm test` for the rules, economy, wallet and mechanics checks. For browser integration, start the game and a separate Chrome test profile with remote debugging on localhost port 9223, then run `node tests/browser.cjs`. Set `CODE_BLUE_TEST_URL` or `CODE_BLUE_TEST_CHROME` when using different local ports. The browser suite exercises music playback, purchases, mobile input, both net popups, recharge feedback, pause/resume and treatment.
+Run `npm test` for the rules, economy, wallet and mechanics checks. For browser integration, start the game and a separate Chrome test profile with remote debugging on localhost port 9223, then run `node tests/browser.cjs`. Set `CODE_BLUE_TEST_URL` or `CODE_BLUE_TEST_CHROME` when using different local ports. The browser suite exercises music playback, purchases, mobile input, menu selection and focus, both net popups and miss lockouts, recharge feedback, pause/resume and treatment. It follows a scheduled Neural Signal Repair patient from the controls prompt through a completed rescue.
 
 For every gameplay change, update this guide and verify the affected behaviour before committing and pushing. Refresh the README screenshots when the screens they illustrate change.

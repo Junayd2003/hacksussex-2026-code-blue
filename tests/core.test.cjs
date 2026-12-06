@@ -181,15 +181,15 @@ test('stage-specific lifts, rails and fragile decks move, and block placement is
 for(const [i,stage] of C.stages.entries())test(stage.id+' runs past the old finish line without ending, with ordinary inputs and repeated triage',()=>{
   const r=new C.Run(C.freshProfile(),C.seeded(41),()=>{},i);r.lives=999; // this test checks endless progress, not survival
   const puzzles=new Set();
-  for(let frame=0;frame<60*420 && ['running','puzzle'].includes(r.state) && r.distance<stage.length+200;frame++){
+  for(let frame=0;frame<60*420 && ['running','puzzle','doorMiss'].includes(r.state) && r.distance<stage.length+200;frame++){
     if(r.state==='running'){
       if(r.course.shots.some(s=>Math.abs(s.x-r.player.x)<95 && Math.abs(s.y-r.player.y+24)<65)){
         if(r.cooldown===0)r.dash();else if(r.dashTime<=0 && r.player.grounded)r.jump();
       }
-    }else{puzzles.add(r.puzzle.kind);playTriage(r);}
+    }else if(r.state==='puzzle'){puzzles.add(r.puzzle.kind);playTriage(r);}
     r.update(1/60,true);
   }
-  assert.ok(['running','puzzle'].includes(r.state),'run has not ended: '+r.state);assert.ok(r.distance>stage.length,'passed the old finish line');assert.ok(r.heals>=4);
+  assert.ok(['running','puzzle','doorMiss'].includes(r.state),'run has not ended: '+r.state);assert.ok(r.distance>stage.length,'passed the old finish line');assert.ok(r.heals>=4);
   assert.ok(r.elapsed>90);assert.ok(puzzles.size>=3);assert.equal(r.profile.clears,0);
   console.log(stage.id,Math.round(r.elapsed)+'s',r.heals+' rescues',r.coins+' coins');
 });
@@ -214,6 +214,6 @@ test('passing a cache door slows time once for 1 real second, and the door range
   const r=road();r.door={x:r.player.x+60};tick(r,.02);assert.ok(r.slowmo>0.9,'slow-motion starts near the door');
   assert.ok(r.nearDoor||Math.abs(r.door.x-r.player.x)<62,'wider entry range');
   const d0=r.distance;tick(r,.2);const slowGain=r.distance-d0;
-  tick(r,1);assert.equal(r.slowmo,0,'ends after 1 s');const d1=r.distance;tick(r,.2);assert.ok(r.distance-d1>slowGain*2,'normal speed is clearly faster');
+  tick(r,1);assert.equal(r.slowmo,0,'ends after 1 s');tick(r,.65);const d1=r.distance;tick(r,.2);assert.ok(r.distance-d1>slowGain*2,'normal speed is clearly faster');
   r.door={x:r.player.x+60,slowed:true};tick(r,.02);assert.equal(r.slowmo,0,'each door slows time only once');
 });

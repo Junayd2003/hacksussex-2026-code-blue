@@ -31,8 +31,8 @@ A net door temporarily changes the run. Blue gives **×1.5 Khrome** and **25% mo
 
 ![The runner entering Blue Net with its Khrome multiplier and speed bonus visible](docs/images/blue-net.jpg)
 
-Reach a patient at their height to start treatment. The road stops while you solve a timed puzzle. In Pulse Match, land three beats in the green zone. A successful rescue earns Khrome to spend on districts, outfits, and special abilities.
+Reach a patient at their height to start treatment. The road stops while you solve a timed puzzle. Each round includes seven different treatments. Match three beats in the blue zone in Pulse Match, or tune a waveform in Neural Signal Repair. A successful rescue earns Khrome to spend on districts, outfits, and special abilities.
 
 ![Pulse Match showing a patient, ECG trace, timing zone and Match Beat button](docs/images/triage.jpg)
 
-See the [game feature guide](docs/FEATURES.md) for the full rules, unlocks, save options and test commands. District music by **Koichi Morita (MaouDamashii / 魔王魂)**. The lobby theme, *Carry the Dawn — Vigil*, uses VSCO 2 Community Edition recordings by Sam Gossner and Simon Dalzell. [Track list and music credits](SFX.md#score)
+See the [game feature guide](docs/FEATURES.md) for the full rules, unlocks, save options and test commands. The instrumental dark techno score is by **DavidKBD**. [Track list and music credits](SFX.md#score)

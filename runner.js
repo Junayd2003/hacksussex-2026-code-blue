@@ -22,7 +22,7 @@ window.BlueRunner = (() => {
     if (run.slidePose >= .72) return frames.slide;
     if (run.slidePose >= .16) return frames.crouch;
     if (!run.player.grounded) return frames.passing;
-    if (run.velocity < 12 || !['running', 'paused'].includes(run.state)) return frames.contact;
+    if (run.velocity < 12 || !['running', 'paused', 'doorMiss'].includes(run.state)) return frames.contact;
     return frameAt((run.legPhase || 0) / (Math.PI * 2));
   }
 

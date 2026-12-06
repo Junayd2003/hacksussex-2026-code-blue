@@ -61,9 +61,11 @@
       b.style.setProperty('--band',i*100/3+'%');b.style.setProperty('--accent',stage.accent);b.style.setProperty('--focus',['77%','24%','66%','53%'][i]);
       const small=document.createElement('small');small.textContent=String(i+1).padStart(2,'0')+' / '+localName(stage.city);
       const strong=document.createElement('strong');strong.textContent=localName(stage.title);
-      const mark=document.createElement('i');mark.textContent=i===selectedStage?'●':'↗';
+      if(i===selectedStage){
+        const mark=document.createElement('span');mark.className='current-district';mark.textContent=t('currentDistrict');b.append(mark);
+      }
       if(!C.owns(profile,'map',stage.id)){b.classList.add('locked');const lock=document.createElement('em');lock.className='lock';lock.textContent='🔒 '+C.PRICES.map[stage.id].toLocaleString()+' Khrome';b.append(lock);}
-      b.append(small,strong,mark);return b;
+      b.append(small,strong);return b;
     }));
     const stage=C.stages[selectedStage],num=String(selectedStage+1).padStart(2,'0');
     $('poster').style.setProperty('--band',selectedStage*100/3+'%');
@@ -100,7 +102,7 @@
   }
   document.addEventListener('pointerdown',e=>{if(pickerOpen()&&(e.target===$('mapPicker')||e.target===$('routeTabs')||e.target.closest('.map-picker-head')))mapMenu(false);
     if(!$('controlsCard').hidden&&!e.target.closest('.controls-pop'))controlsMenu(false);});
-  function controlsMenu(open){$('controlsCard').hidden=!open;const b=document.querySelector('.controls-toggle');b?.setAttribute('aria-expanded',String(open));if(open)b?.classList.add('seen');}
+  function controlsMenu(open){$('controlsCard').hidden=!open;const b=document.querySelector('.controls-toggle');b?.setAttribute('aria-expanded',String(open));}
   // Picker movement: one card per arrow press or wheel notch; the highlighted card always glides to the centre.
   function stepMap(k){const cards=[...$('routeTabs').querySelectorAll('button')];let i=cards.indexOf(document.activeElement);
     if(i<0)i=Math.max(0,cards.findIndex(b=>b.getAttribute('aria-pressed')==='true'));cards[Math.max(0,Math.min(cards.length-1,i+k))]?.focus({preventScroll:true});}
@@ -190,7 +192,6 @@
     // Main menu ability button: the equipped ability's icon and name, or 'None equipped'.
     const eqAb=C.ABILITIES.find(a=>a.id===profile.ability),abBtn=document.querySelector('.ability-icon');
     if(abBtn){abBtn.classList.toggle('empty',!eqAb);$('menuAbIcon').src=eqAb?'assets/ab-icon-'+eqAb.id+'.png':'assets/ab-icon-rainline.png';$('menuAbName').textContent=eqAb?t('ab_'+eqAb.id):t('abNone');}
-    $('tutorialBtn')?.classList.toggle('attention',!profile.tutorialDone&&!profile.runs);
   }
   function positionResumeControl(){
     if(page!=='paused')return;
@@ -240,9 +241,9 @@
   function showTut(done){
     const box=$('tutorial');if(!tut){box.hidden=true;return;}
     box.hidden=false;box.classList.toggle('done',Boolean(done));
-    if(tut.i>=TUT_STEPS.length){box.innerHTML='<b class="tut-done">✓ '+t('tCongrats')+'</b><p class="tut-sub">'+t('tGetReady')+'</p>';return;}
+    if(tut.i>=TUT_STEPS.length){box.innerHTML='<b class="tut-done">'+t('tCongrats')+'</b><p class="tut-sub">'+t('tGetReady')+'</p>';return;}
     const [,keys,text]=TUT_STEPS[tut.i];
-    box.innerHTML='<small>'+t('tutorial')+' '+(tut.i+1)+' / '+TUT_STEPS.length+'</small><div class="tut-row">'+(keys?caps(keys):'')+'<p>'+t(text)+'</p></div>'+(done?'<b class="tut-nice">✓ '+t('tNice')+'</b>':'');
+    box.innerHTML='<small>'+t('tutorial')+' '+(tut.i+1)+' / '+TUT_STEPS.length+'</small><div class="tut-row">'+(keys?caps(keys):'')+'<p>'+t(text)+'</p></div>'+(done?'<b class="tut-nice">'+t('tNice')+'</b>':'');
   }
   function tutorialEvent(key){
     if(!tut||!run?.tutorial||tut.busy)return;
@@ -297,7 +298,7 @@
     lobby();$('start').focus({preventScroll:true});
   }
   function pause(){
-    if(!run||!['running','puzzle'].includes(run.state))return;
+    if(!run||!['running','puzzle','doorMiss'].includes(run.state))return;
     run.pause();open('paused');
   }
   function resume(){
@@ -326,7 +327,7 @@
     playEventSound(key);
     switch(key){
       case 'save': save();lobby();return;
-      case 'puzzle':openPuzzle();return;
+      case 'puzzle':save();openPuzzle();return;
       case 'won':case 'lost':navLock(false);if(key==='lost'){if(run.newBest&&!profile.reduced)showRecord(showDeath);else showDeath();}else open('result');return;
       case 'healed':case 'lifeUp':case 'vaultClear':
         recordKhrome();if(key==='vaultClear'){dismiss();toast(key);}else showRecovery(key==='lifeUp');break;
@@ -379,7 +380,7 @@
     const guide=q.vault?'vaultHelp':q.kind==='sequence'?'seqHelp':q.kind+'Help';
     let game;
     if(q.kind==='pulse')game='<div class="bpm-tabs">'+['light','heavy'].map(k=>'<span class="'+((k==='heavy')===Boolean(run.patient?.heavy)?'on':'')+'">'+t(k)+((k==='heavy')===Boolean(run.patient?.heavy)?'<small>'+Math.round(60/(q.period||1))+' BPM</small>':'')+'</span>').join('')+'</div><div class="monitor"><canvas id="ecg" width="540" height="100"></canvas><i class="zone" id="pulseZone"></i><i class="needle" id="needle"><b></b></i></div>'+'<div class="beat-row">'+button('beat','tap','primary')+'<span class="beat-count">'+t('pzBeats')+' <b id="hits"></b><span class="tries">'+t('pzTries')+' <b id="tries"></b></span></span></div>';
-    else if(q.kind==='circuit')game='<div class="endpoint"><span class="chip in">⚡ '+t('pzIn')+' →</span></div><div class="pipes">'+q.tiles.map((_,i)=>'<button class="pipe" data-act="tile" data-id="'+i+'" aria-label="'+t('tile')+' '+(i+1)+'"><canvas width="60" height="60"></canvas></button>').join('')+'</div><div class="endpoint end"><span class="chip out">→ '+t('pzOut')+' ✓</span></div>';
+    else if(q.kind==='circuit')game='<div class="endpoint"><span class="chip in">⚡ '+t('pzIn')+' →</span></div><div class="pipes">'+q.tiles.map((_,i)=>'<button class="pipe" data-act="tile" data-id="'+i+'" aria-label="'+t('tile')+' '+(i+1)+'"><canvas width="60" height="60"></canvas></button>').join('')+'</div><div class="endpoint end"><span class="chip out">→ '+t('pzOut')+'</span></div>';
     else if(q.kind==='blood')game='<div class="bloodflow"><div class="pump"><span>'+t('pzPump')+'</span><b>100%</b></div>'+'<div class="flow-pipes"><i class="trunk"></i><i class="bar"></i>'+[0,1,2].map(i=>'<i class="drop" data-p="'+i+'"><b class="valve-dot"></b></i>').join('')+'</div>'+'<div class="organs">'+['pzBrain','pzHeart','pzLungs'].map(o=>'<div class="organ"><b>'+t(o)+'</b><strong></strong><em class="organ-target"></em></div>').join('')+'</div>'+'<div class="valves">'+['pzBrain','pzHeart','pzLungs'].map((o,i)=>'<div class="valve-row"><div><b>'+t(o)+' '+t('pzValve')+'</b><small></small></div><span><button data-act="valve" data-id="'+(i*2)+'" aria-label="−">−</button><em></em><button data-act="valve" data-id="'+(i*2+1)+'" aria-label="+">+</button></span></div>').join('')+'</div></div>';
     else if(q.kind==='energy')game='<div class="energy-top"><span>'+t('pzTotal')+'</span><b>'+q.energy.cur.reduce((a,b)=>a+b,0)+' EU</b></div><div class="modules">'+['pzNeural','pzHeartImplant','pzMotor','pzSensory'].map((m,i)=>'<button class="module" data-act="module" data-id="'+i+'">'+implantIcon[i]+'<b>'+t(m)+'</b><i class="cell"><i></i><u></u><strong></strong></i><small></small><em></em></button>').join('')+'</div>'+'<div class="energy-foot"><span>'+t('pzPer')+'</span><span id="energyMoves"></span></div><p class="energy-hint" id="energyHint"></p>';
     else if(q.kind==='wave')game='<canvas id="waveScope" width="480" height="150"></canvas><div class="wave-sliders">'+['pzAmplitude','pzFrequency','pzPhase'].map((k,i)=>'<div class="wave-row"><b>'+t(k)+'</b><button data-act="wave" data-id="'+(i*2)+'" aria-label="−">−</button><i class="meter"><i></i></i><button data-act="wave" data-id="'+(i*2+1)+'" aria-label="+">+</button></div>').join('')+'</div>';
@@ -393,7 +394,7 @@
     if(pt&&!q.vault){panel.innerHTML='<div class=\"bedside-layout\">'+bedside(pt.person||0,pt.heavy?'heavy':'light')+'<div class=\"instruments\">'+panel.innerHTML+'</div></div>';paintBedside(pt.person||0,0);}
     modal.classList.toggle('bedside-care',Boolean(pt&&!q.vault));modal.classList.toggle('critical',Boolean(pt?.heavy));
     if(q.kind==='pulse'){
-      const g=$('ecg').getContext('2d');g.strokeStyle='#cbf790';g.lineWidth=2.4;g.shadowColor='#cbf790';g.shadowBlur=8;g.lineJoin='round';g.beginPath();g.moveTo(0,54);
+      const g=$('ecg').getContext('2d');g.strokeStyle='#c1dfff';g.lineWidth=2.4;g.shadowColor='#65adff';g.shadowBlur=8;g.lineJoin='round';g.beginPath();g.moveTo(0,54);
       for(const [x,y] of [[75,54],[84,47],[93,55],[160,54],[225,54],[236,48],[249,56],[290,55],[307,64],[323,17],[334,87],[346,49],[361,54],[409,54],[424,44],[439,54],[540,54]])g.lineTo(x,y);
       g.stroke();
     }
@@ -405,8 +406,8 @@
       const g=can.getContext('2d'),mask=q.tiles[i],on=power.has(i);g.clearRect(0,0,60,60);g.lineCap='round';
       const ends=[[1,30,0],[2,60,30],[4,30,60],[8,0,30]].filter(([port])=>mask&port);
       const route=()=>{g.beginPath();if(ends.length===2&&ends[0][1]!==60-ends[1][1]&&ends[0][2]!==60-ends[1][2]){g.moveTo(ends[0][1],ends[0][2]);g.quadraticCurveTo(30,30,ends[1][1],ends[1][2]);}else for(const [,x,y] of ends){g.moveTo(30,30);g.lineTo(x,y);}g.stroke();};
-      g.strokeStyle=on?'#1d3a22':'#2a1d26';g.lineWidth=16;route();
-      g.save();if(on){g.shadowColor='#cbf790';g.shadowBlur=10;}g.strokeStyle=on?'#cbf790':'#8a4b58';g.lineWidth=7;route();g.restore();
+      g.strokeStyle=on?'#213450':'#2a1d26';g.lineWidth=16;route();
+      g.save();if(on){g.shadowColor='#83bfff';g.shadowBlur=10;}g.strokeStyle=on?'#83bfff':'#8a4b58';g.lineWidth=7;route();g.restore();
       can.parentElement.classList.toggle('on',on);
     });
   }
@@ -475,7 +476,7 @@
     const tools=panel.querySelector('.instruments');
     if(tools&&$('patientFigure')){
       tools.classList.add('solved');tools.querySelectorAll('button').forEach(b=>b.disabled=true);
-      tools.insertAdjacentHTML('beforeend','<div class="solve-stamp" role="status"><b>'+t('pzStabilised')+' ✓</b><span>+'+(run.lastReward||0)+' Khrome'+(lifeUp?' · '+t('pzLife'):'')+'</span></div>');
+      tools.insertAdjacentHTML('beforeend','<div class="solve-stamp" role="status"><b>'+t('pzStabilised')+'</b><span>+'+(run.lastReward||0)+' Khrome'+(lifeUp?' · '+t('pzLife'):'')+'</span></div>');
       const cap=panel.querySelector('.bedside .sev');if(cap){cap.className='sev stable';cap.textContent='∿ '+t('pzStable');}
       const frames=profile.reduced?[3]:[1,2,3];
       frames.forEach((f,i)=>recoveryTimers.push(setTimeout(()=>paintBedside(s.person,f),120+i*380)));
@@ -526,7 +527,8 @@
   const RUN_KEYS=[['W / ↑','cJump'],['S / ↓','cSlide'],['S S / ↓ ↓','cDrop'],['D / →','cDash'],['E','cAbility'],['Space','cInteract']];
   const PUZZLE_KEYS={pulse:[['Space','pkBeat'],['MOUSE','pkClick']],circuit:[['WASD / ARROWS','pkChooseTile'],['Space','pkRotate'],['MOUSE','pkClick']],
     vein:[['WASD / ARROWS','pkMove'],['Space','pkHoldDraw'],['MOUSE','pkDrag']],maze:[['WASD / ARROWS','pkSignal']],
-    blood:[['W S / ↑ ↓','pkValve'],['A D / ← →','pkFlow']],energy:[['WASD / ARROWS','pkModule'],['Space','pkTransfer']]};
+    blood:[['W S / ↑ ↓','pkValve'],['A D / ← →','pkFlow']],energy:[['WASD / ARROWS','pkModule'],['Space','pkTransfer']],
+    wave:[['W S / ↑ ↓','pkWaveSlider'],['A D / ← →','pkWaveAdjust'],['MOUSE','pkClick']]};
   function keyRows(rows){return '<dl class="keyrows">'+rows.map(([k,d])=>'<dt>'+caps(k)+'</dt><dd>'+t(d)+'</dd>').join('')+'</dl>';}
   function controlsCard(){
     return '<h3>'+t('controls')+'</h3>'+keyRows(RUN_KEYS)+'<div class="card-sub">'+t('cPuzzles')+'</div>'+keyRows([['WASD / ARROWS','cPuzzleMove'],['Space','cPuzzleOk']])+'<p class="card-note">'+t('cPuzzleNote')+'</p>';
@@ -603,7 +605,7 @@
   function abilityCards(){
     return '<div class="ability-row">'+C.ABILITIES.map((ab,i)=>{
         const st=C.stages[i],own=C.owns(profile,'ability',ab.id),eq=profile.ability===ab.id,open=C.abilityUnlocked(profile,ab.id),runs=Math.min(C.UNLOCK_RUNS,profile.stageRuns?.[ab.id]||0);
-        const note=own?(eq?'✓ '+t('abEquipped'):t('abEquip')):open?t('abBuyHint'):'🔒 '+t('abPlay')+' '+localName(st.title)+' '+runs+' / '+C.UNLOCK_RUNS;
+        const note=own?(eq?t('abEquipped'):t('abEquip')):open?t('abBuyHint'):'🔒 '+t('abPlay')+' '+localName(st.title)+' '+runs+' / '+C.UNLOCK_RUNS;
         return '<button class="ability-card'+(own?'':' locked')+'" data-act="'+(own?'equipAbility':'abilityShop')+'" data-id="'+ab.id+'" aria-pressed="'+eq+'" style="--ab:'+st.accent+'">'
           +'<img class="ab-icon" src="assets/ab-icon-'+ab.id+'.png" alt=""><b>'+t('ab_'+ab.id)+'</b><small>E · '+ab.cooldown+' s</small><em>'+note+'</em></button>';}).join('')+'</div>';
   }
@@ -628,7 +630,7 @@
       const end=board.pairs.findIndex(pair=>pair.includes(i));
       const pathIndex=board.paths.findIndex(path=>path.includes(i));
       const colour=end>=0?end:pathIndex;
-      el.style.setProperty('--vessel',['#ff989e','#8aefdf','#f5cd80','#c9a5ff'][colour]||'transparent');
+      el.style.setProperty('--vessel',['#ff898f','#80caff','#ffacd9','#b9a0ff'][colour]||'transparent');
       const path=board.paths[pathIndex]||[],at=path.indexOf(i);
       const directions=at<0?[]:[path[at-1],path[at+1]].filter(Number.isInteger).map(cell=>({1:'east','-1':'west',[n]:'south',[-n]:'north'})[cell-i]);
       const tail=at>0&&at===path.length-1&&!board.pairs[pathIndex].includes(i);
@@ -666,7 +668,7 @@
       const districtRows=C.stages.map(stage=>levelRow('mixDistrict',localName(stage.title))).join('');
       const musicRows=levelRow('mixLobby',t('mixLobby'))+districtRows+levelRow('mixDistrict',t('mixCare'));
       const effectRows=Object.keys(sound.effectGains).map(k=>levelRow(k,localName(BlueCueNames[k]))).join('');
-      const credits='<section aria-labelledby="musicCredits"><h3 id="musicCredits">'+t('musicCredits')+'</h3><p>'+t('districtCredit')+'</p><p>'+t('lobbyCredit')+'</p></section>';
+      const credits='<section aria-labelledby="musicCredits"><h3 id="musicCredits">'+t('musicCredits')+'</h3><p>'+t('scoreCredit')+'</p><p><a href="https://davidkbd.itch.io/code-injection-dark-techno-music-pack" target="_blank" rel="noopener">Code Injection Dark Techno Music Pack</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p></section>';
       const breakdown='<details class="sound-levels"'+(expanded?' open':'')+'><summary>'+t('mixBreakdown')+'</summary><p>'+t('mixHint')+'</p><h3>'+t('musicLevel')+'</h3><dl>'+musicRows+'</dl><h3>'+t('effectsLevel')+'</h3><dl>'+effectRows+'</dl></details>';
       panel.innerHTML=heading('settings','standby')+'<dl class="guide settings"><dt>'+t('language')+'</dt><dd><div class="actions">'+langBtn('en','English')+langBtn('ko','한국어')+'</div></dd><dt>'+t('soundLabel')+'</dt><dd><div class="actions"><button class="secondary" data-act="sound" aria-pressed="'+(!profile.muted)+'">'+t(profile.muted?'soundOn':'soundOff')+'</button></div></dd>'+volumeRow('musicVolume','musicLevel')+volumeRow('effectsVolume','effectsLevel')+'</dl>'+breakdown+credits; refreshMixReadouts();return;
     }
@@ -679,13 +681,13 @@
       const coin='<i class="coin-glyph" aria-hidden="true"></i>';
       const crew=marketCrew||profile.selected;
       const item=(kind,id,name,art)=>{const price=C.PRICES[kind][id],own=C.owns(profile,kind,id,crew),afford=profile.wallet>=price;
-        return '<article class="m-item '+(own?'owned':afford?'afford':'locked')+'">'+art+'<b>'+name+'</b>'+(own?'<span class="m-owned">✓ '+t(price?'mkOwned':'mkFree')+'</span>'
+        return '<article class="m-item '+(own?'owned':afford?'afford':'locked')+'">'+art+'<b>'+name+'</b>'+(own?'<span class="m-owned">'+t(price?'mkOwned':'mkFree')+'</span>'
           :'<button class="primary m-buy" data-act="buy" data-id="'+kind+':'+(kind==='skin'?crew+'.'+id:id)+'"'+(afford?'':' aria-disabled="true"')+'>'+coin+price.toLocaleString()+'</button>'+(afford?'':'<small class="m-need">'+(price-profile.wallet).toLocaleString()+' '+t('mkNeed')+'</small>'))+'</article>';};
       panel.innerHTML=heading('market','standby')+'<div class="m-balance">'+coin+'<b>'+profile.wallet.toLocaleString()+'</b><small>Khrome</small></div>'
         +'<div class="m-tabs" role="tablist">'+[['maps','mkMaps'],['skins','mkOutfits'],['abilities','mkAbilities']].map(([k,l])=>'<button role="tab" data-act="mtab" data-id="'+k+'" aria-selected="'+(marketTab===k)+'">'+t(l)+'</button>').join('')+'</div>'
         +(marketTab==='abilities'?'<p class="card-note">'+t('abIntro')+'</p><div class="m-grid maps">'+C.ABILITIES.map((a,i)=>{
             const st=C.stages[i],price=C.PRICES.ability[a.id],own=C.owns(profile,'ability',a.id),open=C.abilityUnlocked(profile,a.id),runs=Math.min(C.UNLOCK_RUNS,profile.stageRuns?.[a.id]||0),eq=profile.ability===a.id;
-            const state=own?(eq?'<span class="m-owned">✓ '+t('abEquipped')+'</span>':'<button class="secondary m-equip" data-act="equipAbility" data-id="'+a.id+'">'+t('abEquip')+'</button>')
+            const state=own?(eq?'<span class="m-owned">'+t('abEquipped')+'</span>':'<button class="secondary m-equip" data-act="equipAbility" data-id="'+a.id+'">'+t('abEquip')+'</button>')
               :!open?'<small class="m-need">🔒 '+t('abPlay')+' '+localName(st.title)+' '+runs+' / '+C.UNLOCK_RUNS+'</small>'
               :'<button class="primary m-buy" data-act="buy" data-id="ability:'+a.id+'"'+(profile.wallet>=price?'':' aria-disabled="true"')+'><i class="coin-glyph" aria-hidden="true"></i>'+price.toLocaleString()+'</button>';
             return '<article class="m-item '+(own?'owned':open?'afford':'locked')+'"><img class="m-abicon" src="assets/ab-icon-'+a.id+'.png" alt=""><b>'+t('ab_'+a.id)+'</b><small class="m-need">'+t('abDesc_'+a.id)+' · '+t('abCooldown')+' '+a.cooldown+' s</small>'+state+'</article>';}).join('')+'</div>'
@@ -878,6 +880,11 @@
     const menuDir={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[e.code];
     if(menuDir&&(page||!run||run.state==='lost')){e.preventDefault();spatialFocus(menuDir);return;}
     if(page==='paused'&&e.code==='KeyP'){resume();return;}
+    if(!page && run?.state==='doorMiss'){
+      if(['KeyP','Escape'].includes(e.code)){e.preventDefault();pause();}
+      if(e.code==='Space')e.preventDefault();
+      return;
+    }
     if(page||!run||run.state!=='running')return;
     if(e.code==='KeyD'||e.code==='ArrowRight'){e.preventDefault();if(!e.repeat)run.dash();}
     if(e.code==='KeyE'){e.preventDefault();if(!e.repeat)run.useAbility();}
@@ -887,7 +894,7 @@
     if(e.code==='Space'){e.preventDefault();run.interact();}
     if(['KeyP','Escape'].includes(e.code)){e.preventDefault();pause();}
   });
-  document.addEventListener('keyup',e=>{if(e.code==='Space'&&run?.state==='running'&&!page)e.preventDefault();
+  document.addEventListener('keyup',e=>{if(e.code==='Space'&&['running','doorMiss'].includes(run?.state)&&!page)e.preventDefault();
     if(e.code==='Space'&&(swallowSpace||(page==='puzzle'&&run?.puzzle?.kind==='vein'))){e.preventDefault();swallowSpace=false;veinHold=false;}held.delete(e.code);walking.delete(e.code);sprintButtons.delete(e.code);if(e.code==='KeyS'||e.code==='ArrowDown')run?.down(false);});
   function refreshMixReadouts(){
     for(const cell of panel.querySelectorAll('[data-mix]')){
@@ -906,7 +913,7 @@
     profile[key]=Number(e.target.value)/100;sound.settings();refreshMixReadouts();save();
   });
   panel.addEventListener('change',e=>{if(e.target.dataset.volume==='effectsVolume')sound.effect('beat');});
-  function suspend(){stopInput();if(run&&['running','puzzle'].includes(run.state))pause();}
+  function suspend(){stopInput();if(run&&['running','puzzle','doorMiss'].includes(run.state))pause();}
   window.addEventListener('blur',()=>{sound.background(true);suspend();});
   window.addEventListener('focus',()=>sound.background(document.hidden));
   document.addEventListener('visibilitychange',()=>{sound.background(document.hidden);if(document.hidden)suspend();});
@@ -918,6 +925,11 @@
     const buttons=pad.buttons.map(b=>b.pressed);
     const prev=lastButtons,edges=buttons.map((v,i)=>v&&!prev[i]);lastButtons=buttons;
     if(edges[9]&&run){if(page==='paused')resume();else if(!page||page==='puzzle')pause();return;}
+    if(!page&&run?.state==='doorMiss'){
+      if(!buttons[13]&&prev[13])run.down(false);
+      if(!buttons[0])held.delete('pad');
+      return;
+    }
     if(!page&&run?.state==='running'){
       const analog=pad.axes?.[0]||0, triggers=(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0);stick=buttons[14]?-1:buttons[15]?1:Math.abs(triggers)>.1?triggers:Math.abs(analog)>.22?analog:0;
       if(buttons[5])sprintButtons.add('pad');else sprintButtons.delete('pad');
@@ -1008,7 +1020,7 @@
     const elapsedFrame=Math.max(0,(now-(previous||now))/1000);
     const dt=Math.min(.05,elapsedFrame);previous=now;pollPad();posterFx(dt);
     if(run){
-      if(['running','puzzle','intro','warp','bomb'].includes(run.state)){
+      if(['running','puzzle','intro','warp','bomb','doorMiss'].includes(run.state)){
         run.move(0);
         if(run.state==='running'&&chapterTime>0){chapterTime-=dt;if(chapterTime<=0)$('chapter').hidden=true;}
         const travelling=run.state==='running';run.update(elapsedFrame,held.size>0);tutorialTick(Math.min(.05,elapsedFrame));if(travelling)elapsed+=dt;messageTime=Math.max(0,messageTime-dt);

@@ -4,18 +4,15 @@ Run `node server.cjs`, open `http://127.0.0.1:4173`, and click Start to hear the
 
 ## Score
 
-District music by Koichi Morita (魔王魂 / MaouDamashii). Each stage loops the supplied MP3 from `assets/audio/`.
+Music by **DavidKBD** from *Code Injection Dark Techno Music Pack*. Naitsel named the tracks. The game uses the composer’s free loop editions, converted from Ogg Vorbis to MP3. The artist licenses the recordings for reuse, including commercial games, with attribution. [Original game loops](https://davidkbd.itch.io/code-injection-dark-techno-music-pack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-| Stage | Track | Game file |
+| Scene | Track | Game file |
 | --- | --- | --- |
-| 1 · Rainline 07 | [Fantasy 15 · 駆け抜ける戦場の嵐](https://maou.audio/bgm_fantasy15/) | `maou-fantasy15.mp3` |
-| 2 · Kitsune Express | [Fantasy 11 · bravery heart](https://maou.audio/bgm_fantasy11/) | `maou-fantasy11.mp3` |
-| 3 · Jade Spillway | [Fantasy 03 · 戦いのアーチ](https://maou.audio/bgm_fantasy03/) | `maou-fantasy03.mp3` |
-| 4 · Solstice Arena | [Fantasy 12 · 戦術的構想](https://maou.audio/bgm_fantasy12/) | `maou-fantasy12.mp3` |
-
-MaouDamashii permits this music in free and commercial games. Attribution is optional. The suggested credit is **音楽：魔王魂**. Redistributing a track as a standalone music asset is prohibited. [Official usage terms](https://maou.audio/rule/)
-
-The lobby loops *Carry the Dawn — Vigil* (`music-menu.mp3`), an original CODE BLUE composition using recordings by Sam Gossner and Simon Dalzell from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e), released under [CC0](https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE).
+| Lobby | Ghost Steps | `code-injection-ghost-steps.mp3` |
+| Rainline 07 | Underbeat | `code-injection-underbeat.mp3` |
+| Kitsune Express | Behind the Darkness | `code-injection-behind-the-darkness.mp3` |
+| Jade Spillway | Into the Code Abyss | `code-injection-into-the-code-abyss.mp3` |
+| Solstice Arena | Electric Inferno | `code-injection-electric-inferno.mp3` |
 
 District music continues at the running volume through treatment instructions, puzzles and results. Boost slightly accelerates the track. Pausing holds its position. The score stops at game over and switches back to the menu theme on return to base.
 
