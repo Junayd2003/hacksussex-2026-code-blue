@@ -29,7 +29,7 @@
       this.dustIndex=0;
       this.fill();
     }
-    fill() {
+    fill(overclock=false) {
       if(this.manual)return; // the tutorial places its own content
       const recipe=stages[this.stage].plan;
       while(this.nextX<this.scroll+1060) {
@@ -55,7 +55,7 @@
         if(type==='press') {h.y=FLOOR-107;h.h=90;}
         if(!held&&!this.inClearZone(h.x,h.x+h.w))this.hazards.push(h);
         // A low barrier under the upper route asks for a hop on the street.
-        if(!held && type!=='cable' && R()<.5 && !this.inClearZone(x+lw-15,x+lw+18))this.hazards.push({type:'cable',x:x+lw-15,y:FLOOR-30,w:33,h:30,hit:false});
+        if(!held && type!=='cable' && R()<.5 && !overclock && !this.inClearZone(x+lw-15,x+lw+18))this.hazards.push({type:'cable',x:x+lw-15,y:FLOOR-30,w:33,h:30,hit:false,secondary:true});
         // Street lines invite a steady run. Raised arcs lead onto the upper route.
         const arched=R()<.34,lineCoins=4+Math.floor(R()*3);
         for(let k=0;k<lineCoins;k++){
@@ -63,7 +63,8 @@
           this.addCoin(x+k*37,FLOOR-29-arc);
         }
         if(!held)for(let k=0;k<3;k++)this.pickups.push({kind:'coin',x:topX+20+k*38,y:FLOOR-high-25});
-        this.nextX+=lw+hw+100+Math.floor(R()*56);
+        const spacing=lw+hw+100+Math.floor(R()*56);
+        this.nextX+=overclock?Math.round(spacing*1.2):spacing;
       }
     }
     spark(x,y,color,count=10) {
@@ -84,10 +85,14 @@
       if(this.hazards.some(h=>x>h.x-12&&x<h.x+h.w+12&&y>h.y-12&&y<h.y+h.h+12))return false;
       this.pickups.push({kind:'coin',x,y});return true;
     }
+    addBonusCoin(x) {
+      if(this.pickups.some(p=>p.kind==='coin'&&!p.taken&&Math.abs(p.x-x)<30))return;
+      this.addCoin(x,FLOOR-44);
+    }
     // Spaces kept free of new obstacles (door buffers, patients, boosts), set by the run every frame in screen x.
     inClearZone(a,b) { return (this.zones||[]).some(([z0,z1])=>b>z0&&a<z1); }
     railTravel(p,time,dt) {return 34*(Math.sin((time+dt)*1.55+p.phase)-Math.sin(time*1.55+p.phase));}
-    move(travel,dt) {
+    move(travel,dt,overclock=false) {
       const previous=this.clock;
       this.clock+=dt;
       this.scroll+=travel;
@@ -104,7 +109,7 @@
       this.hazards=this.hazards.filter(h=>h.x+h.w>-100&&!(h.type==='traffic'&&h.x>1250));
       this.effects=this.effects.filter(e=>e.ttl>0);
       for(const e of this.effects){const dust=e.kind==='dust';e.x+=e.vx*dt-travel*(dust?.78:.22);e.y+=e.vy*dt;e.vy+=(dust?45:135)*dt;e.ttl-=dt;}
-      this.fill();
+      this.fill(overclock);
     }
     threats(run,dt,atPatient) {
       const p=run.player;
@@ -116,9 +121,9 @@
         if(h.type==='traffic'){
           h.x+=360*dt;
         }
-        if(h.type==='press')h.y=FLOOR-140+53*Math.sin(run.time*2.4+h.phase);
-        if(h.type==='gate')h.open=(run.time+h.phase)%2.7<.8;
-        if(h.type==='drone')h.y=FLOOR-192+18*Math.sin(run.time*2.8+h.phase);
+        if(h.type==='press')h.y=FLOOR-140+53*Math.sin(this.clock*2.4+h.phase);
+        if(h.type==='gate')h.open=(this.clock+h.phase)%2.7<.8;
+        if(h.type==='drone')h.y=FLOOR-192+18*Math.sin(this.clock*2.8+h.phase);
         if(h.mode==='idle' && !atPatient && h.x-p.x<run.sight && h.x-p.x>135){
           h.mode='warn';h.clock=.95;h.aimY=p.y-25;run.notify('warning');
         }

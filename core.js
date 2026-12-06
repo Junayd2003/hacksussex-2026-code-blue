@@ -294,6 +294,8 @@
       this.sprinting = false;
       this.boost = 0;
       this.boostCoinClock = 0;
+      this.timeSlow = 0;
+      this.overclockCoinGap = 0;
       this.boostCoinN = 0;
       this.nextBoostAt = 15 + this.random()*5;
       this.finish = Infinity;
@@ -442,7 +444,11 @@
       const def=ABILITIES.find(a=>a.id===this.profile.ability);
       if(!def||this.state!=='running'||this.abilityCooldown>0||this.stun>0||this.abilitiesLocked)return false;
       this.abilityCooldown=def.cooldown;this.notify('ability');
-      if(def.id==='rainline')this.timeSlow=5;
+      if(def.id==='rainline'){
+        this.timeSlow=5;this.overclockCoinGap=0;
+        // Buffered secondary barriers fade to their spent state without moving under the player.
+        for(const h of this.course.hazards)if(h.secondary && h.x>this.player.x)h.hit=true;
+      }
       else if(def.id==='kitsune')this.guard=5;
       else if(def.id==='jade'){this.state='warp';this.warp={t:0,skipped:false};if(this.sliding>0)this.endSlide();}
       else if(def.id==='solstice'){this.state='bomb';this.bomb={t:0,blown:false};}
@@ -779,13 +785,14 @@
       if(this.state!=='running') return;
       const p=this.player;
       this.cooldown=Math.max(0,this.cooldown-realDt);this.abilityCooldown=Math.max(0,(this.abilityCooldown||0)-realDt);
-      this.timeSlow=Math.max(0,(this.timeSlow||0)-realDt);this.guard=Math.max(0,(this.guard||0)-realDt);this.parry=Math.max(0,(this.parry||0)-realDt);
+      const overclock=this.timeSlow>0;
+      this.timeSlow=Math.max(0,this.timeSlow-realDt);this.guard=Math.max(0,(this.guard||0)-realDt);this.parry=Math.max(0,(this.parry||0)-realDt);
       this.course.hold=Math.max(0,(this.course.hold||0)-realDt);if(this.netRun){this.netRun.left-=realDt;if(this.netRun.left<=0)this.endNetRun();}this.hurtFlash=Math.max(0,this.hurtFlash-realDt);this.heartBreak=Math.max(0,this.heartBreak-realDt); this.dashTime=Math.max(0,this.dashTime-dt);
       this.stun=Math.max(0,this.stun-dt);
       this.time+=dt;
       this.boost=Math.max(0,this.boost-dt);
       // While boosted: extra coins in one street-level line; skip any spot that already has a coin nearby (never stacked).
-      if(this.boost>0){this.boostCoinClock-=dt;if(this.boostCoinClock<=0){this.boostCoinClock=.12;const cx=W+20;if(!this.course.pickups.some(c=>c.kind==='coin'&&!c.taken&&Math.abs(c.x-cx)<30))this.course.addCoin(cx,FLOOR-29);}}
+      if(this.boost>0){this.boostCoinClock-=dt;if(this.boostCoinClock<=0){this.boostCoinClock=.12;this.course.addBonusCoin(W+20);}}
       // One boost every 15-20 s of running, on the street ahead; skipped while boosted or if one is already waiting.
       if(this.time>=this.nextBoostAt){const bx=W+40,spot=!this.course.hazards.some(h=>h.x<bx+60&&h.x+h.w>bx-60)&&!(this.patient&&Math.abs(this.patient.x-bx)<90);
         const can=this.powerupsAllowed&&this.boost<=0&&!this.course.pickups.some(b=>b.kind==='boost'&&!b.taken);
@@ -802,16 +809,23 @@
       this.velocity=this.boost>0?2*this.cruise:this.dashTime>0?Math.max(520,this.cruise):this.stun>0?this.cruise*.5:this.cruise;
       if(this.netRun)this.velocity*=this.netRun.speed;
       if(this.sliding>0){this.sliding+=dt;if(this.sliding>=3||!p.grounded)this.endSlide();else this.velocity*=1-.55*Math.min(1,this.sliding/1.2);}
-      const ride=p.grounded&&p.support?.rail?this.course.railTravel(p.support,this.course.clock,dt):0;
-      // Overclock: the world runs at a third of the speed while the runner keeps normal time.
-      const wdt=this.timeSlow>0?dt*.35:dt;
-      const travel=Math.min(this.velocity*wdt+ride,(this.finish-this.distance)/METRES_PER_PIXEL);
+      // Overclock slows independent motion. The road still passes at the runner's actual pace.
+      const wdt=overclock?dt*.35:dt;
+      const ride=p.grounded&&p.support?.rail?this.course.railTravel(p.support,this.course.clock,wdt):0;
+      const travel=Math.min(this.velocity*dt+ride,(this.finish-this.distance)/METRES_PER_PIXEL);
       this.stride+=travel;
       // Leg cadence: a quick base rhythm plus a speed-linked part, so feet look fast even at low speed (rad/s, capped).
       this.legPhase+=dt*Math.min(70,18+.06*this.velocity);
       const supportY=p.support?.y;
       this.course.zones=this.clearZones();
-      this.course.move(travel,wdt);this.stepDebris(realDt,travel);
+      this.course.move(travel,wdt,overclock);this.stepDebris(realDt,travel);
+      if(overclock){
+        this.overclockCoinGap-=travel;
+        if(this.overclockCoinGap<=0){
+          this.course.addBonusCoin(p.x+180+this.overclockCoinGap);
+          this.overclockCoinGap+=52;
+        }
+      }
       this.updateSlideAnim(travel,dt);
       if(p.grounded && p.support && !p.support.off){
         p.y+=p.support.y-supportY;

@@ -402,11 +402,46 @@ test('special abilities: unlock after 5 runs in their district, buy, equip one, 
   tick(r,25.1);r.guard=0;r.boost=1;assert.equal(r.useAbility(),false,'locked during a boost');r.boost=0;assert.ok(r.useAbility(),'ready again');
   const q=C.sanitize(JSON.parse(JSON.stringify(p)));assert.equal(q.ability,'kitsune');assert.ok(C.owns(q,'ability','kitsune'));assert.equal(q.stageRuns.kitsune,5,'run count saved');
 });
-test('ability effects: Overclock slows the world, Ronin Guard blocks, Singularity skips 350 m, Scrap Bomb clears and holds spawns',()=>{
+test('Overclock keeps normal distance and jumps, slows threats and gives collectible extra coins',()=>{
+  const normal=road(),fast=road();
+  fast.course.hazards.push({type:'cable',x:fast.player.x+80,y:C.FLOOR-30,w:33,h:30,hit:false,secondary:true});
+  fast.profile.ability='rainline';assert.ok(fast.useAbility());
+  assert.equal(fast.course.hazards[0].hit,true,'a queued secondary barrier becomes passable');
+  for(const r of [normal,fast]){
+    r.course.shots.push({x:700,y:70,vx:100,vy:0,ttl:10});
+    r.jump();tick(r,.25,true);
+  }
+  near(fast.player.y,normal.player.y,.001,'jump height');
+  near(fast.distance,normal.distance,.001,'distance');
+  near(fast.course.shots[0].x+fast.course.scroll-700,25*.35,.01,'projectile movement relative to street');
+  fast.pause();const left=fast.timeSlow;tick(fast,1);assert.equal(fast.timeSlow,left);fast.resume();
+  for(const r of [normal,fast])tick(r,4.75);
+  near(fast.distance,normal.distance,.001,'five seconds of travel');
+  near(fast.course.clock,normal.course.clock*.35,.001,'world motion');
+  assert.ok(fast.coins>=20 && normal.coins===0,'extra coins can be picked up during the ability');
+  tick(fast,.02);assert.equal(fast.timeSlow,0);
+  const clock=fast.course.clock;tick(fast,1);near(fast.course.clock-clock,1,.001,'normal world speed returns');
+  tick(fast,1);assert.equal(fast.course.pickups.length,0,'bonus coin line has ended');
+});
+test('Overclock spaces new obstacle groups 20% farther apart and omits secondary cables',()=>{
+  let normalCount=0,activeCount=0;
+  for(let seed=1;seed<=32;seed++){
+    const stage=seed%4;
+    const chunks=[false,true].map(active=>{
+      const c=new Course(stage,C.seeded(seed*71)),start=c.nextX,count=c.hazards.length;
+      c.scroll=start-1059;c.fill(active);
+      return {spacing:c.nextX-start,count:c.hazards.length-count};
+    });
+    const [normal,active]=chunks;
+    assert.equal(active.spacing,Math.round(normal.spacing*1.2));
+    assert.equal(active.count,1);
+    normalCount+=normal.count;activeCount+=active.count;
+  }
+  assert.ok(activeCount<normalCount,'fewer hazards across the same set of patterns');
+});
+test('Ronin Guard blocks, Singularity skips 350 m, Scrap Bomb clears and holds spawns',()=>{
   const own=id=>{const p=C.freshProfile();p.owned.ability=[id];p.ability=id;return p;};
-  // Overclock
-  let r=road();r.profile=own('rainline');let s0=r.course.scroll;r.update(.05);const normal=r.course.scroll-s0;
-  r=road();r.profile=own('rainline');r.useAbility();s0=r.course.scroll;r.update(.05);near(r.course.scroll-s0,normal*.35,.5,'world at a third of the speed');
+  let r;
   // Ronin Guard
   r=road();r.profile=own('kitsune');r.useAbility();const lives=r.lives;r.impact(false);assert.equal(r.lives,lives,'blocked');assert.ok(r.parry>0,'slash shown');
   // Singularity Jump

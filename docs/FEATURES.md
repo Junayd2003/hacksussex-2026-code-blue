@@ -39,7 +39,7 @@ A shift starts with three hearts. An unprotected collision costs one heart, slow
 
 Lobby cards, dropdowns, market tabs, crew and outfit selectors, loadout controls, settings, pause actions and treatment controls share the title’s glass finish. Idle controls have a dim rim with a narrow reflection. Hover, keyboard focus and the active tab or puzzle control light the rim blue. Keyboard focus has an additional outline. Equipped items, purchases and stabilised targets use a small green pixel tick beside their status. District and ability accents identify the item, while pink and red signal danger or a failed action.
 
-Pulse Match uses a blue timing band with dashed edges. Power Reroute lights connected conductors blue. Blood Flow pairs the selected valve with its organ and pipe. Energy Balance marks matched targets with a tick, and Vein Connect keeps distinct colours and symbols for each pair. The same controls and cues appear in English and Korean.
+Green identifies correct treatment values and paths. Pulse Match has a dashed green timing band, Power Reroute lights connected conductors green, and Neural Maze marks the destination with a green check. Blood Flow pairs the selected valve with its organ and pipe. Energy Balance fills a battery green when it reaches its target, and Vein Connect keeps distinct colours and symbols for each pair. The same controls and cues appear in English and Korean.
 
 ## Blue and Red Net
 
@@ -62,10 +62,12 @@ Starting five regular runs in a district makes its ability available to buy for 
 
 | Ability | Effect | Cooldown | Recovery cue |
 |---|---|---:|---|
-| Overclock | Slows the world for five seconds while the runner responds at full speed | 25 s | Blue |
+| Overclock | For five seconds, maintain running speed while threats slow, obstacle groups spread out and extra street coins appear | 25 s | Blue |
 | Ronin Guard | A katana parries incoming impacts for five seconds | 25 s | Pink |
 | Singularity Jump | Travels 350 m through a portal and grants one second of protection on exit | 30 s | Violet |
 | Scrap Bomb | Shatters platforms and obstacles, clears shots and holds new obstacles and platforms for five seconds | 45 s | Red |
+
+Overclock keeps your normal distance, stride, jumps and dash. Weather, moving hazards, turret warnings, projectiles and moving platforms run at 35% speed. Secondary barriers already ahead dim and become passable as soon as Overclock starts. Newly generated obstacle groups start 20% farther apart and omit that extra street barrier. Extra coins appear along the street about 180 pixels ahead, with one placement opportunity every 52 pixels travelled. A spot is skipped if a coin is already close or a hazard occupies it. You can collect them during the five-second effect. Opening the pause menu or treating a patient holds the ability timer.
 
 The top-left pause circle sits beside a stats panel showing Khrome, hearts, rescues and speed. Dash and special ability have separate round buttons outside the panel. A shade shows remaining cooldown, and world effects visibly lock both controls. The special control appears when an ability is equipped. A coloured ring and **Ability ready** label mark the first usable moment after each recharge. Dash has its own **Dash ready** cue. Reduced motion keeps the label and steady ready state.
 
@@ -79,7 +81,7 @@ Street, rooftop and incident patients share seven treatments. In each round, the
 
 | Treatment | What the player does | Base time |
 |---|---|---:|
-| Pulse Match | Hit Space or the beat button in the blue zone three times. Light patients allow progress across misses as the zone narrows. Critical patients need three consecutive hits. | 12 s |
+| Pulse Match | Hit Space or the beat button in the green zone three times. Light patients allow progress across misses as the zone narrows. Critical patients need three consecutive hits. | 12 s |
 | Power Reroute | Rotate tiles to complete a powered path on a 4×4 board. | 15 s |
 | Vein Connect | Draw paths between matching endpoints and cover the board without crossing. Drag or hold Space and steer. Light boards are 5×5 with three vessels. Critical boards are 6×6 with four. | 15 s light, 22 s critical |
 | Neural Maze | Steer the signal through open cells to the exit. Hitting a wall costs a second. | 8 s |

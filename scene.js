@@ -300,7 +300,7 @@ window.BlueScene = (() => {
   }
   function paint(can,run,profile,t,hold,label){
     const g=can.getContext('2d');const width=can.width;const theme=C.stages[run.stageIndex];
-    g.imageSmoothingEnabled=false;panorama(g,width,run,profile,t);
+    g.imageSmoothingEnabled=false;panorama(g,width,run,profile,run.course.clock);
     if(run.netRun)netStreaks(g,run,profile.reduced);
     const camera=width<700?85:0;g.save();g.translate(-camera,0);
     for(const platform of run.course.platforms)deck(g,platform,theme,run.stageIndex);

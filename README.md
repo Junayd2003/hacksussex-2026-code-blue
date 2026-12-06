@@ -31,7 +31,7 @@ A net door temporarily changes the run. Blue gives **×1.5 Khrome** and **25% mo
 
 ![The runner entering Blue Net with its Khrome multiplier and speed bonus visible](docs/images/blue-net.jpg)
 
-Reach a patient at their height to start treatment. The road stops while you solve a timed puzzle. Each round includes seven different treatments. Match three beats in the blue zone in Pulse Match, or tune a waveform in Neural Signal Repair. A successful rescue earns Khrome to spend on districts, outfits, and special abilities.
+Reach a patient at their height to start treatment. The road stops while you solve a timed puzzle. Each round includes seven different treatments. Match three beats in the green zone in Pulse Match, or tune a waveform in Neural Signal Repair. A successful rescue earns Khrome to spend on districts, outfits, and special abilities.
 
 ![Pulse Match showing a patient, ECG trace, timing zone and Match Beat button](docs/images/triage.jpg)
 

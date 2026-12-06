@@ -406,8 +406,8 @@
       const g=can.getContext('2d'),mask=q.tiles[i],on=power.has(i);g.clearRect(0,0,60,60);g.lineCap='round';
       const ends=[[1,30,0],[2,60,30],[4,30,60],[8,0,30]].filter(([port])=>mask&port);
       const route=()=>{g.beginPath();if(ends.length===2&&ends[0][1]!==60-ends[1][1]&&ends[0][2]!==60-ends[1][2]){g.moveTo(ends[0][1],ends[0][2]);g.quadraticCurveTo(30,30,ends[1][1],ends[1][2]);}else for(const [,x,y] of ends){g.moveTo(30,30);g.lineTo(x,y);}g.stroke();};
-      g.strokeStyle=on?'#213450':'#2a1d26';g.lineWidth=16;route();
-      g.save();if(on){g.shadowColor='#83bfff';g.shadowBlur=10;}g.strokeStyle=on?'#83bfff':'#8a4b58';g.lineWidth=7;route();g.restore();
+      g.strokeStyle=on?'#203d30':'#2a1d26';g.lineWidth=16;route();
+      g.save();if(on){g.shadowColor='#89e8aa';g.shadowBlur=8;}g.strokeStyle=on?'#89e8aa':'#8a4b58';g.lineWidth=7;route();g.restore();
       can.parentElement.classList.toggle('on',on);
     });
   }

@@ -220,17 +220,17 @@ dialog::after{content:'';position:absolute;inset:0;pointer-events:none;backgroun
 .bpm-tabs span.on{background:var(--glass-face);border-color:var(--focus-blue);color:#dff1ff;box-shadow:var(--glass-lit)}
 .bpm-tabs small{font:11px var(--mono);letter-spacing:.08em;color:#9fe6f5}
 .monitor{border-radius:6px;border:1px solid #2e3a4c;background:repeating-linear-gradient(to right,transparent 0 27px,#83bfff12 27px 28px),repeating-linear-gradient(to bottom,#0e141f 0 27px,#83bfff12 27px 28px)}
-.zone{background:#83bfff22;border-inline:2px dashed #83bfff}
+.zone{background:#89e8aa24;border-inline:2px dashed var(--success-green)}
 .needle{width:2px;background:#f1f6ff;box-shadow:0 0 8px #fff}
 .needle b{position:absolute;left:50%;top:54%;width:11px;height:11px;border-radius:50%;background:#7fe6ff;box-shadow:0 0 10px #7fe6ff;transform:translate(-50%,-50%)}
 .beat-row .primary{background:#9fe6f5;border-color:#dff8ff;color:#0d1520}
 /* Power reroute */
 .pipes{gap:7px!important}
 .pipe{border-radius:7px;background:#1a2230;border:1px solid #3a4658;box-shadow:inset 0 0 0 1px #ffffff08;transition:box-shadow .15s}
-.pipe.on{border-color:#83bfff66}
+.pipe.on{border-color:#89e8aa66}
 .pipe:first-child{background:radial-gradient(circle,#7fe6ff44,#1a2a36 70%);border-color:#7fe6ff;box-shadow:0 0 14px #7fe6ff55}
 .pipe:last-child{border-color:#83bfff88}
-.pipe:last-child.on{background:#233b65;border-color:#83bfff;box-shadow:0 0 16px #83bfff88}
+.pipe:last-child.on{background:#173629;border-color:var(--success-green);box-shadow:0 0 12px #89e8aa55}
 .endpoint{display:flex}.endpoint.end{justify-content:flex-end}
 .chip{font:700 10px var(--display);letter-spacing:.14em;text-transform:uppercase;padding:4px 8px;border-radius:4px}
 .chip.in{color:#7fe6ff;border:1px solid #7fe6ff66;text-shadow:0 0 8px #7fe6ff}
@@ -245,7 +245,7 @@ dialog::after{content:'';position:absolute;inset:0;pointer-events:none;backgroun
 .flow-pipes .bar{left:calc(16.67% - 3px);right:calc(16.67% - 3px);top:13px;height:6px}
 .flow-pipes .drop{top:13px;bottom:0;width:6px}
 .flow-pipes .drop[data-p="0"]{left:calc(16.67% - 3px)}.flow-pipes .drop[data-p="1"]{left:calc(50% - 3px)}.flow-pipes .drop[data-p="2"]{left:calc(83.33% - 3px)}
-.flow-pipes .drop.ok{background:#83bfff;box-shadow:0 0 0 3px #162642,0 0 10px #83bfff88}
+.flow-pipes .drop.ok{background:var(--success-green);box-shadow:0 0 0 3px #1c3027,0 0 8px #89e8aa55}
 .valve-dot{position:absolute;left:50%;top:58%;width:22px;height:22px;border-radius:50%;transform:translate(-50%,-50%);background:#3a4458;border:2px solid #8f9bb3}
 .valve-dot::after{content:'';position:absolute;left:4px;right:4px;top:8px;height:3px;background:#dfe6f5}
 .organs{grid-template-columns:repeat(3,1fr);gap:10px}
@@ -695,11 +695,11 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
 .tutorial.done{border-color:var(--signal);box-shadow:0 0 28px #83bfff66}
 .tut-nice{display:block;margin-top:6px;font:900 14px var(--display);letter-spacing:.16em;color:var(--signal);text-shadow:0 0 10px #83bfff}
 .tut-done{font:900 clamp(16px,1.6vw,22px) var(--display);letter-spacing:.1em;color:var(--signal);text-shadow:0 0 12px #83bfff}
-/* Blood Flow: correct pipes light up blue with subtle liquid flowing; when solved the whole network flows */
-.flow-pipes .drop.ok,.flow-pipes.solved .trunk,.flow-pipes.solved .drop{background-color:#83bfff;
+/* Blood Flow: correct pipes light up green with subtle liquid flowing; when solved the whole network flows */
+.flow-pipes .drop.ok,.flow-pipes.solved .trunk,.flow-pipes.solved .drop{background-color:var(--success-green);
   background-image:repeating-linear-gradient(180deg,#ffffff00 0 6px,#f0f7ff6b 6px 9px,#ffffff00 9px 12px);background-size:100% 12px;animation:flowDown .7s linear infinite}
-.flow-pipes.solved .trunk{box-shadow:0 0 0 3px #162642,0 0 10px #83bfff88}
-.flow-pipes.solved .bar{background:#83bfff;box-shadow:0 0 0 3px #162642,0 0 10px #83bfff88;overflow:hidden}
+.flow-pipes.solved .trunk{box-shadow:0 0 0 3px #1c3027,0 0 8px #89e8aa55}
+.flow-pipes.solved .bar{background:var(--success-green);box-shadow:0 0 0 3px #1c3027,0 0 8px #89e8aa55;overflow:hidden}
 .flow-pipes.solved .bar::before,.flow-pipes.solved .bar::after{content:'';position:absolute;top:0;bottom:0;width:50%;
   background-image:repeating-linear-gradient(90deg,#ffffff00 0 6px,#f0f7ff6b 6px 9px,#ffffff00 9px 12px);background-size:12px 100%}
 .flow-pipes.solved .bar::before{left:0;animation:flowLeft .7s linear infinite}
@@ -968,7 +968,7 @@ dialog[data-page=abilities] .ability-row{margin-top:12px}
   --glass-edge:#46546b;
   --glass-idle:inset 0 1px 0 #e0edff38,inset 1px 0 0 #b7daff13,inset 0 -2px 0 #060b15,0 1px 3px #05091488;
   --glass-lit:inset 0 1px 0 #eff8ffbf,inset 0 -2px 0 #244977,0 0 0 1px #398ced,0 0 13px #409cff60;
-  --tick-green:#89e8aa;
+  --success-green:#89e8aa;
 }
 :is(#poster,#dialog,#play,header,.statusbar) :is(button,summary):not(.run-control,.pipe,.sig,.module,.veins button,.valve-row,.wave-row){
   border-color:var(--glass-edge);
@@ -1012,11 +1012,11 @@ dialog[data-page=abilities] .ability-row{margin-top:12px}
 #dialog a{color:var(--focus-blue)}
 #dialog .module.ok,#dialog .organ.ok{border-color:var(--glass-edge);box-shadow:var(--glass-idle)}
 #dialog .module.src,#dialog .organ.sel{border-color:var(--focus-blue);box-shadow:var(--glass-lit)}
-#dialog .module.ok .cell i,.wave-row.ok .meter i{background:#92b4ec;box-shadow:none}
+#dialog .module.ok .cell i,.wave-row.ok .meter i{background:var(--success-green);box-shadow:none}
 #dialog .module.ok em,.valve-row.ok em,.organ.ok .organ-target{color:#d8e6f9;text-shadow:none}
 .valve-row.sel{background:#162943!important}
-#dialog .maze i.exit{border-color:#bc9cf7;background:#332949;box-shadow:inset 0 1px 0 #dfcfff44}
-#dialog .maze i.exit::after{content:'◆';color:#e1d0ff}
+#dialog .maze i.exit{border-color:var(--success-green);background:#19382c;box-shadow:inset 0 1px 0 #c4ffdd44}
+#dialog .maze i.exit::after{content:'✓';color:#dcffe8}
 .instruments.solved::after{background:#978aff}
 .solve-stamp{background:#141b30ed;border-color:#9abfff;box-shadow:0 0 18px #6093e955}
 .solve-stamp b{color:#eff5ff;text-shadow:none}
@@ -1025,7 +1025,7 @@ dialog[data-page=abilities] .ability-row{margin-top:12px}
 .module.ok em::before,.organ.ok .organ-target::before,.wave-row.ok b::before,
 .solve-stamp b::before,.tut-done::before,.tut-nice::before{
   content:'';display:inline-block;width:12px;height:10px;margin-inline-end:5px;vertical-align:baseline;
-  background:var(--tick-green);
+  background:var(--success-green);
   clip-path:polygon(0 40%,16.67% 40%,16.67% 60%,33.33% 60%,33.33% 40%,50% 40%,50% 20%,66.67% 20%,66.67% 0,100% 0,100% 40%,83.33% 40%,83.33% 60%,66.67% 60%,66.67% 80%,50% 80%,50% 100%,16.67% 100%,16.67% 80%,0 80%);
 }
 .outfit-wheel button{position:relative}

@@ -168,6 +168,13 @@ async function main() {
     await until(run + '.cooldown > 0');
     await click('#abilitySlot');
     await until(run + '.abilityCooldown > 0');
+    assert.ok(await evaluate(run+'.timeSlow>0'),'Rainline Overclock activated');
+    const pace=await evaluate(`new Promise(resolve=>{
+      const r=${run}, distance=r.distance, world=r.course.clock, time=r.time;
+      setTimeout(()=>resolve({metres:r.distance-distance,seconds:r.time-time,world:r.course.clock-world,cruiseMps:r.cruise*NeonCore.METRES_PER_PIXEL}),240);
+    })`);
+    assert.ok(pace.seconds>0 && pace.metres>=pace.cruiseMps*pace.seconds*.95,'full running distance while the world slows');
+    assert.ok(Math.abs(pace.world/pace.seconds-.35)<.01,'slowed world clock');
     for (const [kind, multiplier, speed] of [['blue',1.5,25],['red',3,50]]) {
       await evaluate(`${run}.door={kind:"${kind}",x:${run}.player.x+68}`);
       await until(`${run}.doorPrompt && ${run}.nearDoor`,2,16);
@@ -305,6 +312,7 @@ async function main() {
     await until('scoreMusic.currentSrc.endsWith("/code-injection-underbeat.mp3") && scoreMusic.currentTime > 0');
     assert.equal(await evaluate(run + '.moveAxis'), 0);
     await enterTriage('pulse');
+    assert.equal(await evaluate('getComputedStyle(pulseZone).borderLeftColor'),'rgb(137, 232, 170)');
     await shot('pulse-en');
     await down('KeyP', 'p');
     assert.equal(await state(), 'paused');
