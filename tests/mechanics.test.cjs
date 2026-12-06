@@ -241,3 +241,21 @@ test('wrong puzzle inputs are signalled: maze wall, energy source too low, blood
   r.spawnPatient(r.player.x,false,'energy');r.interact();const e=r.puzzle.energy;e.cur=[0,40,40,40];e.src=-1;r.input(0);assert.ok(seen.includes('wrong'),'energy');
   seen.length=0;const b=road();b.notify=k=>seen.push(k);b.spawnPatient(b.player.x,false,'blood');b.interact();b.puzzle.blood.cur[0]=0;b.input(0);assert.ok(seen.includes('wrong'),'blood at 0%');
 });
+test('spawn intro: world frozen while the helicarrier flies in and the runner hops out, then the run starts',()=>{
+  const r=road();r.beginIntro();assert.equal(r.state,'intro');const scroll=r.course.scroll;
+  assert.ok(r.intro.heli.x<0,'helicarrier starts off the left edge');assert.equal(r.intro.visible,false,'runner hidden inside');
+  r.jump();r.update(.5);assert.equal(r.course.scroll,scroll,'world frozen');assert.ok(r.player.vy<=0||r.state==='intro');
+  for(let i=0;i<70&&r.state==='intro';i++)r.update(1/30);
+  assert.equal(r.state,'running');assert.equal(r.player.y,C.FLOOR);assert.ok(r.heliLeave,'helicarrier departs');
+  tick(r,1.5);assert.equal(r.heliLeave,null,'gone after about a second');assert.ok(r.course.scroll>scroll,'world moving');
+});
+test('a failed try or wrong input in a puzzle costs 0.5 s of treatment time',()=>{
+  const r=road();r.spawnPatient(r.player.x,false,'pulse');r.interact();const q=r.puzzle,left=q.left;
+  q.elapsed=(Math.floor(q.elapsed/q.period)+1+.1)*q.period;r.input(0);near(q.left,left-.5,1e-9,'missed beat');
+  const m=road();m.spawnPatient(m.player.x,false,'energy');m.interact();const e=m.puzzle.energy,l2=m.puzzle.left;e.cur=[0,40,40,40];e.src=-1;m.input(0);near(m.puzzle.left,l2-.5,1e-9,'energy wrong');
+});
+test('net doors: no boost on screen while a door is out or its event runs',()=>{
+  const r=road();r.course.pickups.push({kind:'boost',x:800,y:300});r.playClock=r.nextBlueDoorAt;r.update(1/60);
+  assert.ok(r.door,'door spawned');assert.ok(!r.course.pickups.some(p=>p.kind==='boost'),'boost cleared when the door appears');assert.equal(r.powerupsAllowed,false);
+  r.nextBoostAt=r.time;tick(r,.5);assert.ok(!r.course.pickups.some(p=>p.kind==='boost'),'none spawn while the door is out');
+});

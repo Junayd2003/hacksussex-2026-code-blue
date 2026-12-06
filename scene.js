@@ -10,6 +10,39 @@ window.BlueScene = (() => {
   const actors=new Image();actors.src='assets/responders.png';
   const armour=new Image();armour.src='assets/response-armour.png';
   const patients=new Image();patients.src='assets/patient-care.png';
+  // Team helicarrier (black hover-ambulance): one steady body sprite (216 x 132). The four thrusters, the speed lines
+  // and the touchdown dust are drawn live, so the body never changes shape. (x, y) is the top-centre of the hull.
+  const heliImg=new Image();heliImg.src='assets/helicarrier.png';
+  const HELI_SCALE=.55,HELI_W=216,HELI_H=132,NOZZLES=[[.2,.89],[.4,.9],[.6,.94],[.8,.88]];
+  function drawShip(g,ship,t,scale=HELI_SCALE){
+    if(!heliImg.naturalWidth)return;
+    const w=HELI_W*scale,h=HELI_H*scale,left=ship.x-w/2,vx=ship.vx||0,dir=Math.sign(vx)||1,speed=Math.min(1,Math.abs(vx)/900),thrust=ship.thrust??.7;
+    g.save();
+    // Speed lines trailing behind when moving sideways.
+    if(speed>.08){g.strokeStyle='rgba(205,240,255,'+(.32*speed)+')';g.lineWidth=Math.max(1,1.6*scale);g.lineCap='round';
+      for(let k=0;k<5;k++){const ly=ship.y+h*(.18+k*.16),len=(28+((t*90+k*37)%40))*scale*(.5+speed),start=ship.x-dir*(w*.5+6*scale+((t*120+k*23)%18)*scale);
+        g.beginPath();g.moveTo(start,ly);g.lineTo(start-dir*len,ly);g.stroke();}}
+    // Dust kicked up when hovering close to the ground.
+    if(ship.dust){const gy=C.FLOOR;g.fillStyle='rgba(190,180,170,.22)';
+      for(let k=0;k<6;k++){const r=(8+((t*30+k*11)%16))*scale*1.6,dx=(k-2.5)*w*.22+Math.sin(t*3+k)*4;g.beginPath();g.ellipse(ship.x+dx,gy-r*.35,r,r*.45,0,0,Math.PI*2);g.fill();}}
+    // Subtle life: a slow hover bob of a few pixels and a slight lean into the direction of travel (flames and hull move together).
+    const bob=Math.sin(t*2.3)*2.4*scale/HELI_SCALE,lean=Math.max(-.09,Math.min(.09,vx*.00008)),cy=ship.y+h/2;
+    g.save();g.translate(ship.x,cy+bob);g.rotate(lean);g.translate(-ship.x,-cy);
+    // Four thruster flames under the hull: flicker, grow with thrust, and lean back against the direction of travel.
+    g.globalCompositeOperation='lighter';
+    for(const [i,[fx,fy]] of NOZZLES.entries()){
+      const nx=left+w*fx,ny=ship.y+h*fy,flick=.78+.22*Math.sin(t*41+i*1.9)*Math.sin(t*23+i*2.7),len=(12+30*thrust)*scale*1.8*flick,wd=(7+3*thrust)*scale*1.6;
+      g.save();g.translate(nx,ny);g.rotate(Math.max(-.9,Math.min(.9,vx*.0009)));
+      const grad=g.createLinearGradient(0,0,0,len);grad.addColorStop(0,'rgba(255,255,255,.95)');grad.addColorStop(.22,'rgba(160,240,255,.9)');grad.addColorStop(.6,'rgba(40,150,255,.55)');grad.addColorStop(1,'rgba(40,120,255,0)');
+      g.fillStyle=grad;g.shadowColor='#3cc8ff';g.shadowBlur=10*scale;
+      g.beginPath();g.moveTo(-wd/2,0);g.quadraticCurveTo(-wd*.35,len*.55,0,len);g.quadraticCurveTo(wd*.35,len*.55,wd/2,0);g.closePath();g.fill();g.restore();
+    }
+    g.globalCompositeOperation='source-over';
+    g.imageSmoothingEnabled=true;g.drawImage(heliImg,left,ship.y,w,h);
+    g.restore();
+    g.restore();
+  }
+  function menuHeli(g,x,y,scale,t,still){drawShip(g,{x,y,vx:still?0:260,thrust:still?0:.6},t,HELI_SCALE*scale);}
   const actorCells=[...C.CHARACTERS,...C.SKINS.filter(s=>s.sprite)], actorSprites=new Map(), rigs=new Map();
   function actorSprite(id) {
     if(actorSprites.has(id))return actorSprites.get(id);
@@ -307,7 +340,9 @@ window.BlueScene = (() => {
     const p=run.player, moving=run.velocity>12;
     const img=outfit(c,s);
     const step=Math.sin(run.legPhase), bob=p.grounded&&moving?Math.abs(step)*3:0;
-    g.fillStyle='#090c185a';g.beginPath();g.ellipse(p.x,p.support?.y||C.FLOOR,18+7*(run.slidePose||0),3,0,0,Math.PI*2);g.fill();
+    const hidden=run.intro&&!run.intro.visible;
+    const heli=run.intro?.heli||run.heliLeave?.heli;if(heli)drawShip(g,heli,run.elapsed||0);
+    if(!hidden){g.fillStyle='#090c185a';g.beginPath();g.ellipse(p.x,p.support?.y||C.FLOOR,18+7*(run.slidePose||0),3,0,0,Math.PI*2);g.fill();}
     if(run.boost>0||run.dashTime>0){
       g.save();
       if(run.boost>0){
@@ -325,7 +360,8 @@ window.BlueScene = (() => {
     }
     const actor=rig(c,s||C.SKINS[0]);
     if(!profile.reduced)paintDust(g,run.course.effects,run.stageIndex);
-    if(run.death){deadRunner(g,run,actor,img);}
+    if(hidden){}
+    else if(run.death){deadRunner(g,run,actor,img);}
     else if(actor){
       // Team rig: jointed legs, run, dash and slide poses from the art (no stretching).
       g.save();
@@ -452,5 +488,5 @@ window.BlueScene = (() => {
     }
     g.restore();
   }
-  return {art,street,machines,boostIcon,portrait,outfit,model,paint,drawPatient,menuRunner};
+  return {art,street,machines,boostIcon,portrait,outfit,model,paint,drawPatient,menuRunner,menuHeli};
 })();

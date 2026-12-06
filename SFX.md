@@ -95,6 +95,7 @@ These already fire from `core.js`, but nothing plays a sound for them:
 | `doorSlow` | Slow-motion as you approach a net door |
 | `doubleJump` | Second jump in the air (fires after `jump`) |
 | `streetDrop` | Double-tap down: falls through platforms to the street |
+| `spawned` | Runner lands after hopping out of the helicarrier (run starts). The helicarrier fly-in (about 1.5 s before) and fly-away would suit engine or thruster sounds. |
 
 To add one, add a `case` for it in `event(key)` in `game.js`.
 

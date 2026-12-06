@@ -452,7 +452,7 @@
         const beat=Math.floor(q.elapsed/q.period);
         if (q.lastBeat===beat) return;
         q.lastBeat=beat;
-        if (Math.abs(this.pulsePhase()-.62)>this.pulseWindow()) {if(this.patient?.heavy)q.hits=0;if(++q.misses>=this.pulseTries())this.fail();else this.notify('miss');return;}
+        if (Math.abs(this.pulsePhase()-.62)>this.pulseWindow()) {if(this.patient?.heavy)q.hits=0;if(++q.misses>=this.pulseTries())this.fail();else this.penalty('miss');return;}
         q.hits++; if(q.hits===3) this.success(); else this.notify('beat');
       } else if (q.kind==='circuit') {
         if (!Number.isInteger(n)||n<0||n>=q.tiles.length) return;
@@ -464,12 +464,12 @@
         // n = valve*2 + (1 open, 0 close), 5% per press. Win when every organ matches its required flow.
         const b=q.blood, v=Math.floor(n/2); if(!Number.isInteger(n)||v<0||v>2) return;
         b.sel=v; const was=b.cur[v]; b.cur[v]=Math.max(0,Math.min(100,b.cur[v]+(n%2?5:-5)));
-        if(b.cur[v]===was){this.notify('wrong');return;}
+        if(b.cur[v]===was){this.penalty('wrong');return;}
         if(b.cur.every((c,i)=>c===b.req[i])) this.success(); else this.notify('turn');
       } else if(q.kind==='energy') {
         // n = module. First press picks the source (needs 10 EU), second press moves 10 EU to the target.
         const e=q.energy; if(!Number.isInteger(n)||n<0||n>3) return;
-        if(e.src<0){ if(e.cur[n]>=10){e.src=n;this.notify('beat');} else this.notify('wrong'); return; }
+        if(e.src<0){ if(e.cur[n]>=10){e.src=n;this.notify('beat');} else this.penalty('wrong'); return; }
         if(n!==e.src){ e.cur[e.src]-=10; e.cur[n]+=10; e.moves++; }
         e.src=-1;
         if(e.cur.every((c,i)=>c===e.target[i])) this.success(); else this.notify('turn');
@@ -482,7 +482,7 @@
         // n: 0 up, 1 right, 2 down, 3 left. Damaged cells block the signal.
         const step=[[0,-1],[1,0],[0,1],[-1,0]][n]; if(!step) return;
         const m=q.maze, x=m.pos%m.size+step[0], y=Math.floor(m.pos/m.size)+step[1];
-        if(x<0||y<0||x>=m.size||y>=m.size||m.walls[y*m.size+x]){this.notify('bump');return;}
+        if(x<0||y<0||x>=m.size||y>=m.size||m.walls[y*m.size+x]){this.penalty('bump');return;}
         m.pos=y*m.size+x; m.moves++;
         if(m.pos===m.exit) this.success(); else this.notify('step');
       } else if(q.elapsed>=q.sequence.length*.72+.3 && Number.isInteger(n) && n>=0 && n<4) {
@@ -512,8 +512,25 @@
       for(let k=0;k<3;k++)c.pickups.push({kind:'coin',x:x+40+k*40,y:FLOOR-29});
     }
     tutorialPatient() { if(!this.patient)this.nextPatientAt=this.course.scroll; }
+    // Spawn intro: the world is frozen while the helicarrier flies in from the left, descends, and the runner hops out.
+    // Heli positions are the top-centre of its hull, in world pixels (hull is about 72 px tall at the in-game scale).
+    beginIntro() { this.state='intro';this.spawnX=this.player.x;this.intro={t:0,visible:false,heli:null};this.introStep(0); }
+    introStep(dt) {
+      const I=this.intro,t=(I.t+=dt),px=this.spawnX,p=this.player,ease=k=>1-Math.pow(1-k,3),smooth=k=>k*k*(3-2*k);
+      const high=FLOOR-230,low=FLOOR-150,hx=px+24;
+      // Body stays steady; only its position changes. vx drives the speed lines and flame lean, thrust the flame size.
+      if(t<.9){const k=t/.9;I.heli={x:-260+(hx+260)*ease(k),y:high,vx:(hx+260)*3*Math.pow(1-k,2)/.9,thrust:.55};}
+      else if(t<1.4)I.heli={x:hx,y:high+(low-high)*smooth((t-.9)/.5),vx:0,thrust:1};
+      else I.heli={x:hx,y:low,vx:0,thrust:.85,dust:true};
+      if(t>=1.5){const k=Math.min(1,(t-1.5)/.45);I.visible=true;p.x=hx+(px-hx)*k;p.y=(low+66)+(FLOOR-(low+66))*k-Math.sin(k*Math.PI)*34;p.grounded=k>=1;}
+      if(t>=1.95){p.x=px;p.y=FLOOR;p.grounded=true;p.vy=0;this.state='running';this.heliLeave={t:0,x0:hx,y0:low,heli:{x:hx,y:low,vx:0,thrust:.85,dust:true}};this.intro=null;this.notify('spawned');}
+    }
     // Power-ups (boost now, any future ones) never spawn during a red or blue net trial.
-    get powerupsAllowed() { return !this.netRun; }
+    // A failed try or wrong input in a puzzle costs 0.5 s of treatment time.
+    penalty(key) { if(this.puzzle)this.puzzle.left=Math.max(0,this.puzzle.left-.5); this.notify(key); }
+    // No boost while a net door is on screen or its timed event is running.
+    get powerupsAllowed() { return !this.netRun && !this.door; }
+    clearBoosts() { this.course.pickups=this.course.pickups.filter(p=>p.kind!=='boost'); }
     startNetRun(kind) {
       const red=kind==='red';
       this.course.pickups=this.course.pickups.filter(p=>p.kind==='coin');
@@ -594,7 +611,7 @@
       if(this.deadPatient){this.deadPatient.elapsed+=dt;if(this.deadPatient.elapsed>1.4)this.deadPatient=null;}
     }
     update(elapsed, jumpHeld=false) {
-      if (this.state !== 'running' && this.state !== 'puzzle') return;
+      if (this.state !== 'running' && this.state !== 'puzzle' && this.state !== 'intro') return;
       elapsed = Math.max(0, elapsed);
       this.elapsed+=elapsed;
       const realDt = Math.min(elapsed, .05);
@@ -605,6 +622,8 @@
         this.patient.time-=elapsed;
         if(this.patient.time<=0){this.expire();return;}
       }
+      if(this.state==='intro'){this.introStep(realDt);return;}
+      if(this.heliLeave&&this.state==='running'){const L=this.heliLeave,t=(L.t+=realDt);L.heli={x:L.x0+140*t+1100*t*t,y:L.y0-150*t-60*t*t,vx:140+2200*t,thrust:1,dust:t<.25};if(t>1.2)this.heliLeave=null;}
       if(this.state==='puzzle'||this.state==='running')this.playClock=(this.playClock||0)+realDt;
       if(this.state==='puzzle') {
         this.puzzle.elapsed+=elapsed; this.puzzle.left-=elapsed;
@@ -692,8 +711,8 @@
       // One door at a time and none during an event; a due door waits for the slot (red first).
       if(!this.door&&!this.netRun){
         const now=this.playClock||0;
-        if(now>=this.nextRedDoorAt){this.door={x:W+60,kind:'red'};this.nextRedDoorAt=now+90+this.random()*30;}
-        else if(now>=this.nextBlueDoorAt){this.door={x:W+60,kind:'blue'};this.nextBlueDoorAt=now+45+this.random()*15;}
+        if(now>=this.nextRedDoorAt){this.door={x:W+60,kind:'red'};this.clearBoosts();this.nextRedDoorAt=now+90+this.random()*30;}
+        else if(now>=this.nextBlueDoorAt){this.door={x:W+60,kind:'blue'};this.clearBoosts();this.nextBlueDoorAt=now+45+this.random()*15;}
       }
       this.course.threats(this,dt,false);
 

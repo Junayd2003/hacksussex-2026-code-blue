@@ -180,6 +180,7 @@
     open(pageName);
   }
   function close(){
+    if(page==='tutDone'){resume();return;}
     if(page==='failed'){clearRecovery();resume();toast('retry');return;}
     if(page==='intro'){resume();return;}
     if(page==='recovery'){clearRecovery();resume();return;}
@@ -208,7 +209,7 @@
     setTimeout(()=>{if(!tut)return;tut.busy=false;tut.i++;showTut();
       tut.spawn=0;const next=TUT_STEPS[tut.i]?.[0];
       if(next==='healed')run?.tutorialPatient();else if(next)run?.tutorialSpawn(next);
-      if(tut.i>=TUT_STEPS.length){profile.tutorialDone=true;save();tut.phase='congrats';tut.t=0;}},900);
+      if(tut.i>=TUT_STEPS.length){profile.tutorialDone=true;save();tut.phase='wait';tut.t=0;$('tutorial').hidden=true;}},900);
   }
   const TUTORIAL_SEED=20261205;
   // Runs from the frame loop on game time, so pausing also pauses it.
@@ -217,11 +218,15 @@
     tut.t+=dt;
     if(tut.phase==='steps'){const id=TUT_STEPS[tut.i]?.[0];tut.spawn+=dt;
       if(id&&id!=='healed'&&!tut.busy&&tut.spawn>5){tut.spawn=0;run.tutorialSpawn(id);}}
-    else if(tut.phase==='congrats'&&tut.t>3.2){tut.phase='count';tut.t=0;$('tutorial').hidden=true;}
+    // A couple of seconds after the save: pause with the "you're ready" window; its button starts the countdown.
+    else if(tut.phase==='wait'&&tut.t>2){tut.phase='menu';run.pause();open('tutDone');}
+    else if(tut.phase==='menu'){tut.phase='count';tut.t=0;}
     else if(tut.phase==='count'){
       const n=3-Math.floor(tut.t/.8),label=n>0?String(n):t('tGo'),box=$('countdown');
       if(box.dataset.v!==label){box.dataset.v=label;box.textContent=label;box.hidden=false;box.classList.toggle('go',n<=0);box.classList.remove('tick');void box.offsetWidth;box.classList.add('tick');beep(n>0?520:880,n>0?.12:.25,'square',.03);}
-      if(tut.t>=3.1){box.hidden=true;delete box.dataset.v;start();}
+      // End of the tutorial: fade to black, swap to the real run underneath, fade back in.
+      if(tut.t>=3.1&&!tut.swapping){tut.swapping=true;const play=$('play');play.classList.remove('fade-in');play.classList.add('fade-out');
+        setTimeout(()=>{box.hidden=true;delete box.dataset.v;start();play.classList.remove('fade-out');void play.offsetWidth;play.classList.add('fade-in');setTimeout(()=>play.classList.remove('fade-in'),700);},420);}
     }
   }
   function startTutorial(){
@@ -231,7 +236,13 @@
   function start(seed){
     tut=null;$('tutorial').hidden=true;$('countdown').hidden=true;
     hideDeath();dismiss();receipt=wallet?crypto.randomUUID():null;dashWasReady=null;livesShown=null;previous=performance.now();unlockAudio();message='';messageTime=0;run=new C.Run(profile,seed?C.seeded(seed):Math.random,event,selectedStage);leg=0;chapterTime=2.0;chapter();$('routes').hidden=true;mapMenu(false);controlsMenu(false);toast('launchHint');
-    $('poster').hidden=true;$('play').hidden=false;resize();document.activeElement?.blur?.();navLock(true);
+    // From the menu: UI fades out, the game view fades in over the district art, then the HUD fades in.
+    const fromMenu=!$('poster').hidden&&!profile.reduced,poster=$('poster'),play=$('play');
+    if(fromMenu){poster.classList.add('leaving');play.hidden=false;play.classList.add('entering');
+      clearTimeout(start.fade);start.fade=setTimeout(()=>{poster.hidden=true;poster.classList.remove('leaving');play.classList.remove('entering');},1300);}
+    else{poster.hidden=true;poster.classList.remove('leaving');play.hidden=false;}
+    if(!profile.reduced)run.beginIntro();
+    resize();document.activeElement?.blur?.();navLock(true);
     hud();lobby();beep(330);$('pause').focus({preventScroll:true});
   }
   function home(){
@@ -476,6 +487,7 @@
   // Wrong input in a puzzle: the puzzle area shakes with a red edge; the patient flinches and flashes red.
   function wrongFeedback(){
     if(page!=='puzzle')return;
+    const secs=$('seconds');if(secs&&!profile.reduced){const pop=document.createElement('span');pop.className='time-pop';pop.textContent='−0.5 s';secs.parentElement.style.position='relative';secs.parentElement.append(pop);setTimeout(()=>pop.remove(),900);}
     for(const el of [panel.querySelector('.instruments'),panel.querySelector('.bedside')]){if(!el)continue;el.classList.remove('wrong');void el.offsetWidth;el.classList.add('wrong');}
     clearTimeout(wrongFeedback.timer);wrongFeedback.timer=setTimeout(()=>panel.querySelectorAll('.wrong').forEach(el=>el.classList.remove('wrong')),520);
   }
@@ -549,6 +561,10 @@
       const langBtn=(code,label)=>'<button class="'+(profile.lang===code?'primary':'secondary')+'" data-act="setLang" data-id="'+code+'" aria-pressed="'+(profile.lang===code)+'">'+label+'</button>';
       panel.innerHTML=heading('settings','standby')+'<dl class="guide settings"><dt>'+t('language')+'</dt><dd><div class="actions">'+langBtn('en','English')+langBtn('ko','한국어')+'</div></dd><dt>'+t('soundLabel')+'</dt><dd><div class="actions"><button class="secondary" disabled>'+t('soundSoon')+'</button></div></dd></dl>';return;
     }
+    if(page==='tutDone'){
+      modal.classList.add('bedside-care');
+      panel.innerHTML='<div class="bedside-layout tut-finish">'+bedside(0,'stable')+'<div class="instruments"><p class="kicker">'+t('tutorial')+'</p><h2 id="panelTitle">'+t('tReadyTitle')+'</h2><p>'+t('tReadyBody')+'</p><div class="actions"><button class="primary" data-act="tutGo">'+t('tStartShift')+'</button></div></div></div>';
+      paintBedside(0,3);return;}
     if(page==='market'){
       const coin='<i class="coin-glyph" aria-hidden="true"></i>';
       const crew=marketCrew||profile.selected;
@@ -634,6 +650,7 @@
     }
     if(act==='mapToggle'){mapMenu(!pickerOpen());return;}
     if(act==='tutorial'&&!run){startTutorial();return;}
+    if(act==='tutGo'&&page==='tutDone'){resume();return;}
     if(act==='market'&&!run){marketCrew=marketCrew||profile.selected;open('market');return;}
     if(act==='mtab'&&page==='market'){marketTab=id==='skins'?'skins':'maps';render();panel.querySelector('.m-tabs [aria-selected="true"]')?.focus({preventScroll:true});return;}
     if(act==='mcrew'&&page==='market'&&C.CHARACTERS.some(c=>c.id===id)){marketCrew=id;render();panel.querySelector('.m-crew [aria-selected="true"]')?.focus({preventScroll:true});return;}
@@ -759,6 +776,8 @@
     const ground=h*.93,scale=Math.max(1.1,h*.0026),spacing=46*scale,lead=w*.84;
     if(!still){g.save();const line=g.createLinearGradient(w*.35,0,w,0);line.addColorStop(0,'#7fe6ff00');line.addColorStop(1,'#7fe6ffaa');
       g.strokeStyle=line;g.lineWidth=2;g.shadowColor='#7fe6ff';g.shadowBlur=10;g.beginPath();g.moveTo(w*.35,ground+3);g.lineTo(w,ground+3);g.stroke();g.restore();}
+    // The helicarrier hovers above the pack, thrusters flickering down at them.
+    const ht=performance.now()/1000;scene.menuHeli(g,lead-spacing*1.5+(still?0:Math.sin(ht*.6)*spacing*.35),ground-(61+40)*scale-72*scale,scale,ht,still);
     for(const m of [...crewPack].sort((a,b)=>a.lane-b.lane)){
       if(!still){m.phase+=dt*m.rate;m.drift+=dt*(.35+m.i*.07);}
       const x=lead-m.i*spacing+Math.sin(m.drift)*spacing*.55,y=ground-m.lane*3*scale;
@@ -767,6 +786,21 @@
       scene.menuRunner(g,m.i,x,y,still?0:m.phase,scale,C.SKINS.find(s=>s.id===costume())||C.SKINS[0]);
     }
   }
+  // Main-menu title: now and then BLUE fails like a dying neon tube, flickering off and on 2 or 3 times.
+  function neonFailure(){
+    const blue=$('neonBlue'),later=(ms,fn)=>setTimeout(fn,ms);
+    const next=()=>later(5000+Math.random()*7000,neonFailure);
+    if(!blue||$('poster').hidden||document.hidden||profile.reduced){next();return;}
+    const flickers=2+(Math.random()<.5?1:0),slice=Math.floor(Math.random()*flickers);let at=0;
+    for(let i=0;i<flickers;i++){
+      const off=40+Math.random()*90,on=60+Math.random()*140;
+      later(at,()=>{blue.classList.add('off');if(i===slice)blue.classList.add('slice');});
+      later(at+off,()=>blue.classList.remove('off','slice'));
+      at+=off+on;
+    }
+    later(at,next);
+  }
+  setTimeout(neonFailure,3000+Math.random()*3000);
   function posterFx(dt){
     const can=$('posterFx'),poster=$('poster');
     if(poster.hidden||document.hidden)return;
@@ -799,7 +833,7 @@
     const elapsedFrame=Math.max(0,(now-(previous||now))/1000);
     const dt=Math.min(.05,elapsedFrame);previous=now;pollPad();posterFx(dt);
     if(run){
-      if(['running','puzzle'].includes(run.state)){
+      if(['running','puzzle','intro'].includes(run.state)){
         run.move(0);
         if(run.state==='running'&&chapterTime>0){chapterTime-=dt;if(chapterTime<=0)$('chapter').hidden=true;}
         const travelling=run.state==='running';run.update(elapsedFrame,held.size>0);tutorialTick(Math.min(.05,elapsedFrame));if(travelling)elapsed+=dt;messageTime=Math.max(0,messageTime-dt);

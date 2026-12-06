@@ -733,3 +733,55 @@ dialog[data-tab=crew] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14
   -webkit-text-stroke:2px #0009;paint-order:stroke fill;text-shadow:0 0 12px #ff3b4f;animation:heartPop 1.05s ease-out forwards}
 @keyframes heartPop{0%{opacity:0;transform:translate(-50%,-6px) scale(1.6)}15%{opacity:1;transform:translate(-50%,2px) scale(1)}100%{opacity:0;transform:translate(-50%,30px) scale(.9)}}
 @media (prefers-reduced-motion:reduce){.instruments.failed,#hearts.lost{animation:none}}
+
+/* ===== Menu to game transition ===== */
+.screen>.poster,.screen>.play{grid-area:1/1}
+.poster.leaving .hero-copy,.poster.leaving .menu-top,.poster.leaving .top-right,.poster.leaving .corner-tools{opacity:0;transform:translateY(-6px);transition:opacity .3s ease,transform .3s ease}
+.poster.leaving{animation:posterOut .7s .45s ease-in both}
+@keyframes posterOut{to{opacity:0}}
+.play.entering{animation:playIn .75s .35s ease-out both}
+.play.entering .hud,.play.entering .route-meter,.play.entering .speedo{animation:hudIn .45s 1s ease-out both}
+@keyframes playIn{from{opacity:0}to{opacity:1}}
+@keyframes hudIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+/* Tutorial end: fade to black and back while the real run starts */
+.play{position:relative}
+.play::after{content:'';position:absolute;inset:0;z-index:20;background:#000;opacity:0;pointer-events:none}
+.play.fade-out::after{animation:toBlack .4s ease-in forwards}
+.play.fade-in::after{animation:fromBlack .65s ease-out forwards}
+@keyframes toBlack{from{opacity:0}to{opacity:1}}
+@keyframes fromBlack{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.poster.leaving,.play.entering,.play.entering .hud{animation:none}}
+
+/* ===== Main-menu title: real neon signs on an old box TV ===== */
+.hero-copy .calltag{display:none!important}
+.neon-title{position:relative;isolation:isolate;text-shadow:none!important}
+/* Light the title throws onto the wall behind it */
+.neon-title::before{content:'';position:absolute;z-index:-1;left:-8%;right:-12%;top:-14%;bottom:-10%;pointer-events:none;
+  background:radial-gradient(ellipse at 30% 30%,#a5b9ff2e,transparent 60%),radial-gradient(ellipse at 40% 70%,#7fa0ff26,transparent 62%);filter:blur(18px)}
+.neon{position:relative;display:inline-block;font-style:normal;font-weight:900}
+.neon.code{color:#f4f8ff;text-shadow:0 0 2px #fff,0 0 6px #e8f0ff,0 0 14px #b9c9ff,0 0 30px #8fa6ff,0 0 60px #6f8cff99}
+.neon.blue{color:#e6edff;animation:none!important;
+  text-shadow:0 0 2px #fff,0 0 6px #c4d2ff,0 0 14px #a5b9ff,0 0 32px #7f99ff,0 0 70px #5f7dffbb,-2px 0 0 #ff988f55,2px 0 0 #7fe6ff55}
+.neon.sub{color:#f2ffe2!important;text-shadow:0 0 2px #fff,0 0 6px #e3ffc0,0 0 14px #cbf790,0 0 30px #a6e86899!important}
+/* Box-TV texture inside the letters: scanlines plus a faint interference band rolling down */
+.neon::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;color:transparent;text-shadow:none;
+  background:linear-gradient(to bottom,transparent 0 42%,#ffffff2e 49%,#ffffff12 52%,transparent 58% 100%) 0 0/100% 320% no-repeat,
+    repeating-linear-gradient(to bottom,#00000047 0 1px,transparent 1px 3px);
+  -webkit-background-clip:text;background-clip:text;animation:tvRoll 6.5s linear infinite}
+.neon.sub::after{animation-delay:-2.2s}
+@keyframes tvRoll{from{background-position:0 -120%,0 0}to{background-position:0 220%,0 0}}
+/* BLUE failing: the unlit tube shows, glow gone; one of the flickers also slices sideways */
+.neon.blue::before{content:attr(data-text);position:absolute;inset:0;pointer-events:none;color:#ff6b9a;opacity:0;text-shadow:0 0 10px #ff3b6b}
+.neon.blue.off{color:#28304a;text-shadow:0 0 1px #4a5577,0 0 2px #1d2338}
+.neon.blue.off::after{opacity:.35}
+.neon.blue.slice::before{opacity:.9;clip-path:inset(38% 0 34% 0);transform:translateX(9px)}
+.neon.blue.slice{transform:translateX(-3px) skewX(-6deg)}
+@media (prefers-reduced-motion:reduce){.neon::after{animation:none}}
+
+/* Tutorial finish window */
+.tut-finish .instruments h2{color:var(--acid);text-shadow:0 0 12px #cbf79088}
+.tut-finish .instruments p{font-size:16px;line-height:1.55}
+.tut-finish .bedside{border-color:#cbf79088;box-shadow:0 0 20px #cbf79033}
+/* -0.5 s penalty pop next to the treatment timer */
+.time-pop{position:absolute;right:0;top:-4px;pointer-events:none;font:900 15px var(--display);color:#ff3b4f;-webkit-text-stroke:1px #0008;paint-order:stroke fill;text-shadow:0 0 8px #ff3b4f;animation:timePop .85s ease-out forwards}
+@keyframes timePop{0%{opacity:0;transform:translateY(4px) scale(1.4)}18%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-18px)}}
